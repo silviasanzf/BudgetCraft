@@ -1,0 +1,16 @@
+/* Styles personnalisés BudgetCraft */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    #receipt-print-zone, #receipt-print-zone * {
+        visibility: visible;
+    }
+    #receipt-print-zone {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        border: none !important;
+    }
+}
