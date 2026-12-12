@@ -203,8 +203,32 @@ export async function processAmortizationFile(event) {
             const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
             for (let i = 1; i <= pdf.numPages; i++) {
                 const page = await pdf.getPage(i);
-                const text = await page.getTextContent();
-                textContent += text.items.map(s => s.str).join(' ') + '\n';
+                const content = await page.getTextContent();
+
+                const items = content.items
+                    .filter(item => item.str && item.str.trim())
+                    .map(item => ({
+                        x: item.transform[4],
+                        y: item.transform[5],
+                        str: item.str.trim()
+                    }))
+                    .sort((a, b) => b.y - a.y || a.x - b.x);
+
+                const rows = [];
+                items.forEach(item => {
+                    const row = rows.find(r => Math.abs(r.y - item.y) <= 4);
+                    if (row) {
+                        row.parts.push(item);
+                    } else {
+                        rows.push({ y: item.y, parts: [item] });
+                    }
+                });
+
+                const sortedLines = rows.map(r =>
+                    r.parts.sort((a, b) => a.x - b.x).map(p => p.str).join(' ')
+                );
+
+                textContent += sortedLines.join('\n') + '\n';
             }
         } else {
             const worker = await Tesseract.createWorker('fra');
@@ -213,6 +237,7 @@ export async function processAmortizationFile(event) {
             textContent = ret.data.text;
         }
 
+        console.log('Texte extrait du tableau d’amortissement :\n', textContent);
         tempExtractedSchedule = parseAmortizationText(textContent);
         displayExtractedAmortization(tempExtractedSchedule);
     } catch (err) {
@@ -224,53 +249,56 @@ export async function processAmortizationFile(event) {
 }
 
 function parseAmortizationText(text) {
-    const lines = text.split('\n');
     const extracted = {};
-    const dateRegex = /(\d{4}[-/]\d{2}|\d{2}[-/]\d{4})/;
-    const numberRegex = /(\d+[.,]\d{2})/g;
 
-    lines.forEach(line => {
-        const dateMatch = line.match(dateRegex);
-        if (dateMatch) {
-            const nums = line.match(numberRegex);
-            if (nums && nums.length >= 2) {
-                let monthKey = dateMatch[0].replace('/', '-');
-                if (/^\d{2}-\d{4}$/.test(monthKey)) {
-                    const [m, y] = monthKey.split('-');
-                    monthKey = `${y}-${m}`;
-                }
-                const values = nums.map(n => parseFloat(n.replace(',', '.')));
-                extracted[monthKey] = {
-                    capital: values[0] || 0,
-                    interest: values[1] || 0,
-                    loanInsurance: values[2] || (store.rentalDefaults ? store.rentalDefaults.loanInsurance : 0)
-                };
+    const normalized = text
+        .replace(/\u00a0/g, ' ')
+        .replace(/\|/g, ' ')
+        .replace(/[ \t]+/g, ' ');
+
+    const lines = normalized.split('\n');
+
+    lines.forEach(rawLine => {
+        const line = rawLine.trim();
+        if (!line) return;
+
+        if (/montant restant dû à la date|taux hors assurances|taux période|identifiant|contrat|emprunteur|caisse prêteuse|amortissable en|type de remboursement|n°\s*ech|date\s*d'échéance/i.test(line)) {
+            return;
+        }
+
+        const dateMatch = line.match(/(\d{2})\s*\/\s*(\d{2})\s*\/\s*(\d{4})/);
+        if (!dateMatch) return;
+
+        const [, , mm, yyyy] = dateMatch;
+        const monthKey = `${yyyy}-${mm}`;
+
+        let afterDate = line.slice(dateMatch.index + dateMatch[0].length).trim();
+
+        afterDate = afterDate
+            .replace(/(\d)\s+(?=\d{3}(?:[.,]\d{2}|\s|$))/g, '$1')
+            .replace(/(\d+)\s+(\d{2})(?=\s|$)/g, '$1,$2');
+
+        const rawMatches = afterDate.match(/\d+[.,]\d{2}/g);
+        if (!rawMatches || rawMatches.length < 2) return;
+
+        const nums = rawMatches.map(n => parseFloat(n.replace(',', '.')));
+        const capital = nums[0];
+        let interest = nums[1];
+
+        if (interest > capital * 2 && nums.length >= 3) {
+            const candidate = nums.slice(1, -1).find(v => v <= capital * 2);
+            if (candidate !== undefined) {
+                interest = candidate;
             }
         }
+
+        extracted[monthKey] = {
+            capital,
+            interest,
+            loanInsurance: 0
+        };
     });
 
-    if (Object.keys(extracted).length === 0) {
-        let currentYear = new Date().getFullYear();
-        let currentMonth = 1;
-        lines.forEach(line => {
-            const numMatch = line.match(/^\s*(\d{1,3})\s+/);
-            const nums = line.match(numberRegex);
-            if (numMatch && nums && nums.length >= 2) {
-                const monthKey = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
-                const values = nums.map(n => parseFloat(n.replace(',', '.')));
-                extracted[monthKey] = {
-                    capital: values[0] || 0,
-                    interest: values[1] || 0,
-                    loanInsurance: values[2] || (store.rentalDefaults ? store.rentalDefaults.loanInsurance : 0)
-                };
-                currentMonth++;
-                if (currentMonth > 12) {
-                    currentMonth = 1;
-                    currentYear++;
-                }
-            }
-        });
-    }
     return extracted;
 }
 
