@@ -1,10 +1,19 @@
-import { STORAGE_KEY, DRIVE_CONFIG, store, replaceStore, saveData } from './state.js';
+import { STORAGE_KEY, DRIVE_CONFIG, store, replaceStore, saveData, normalizeStore } from './state.js';
+
+const LINK_KEY = 'budget_craft_drive_linked';
+function isLinked() {
+    try { return localStorage.getItem(LINK_KEY) === '1'; } catch { return false; }
+}
+function setLinked(on) {
+    try { if (on) localStorage.setItem(LINK_KEY, '1'); else localStorage.removeItem(LINK_KEY); } catch { /* ignore */ }
+}
 
 let driveAccessToken = null;
 let driveTokenExpiresAt = 0;
 let driveFileId = null;
 let driveTokenClient = null;
 let driveSyncTimer = null;
+let silentReconnectAttempted = false;
 
 export function hasValidDriveToken() {
     return Boolean(driveAccessToken && Date.now() < driveTokenExpiresAt - 10000);
@@ -24,24 +33,38 @@ export function updateDriveUI(statusMsg = null, syncedAt = null) {
     const syncEl = document.getElementById('drive-last-sync');
     const connected = hasValidDriveToken();
 
-    if (label) label.textContent = connected ? 'Drive OK' : 'Drive';
-    if (statusEl && statusMsg) statusEl.textContent = statusMsg;
-    else if (statusEl) {
-        statusEl.textContent = connected
-            ? `Connecté — fichier "${DRIVE_CONFIG.fileName}" actif sur Google Drive.`
-            : 'Non connecté — les données restent en local sur cet appareil.';
+    if (label) label.textContent = connected ? 'Drive OK' : (isLinked() ? 'Drive ⚠' : 'Drive');
+    if (statusEl && statusMsg) {
+        statusEl.textContent = statusMsg;
+    } else if (statusEl) {
+        if (connected) {
+            statusEl.textContent = `Connecté — fichier "${DRIVE_CONFIG.fileName}" actif sur Google Drive.`;
+        } else if (isLinked()) {
+            statusEl.textContent = "Session Google expirée : cliquez sur « Drive » ou « Connecter Google Drive » pour reconnecter.";
+        } else {
+            statusEl.textContent = 'Non connecté — les données restent en local sur cet appareil.';
+        }
     }
     if (syncEl && syncedAt) {
         syncEl.textContent = `Synchro : ${syncedAt}`;
     }
 }
 
-function ensureTokenClient() {
+function ensureTokenClient(silent = false) {
+    if (window.location.protocol === 'file:') {
+        if (!silent) {
+            alert("Google Drive ne peut pas fonctionner en ouverture directe file://. Utilisez Live Server (http://127.0.0.1:5500) ou votre lien GitHub Pages (https://...).");
+        }
+        updateDriveUI("Erreur : Google Drive nécessite http://localhost ou https:// (pas file://).");
+        return null;
+    }
     if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        alert("Le SDK Google Identity n'est pas encore chargé. Vérifiez votre connexion internet.");
+        if (silent) return null;
+        alert("Le SDK Google Identity n'est pas encore chargé. Vérifiez votre connexion internet ou votre bloqueur de publicités.");
         return null;
     }
     if (!DRIVE_CONFIG.clientId || DRIVE_CONFIG.clientId.includes('VOTRE_GOOGLE_CLIENT_ID')) {
+        if (silent) return null;
         alert("Configurez d'abord votre Client ID Google OAuth dans DRIVE_CONFIG.clientId.");
         return null;
     }
@@ -51,13 +74,22 @@ function ensureTokenClient() {
             scope: DRIVE_CONFIG.scope,
             callback: async (resp) => {
                 if (resp.error) {
-                    updateDriveUI(`Erreur connexion Drive : ${resp.error}`);
+                    const detail = resp.error_description || resp.error;
+                    updateDriveUI(`Erreur connexion Drive : ${detail}`);
                     return;
                 }
+                setLinked(true);
                 driveAccessToken = resp.access_token;
                 driveTokenExpiresAt = Date.now() + (Number(resp.expires_in || 3600) * 1000);
                 updateDriveUI('Connexion réussie, synchronisation...');
-                await syncWithGoogleDrive(true);
+                await syncWithGoogleDrive(false);
+            },
+            error_callback: (err) => {
+                const origin = window.location.origin;
+                const reason = err?.type === 'popup_closed'
+                    ? 'Fenêtre Google fermée avant la fin.'
+                    : `Connexion refusée (${err?.type || 'origine non autorisée'}). Vérifiez que "${origin}" est bien ajouté dans Google Cloud Console > Authorized JavaScript origins.`;
+                updateDriveUI(reason);
             }
         });
     }
@@ -65,9 +97,9 @@ function ensureTokenClient() {
 }
 
 export function connectGoogleDrive() {
-    const client = ensureTokenClient();
+    const client = ensureTokenClient(false);
     if (!client) return;
-    client.requestAccessToken({ prompt: driveAccessToken ? '' : 'consent' });
+    client.requestAccessToken({ prompt: isLinked() ? '' : 'consent' });
 }
 
 export function handleDriveAuthClick() {
@@ -85,7 +117,40 @@ export function disconnectGoogleDrive() {
     driveAccessToken = null;
     driveTokenExpiresAt = 0;
     driveFileId = null;
+    setLinked(false);
     updateDriveUI('Déconnecté de Google Drive.');
+}
+
+export function trySilentDriveReconnect() {
+    if (!isLinked() || hasValidDriveToken() || silentReconnectAttempted) return;
+    silentReconnectAttempted = true;
+    let tries = 0;
+    const wait = setInterval(() => {
+        tries++;
+        if (window.google && google.accounts && google.accounts.oauth2) {
+            clearInterval(wait);
+            const client = ensureTokenClient(true);
+            if (client) {
+                try {
+                    client.requestAccessToken({ prompt: '' });
+                } catch {
+                    updateDriveUI();
+                }
+            }
+        } else if (tries > 20) {
+            clearInterval(wait);
+        }
+    }, 500);
+}
+
+export function initDriveAutoSync() {
+    updateDriveUI();
+    trySilentDriveReconnect();
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && hasValidDriveToken()) {
+            syncWithGoogleDrive(false);
+        }
+    });
 }
 
 async function findDriveDatabaseFile() {
