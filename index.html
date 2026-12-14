@@ -7,8 +7,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="./css/styles.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -36,7 +36,7 @@
 
             <div class="flex items-center flex-wrap gap-2">
                 <button type="button" onclick="openScanModal()" class="bg-indigo-500 hover:bg-indigo-400 text-white px-3 py-1.5 rounded-lg text-sm font-medium flex items-center transition">
-                    <i class="fa-solid fa-camera mr-1.5"></i> <span class="hidden sm:inline">Scan Prix</span>
+                    <i class="fa-solid fa-camera mr-1.5"></i> <span class="hidden sm:inline">Scan ticket</span>
                 </button>
                 <button type="button" onclick="openTransferModal()" class="bg-amber-500 hover:bg-amber-400 text-white px-3 py-1.5 rounded-lg text-sm font-medium flex items-center transition">
                     <i class="fa-solid fa-right-left mr-1.5"></i> <span class="hidden sm:inline">Virement</span>
@@ -89,19 +89,48 @@
 
         <!-- 1. TABLEAU DE BORD -->
         <section id="sec-dashboard" class="space-y-6">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Entrées du Mois</span>
-                    <div id="dash-income" class="text-2xl font-black text-emerald-600 mt-1">0.00 €</div>
+            <div id="dash-hero" class="p-5 rounded-2xl shadow-sm border bg-emerald-50 border-emerald-200 space-y-3">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">À répartir</span>
+                        <div id="dash-toallocate" class="text-4xl font-black text-slate-900 leading-tight">0,00 €</div>
+                        <p id="dash-toallocate-hint" class="text-xs text-slate-600 mt-1"></p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="fillEnvelopes()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm px-4 py-2 rounded-lg font-medium shadow-sm">
+                            <i class="fa-solid fa-envelope-circle-check mr-1.5"></i> Remplir les enveloppes
+                        </button>
+                        <button type="button" onclick="openAllocateModal(null,'add')" class="bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-sm px-3.5 py-2 rounded-lg font-medium">+ Alimenter</button>
+                    </div>
                 </div>
-                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Sorties du Mois</span>
-                    <div id="dash-expense" class="text-2xl font-black text-rose-600 mt-1">0.00 €</div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+                    <div class="bg-white/70 rounded-xl p-3 border border-white">
+                        <div class="text-[11px] text-slate-500 font-semibold uppercase">Sur le compte</div>
+                        <div id="dash-cash" class="font-bold text-slate-800">0,00 €</div>
+                        <button type="button" onclick="reconcileBalance()" class="text-[11px] text-indigo-600 hover:underline">Régler sur mon solde réel</button>
+                    </div>
+                    <div class="bg-white/70 rounded-xl p-3 border border-white">
+                        <div class="text-[11px] text-slate-500 font-semibold uppercase">Dans les enveloppes</div>
+                        <div id="dash-earmarked" class="font-bold text-indigo-700">0,00 €</div>
+                    </div>
+                    <div class="bg-white/70 rounded-xl p-3 border border-white">
+                        <div class="text-[11px] text-slate-500 font-semibold uppercase">Entrées du mois</div>
+                        <div id="dash-income" class="font-bold text-emerald-600">+0,00 €</div>
+                    </div>
+                    <div class="bg-white/70 rounded-xl p-3 border border-white">
+                        <div class="text-[11px] text-slate-500 font-semibold uppercase">Sorties du mois</div>
+                        <div id="dash-expense" class="font-bold text-rose-600">−0,00 €</div>
+                    </div>
                 </div>
-                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Solde Net du Mois</span>
-                    <div id="dash-balance" class="text-2xl font-black text-indigo-600 mt-1">0.00 €</div>
+                <div id="dash-empty-hint" class="hidden text-xs text-slate-700 bg-white/70 rounded-lg p-3 border border-white">
+                    <strong>Pour démarrer :</strong> 1) cliquez « Régler sur mon solde réel » · 2) ajoutez vos revenus (+ Transaction → Entrée) · 3) cliquez « Remplir les enveloppes ». Vos enveloppes se déduisent alors de l'argent disponible.
+                    <button type="button" onclick="loadExcelTemplate()" class="underline text-indigo-700 ml-1">Charger les enveloppes de mon Excel</button>
                 </div>
+            </div>
+
+            <div>
+                <h3 class="font-bold text-slate-700 mb-3 flex items-center"><i class="fa-solid fa-envelope-open-text mr-2 text-indigo-500"></i>Mes enveloppes — ce qu'il reste à dépenser</h3>
+                <div id="dash-envelope-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pr-14 sm:pr-0"></div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -153,11 +182,14 @@
             <div class="flex flex-wrap justify-between items-center gap-3">
                 <div>
                     <h2 class="text-lg font-bold text-slate-800">Enveloppes du Mois</h2>
-                    <p class="text-xs text-slate-500">Le report cumule le reste du mois précédent sur les enveloppes marquées « Report actif ».</p>
+                    <p class="text-xs text-slate-500">« Alimenter » sort l'argent de « À répartir ». Les enveloppes avec report (provisions) cumulent leur solde d'un mois à l'autre, automatiquement.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="rolloverToNextMonth()" class="border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs px-3 py-2 rounded-lg font-medium hover:bg-indigo-100 transition">
-                        <i class="fa-solid fa-forward-step mr-1"></i> Clôturer vers le mois suivant
+                    <button type="button" onclick="fillEnvelopes()" class="border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs px-3 py-2 rounded-lg font-medium hover:bg-indigo-100 transition">
+                        <i class="fa-solid fa-envelope-circle-check mr-1"></i> Remplir les enveloppes
+                    </button>
+                    <button type="button" onclick="loadExcelTemplate()" class="border border-slate-200 bg-white text-slate-600 text-xs px-3 py-2 rounded-lg font-medium hover:bg-slate-50 transition">
+                        Modèle de mon Excel
                     </button>
                     <button type="button" onclick="openEnvelopeModal()" class="bg-indigo-600 text-white text-xs sm:text-sm px-4 py-2 rounded-lg font-medium hover:bg-indigo-700 transition">
                         + Nouvelle Enveloppe
@@ -250,9 +282,14 @@
                         <h3 class="font-bold text-slate-800 flex items-center gap-2">
                             <i class="fa-solid fa-calculator text-indigo-500"></i> Détail des Flux Locatifs du Mois (<span id="rental-current-month-display">--</span>)
                         </h3>
+                        <div class="flex flex-wrap gap-2">
                         <button type="button" onclick="saveRentalMonthData()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition">
                             <i class="fa-solid fa-floppy-disk mr-1"></i> Sauvegarder ce mois
                         </button>
+                        <button type="button" onclick="syncRentalToBudget()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition" title="Ajoute le loyer perçu et les paiements du studio aux transactions du mois">
+                            <i class="fa-solid fa-arrow-right-to-bracket mr-1"></i> Envoyer au budget
+                        </button>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -635,6 +672,12 @@
                     </div>
                 </div>
 
+                <div class="bg-emerald-50 border border-emerald-100 p-4 rounded-xl space-y-2">
+                    <h3 class="font-bold text-sm text-emerald-950">Solde de mon compte</h3>
+                    <p class="text-xs text-emerald-900">« Sur le compte » = solde de départ + toutes vos entrées − toutes vos sorties. Si le chiffre ne correspond pas à votre banque, alignez-le d'un clic.</p>
+                    <button type="button" onclick="reconcileBalance()" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3.5 rounded-lg text-xs font-medium">Régler sur mon solde bancaire réel</button>
+                </div>
+
                 <p class="text-sm text-slate-600">Les données sont enregistrées localement dans votre navigateur (<code>localStorage</code>) et synchronisées vers <code>budgetcraft_db.json</code> sur Google Drive si connecté.</p>
 
                 <div class="flex flex-wrap gap-3">
@@ -662,10 +705,40 @@
         </section>
     </main>
 
+    <!-- MODALE ALIMENTER / RETIRER -->
+    <div id="modal-allocate" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <h3 id="alloc-title" class="text-lg font-bold text-slate-800 mb-4">Mettre de l'argent dans une enveloppe</h3>
+            <form onsubmit="saveAllocation(event)" class="space-y-4">
+                <input type="hidden" id="alloc-mode" value="add">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Enveloppe</label>
+                    <select id="alloc-env" onchange="updateAllocateHint()" class="w-full border rounded-lg p-2 text-sm bg-white"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
+                    <input type="number" step="0.01" min="0.01" id="alloc-amount" required class="w-full border rounded-lg p-2 text-sm">
+                </div>
+                <p id="alloc-hint" class="text-xs text-slate-500"></p>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeAllocateModal()" class="flex-1 border text-slate-600 py-2 rounded-lg text-sm">Annuler</button>
+                    <button type="submit" id="alloc-submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-sm font-medium">Mettre dans l'enveloppe</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bouton rapide (mobile) -->
+    <div class="fixed bottom-4 right-4 z-40 flex flex-col gap-2 sm:hidden">
+        <button type="button" onclick="openScanModal()" class="w-12 h-12 rounded-full bg-indigo-600 text-white shadow-lg flex items-center justify-center" title="Scanner un ticket"><i class="fa-solid fa-camera"></i></button>
+        <button type="button" onclick="openTransactionModal()" class="w-14 h-14 rounded-full bg-emerald-500 text-white shadow-lg flex items-center justify-center text-xl" title="Nouvelle dépense"><i class="fa-solid fa-plus"></i></button>
+    </div>
+
     <!-- MODALE TRANSACTION -->
     <div id="modal-transaction" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
             <h3 id="tx-modal-title" class="text-lg font-bold text-slate-800 mb-4">Nouvelle Transaction</h3>
+            <p id="tx-notice" class="hidden text-xs bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-2 mb-3"></p>
             <form id="form-transaction" onsubmit="saveTransaction(event)" class="space-y-4">
                 <input type="hidden" id="tx-edit-id" value="">
                 <div>
@@ -673,7 +746,7 @@
                     <select id="tx-type" onchange="toggleEnvelopeField()" class="w-full border rounded-lg p-2 text-sm bg-white">
                         <option value="expense">Sortie (Dépense sur une enveloppe)</option>
                         <option value="income">Entrée (Revenu / Salaire)</option>
-                        <option value="allocation">Allouer / Alimenter une enveloppe</option>
+                        <option value="allocation">Mettre de l'argent dans une enveloppe</option>
                     </select>
                 </div>
 
@@ -1275,25 +1348,18 @@
     <div id="modal-scan" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
             <h3 class="text-lg font-bold text-slate-800 flex items-center justify-between">
-                <span><i class="fa-solid fa-camera mr-2 text-indigo-600"></i>Scan Ticket / Prix</span>
+                <span><i class="fa-solid fa-camera mr-2 text-indigo-600"></i>Scanner un ticket</span>
                 <button type="button" onclick="closeScanModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
             </h3>
-            <div class="space-y-3">
-                <video id="scan-video" autoplay playsinline class="w-full h-48 bg-black rounded-lg object-cover hidden"></video>
-                <div id="scan-placeholder" class="w-full h-48 bg-slate-100 rounded-lg flex items-center justify-center border-2 border-dashed border-slate-300">
-                    <span class="text-xs text-slate-400">Activez la caméra ou chargez une photo</span>
-                </div>
-                <canvas id="scan-canvas" class="hidden"></canvas>
-            </div>
+            <p class="text-xs text-slate-500">Photographiez le ticket entier, à plat, bien éclairé. L'appli lit le <strong>total</strong>, la <strong>date</strong> et le <strong>magasin</strong> puis range la dépense dans la bonne enveloppe (elle retient vos choix).</p>
+            <input type="file" id="scan-file-camera" accept="image/*" capture="environment" class="hidden" onchange="processImageFile(event)">
+            <input type="file" id="scan-file-gallery" accept="image/*" class="hidden" onchange="processImageFile(event)">
             <div class="flex gap-2">
-                <button type="button" onclick="startCamera()" class="flex-1 bg-slate-800 text-white text-xs py-2 rounded-lg font-medium">Activer Caméra</button>
-                <input type="file" id="file-input" accept="image/*" class="hidden" onchange="processImageFile(event)">
-                <button type="button" onclick="document.getElementById('file-input').click()" class="flex-1 border text-xs py-2 rounded-lg font-medium">Charger Image</button>
+                <button type="button" onclick="document.getElementById('scan-file-camera').click()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-sm py-3 rounded-lg font-medium"><i class="fa-solid fa-camera mr-1.5"></i> Prendre en photo</button>
+                <button type="button" onclick="document.getElementById('scan-file-gallery').click()" class="flex-1 border text-sm py-3 rounded-lg font-medium hover:bg-slate-50"><i class="fa-solid fa-image mr-1.5"></i> Choisir une image</button>
             </div>
-            <button type="button" id="btn-ocr-process" onclick="captureAndScan()" class="w-full bg-indigo-600 text-white font-medium py-2.5 rounded-lg text-sm hidden">
-                <i class="fa-solid fa-wand-magic-sparkles mr-2"></i> Extraire le Prix
-            </button>
-            <div id="ocr-status" class="text-xs text-center text-indigo-600 font-medium hidden">Analyse de l'image en cours...</div>
+            <div id="ocr-status" class="text-xs text-center text-indigo-600 font-medium hidden"></div>
+            <div id="scan-result" class="hidden text-xs bg-rose-50 border border-rose-200 text-rose-800 rounded-lg p-2"></div>
         </div>
     </div>
 
