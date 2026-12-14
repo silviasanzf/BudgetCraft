@@ -1,19 +1,13 @@
 import { store, saveData, uid, getCurrentMonthStr } from '../core/state.js';
 
-/* ------------------------------------------------------------------ *
- *  MODÈLE « ENVELOPPES »
- *
- *  Argent sur le compte      = solde de départ + toutes les entrées − toutes les sorties (jusqu'au mois affiché)
- *  Dans les enveloppes       = somme des soldes positifs des enveloppes
- *  À RÉPARTIR                = argent sur le compte − dans les enveloppes
- *
- *  - Mettre de l'argent dans une enveloppe (« allocation ») le sort de « À répartir ».
- *  - Une dépense rangée dans une enveloppe vide l'enveloppe, pas « À répartir ».
- *  - Enveloppe avec report (provisions) : son solde se cumule de mois en mois, automatiquement.
- *  - Enveloppe sans report : le solde repart de 0 chaque mois (le reste retourne dans « À répartir »).
- * ------------------------------------------------------------------ */
-
 export const round2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+
+function parseEuroInput(raw) {
+    if (typeof raw === 'number') return Number.isFinite(raw) ? raw : NaN;
+    const cleaned = String(raw ?? '').replace(/\s+/g, '').replace(',', '.').trim();
+    if (!cleaned) return NaN;
+    return Number(cleaned);
+}
 
 export function formatEuro(n) {
     const v = round2(n);
@@ -29,7 +23,6 @@ export function todayISO() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// Date proposée pour une opération du mois affiché : aujourd'hui si c'est le mois en cours, sinon le 1er.
 export function defaultDateForMonth(monthStr) {
     return monthStr === getCurrentMonthStr() ? todayISO() : `${monthStr}-01`;
 }
@@ -90,7 +83,6 @@ export function getPoolMetrics(monthStr) {
         }
     }
 
-    // Une enveloppe en négatif (dépassement) ne « réserve » rien : la dépense a déjà été prise sur l'argent libre.
     let earmarked = 0;
     store.envelopes.forEach(env => {
         earmarked += Math.max(0, getEnvelopeMetrics(env, monthStr).remaining);
@@ -104,10 +96,6 @@ export function getPoolMetrics(monthStr) {
         monthExpense: round2(monthExpense)
     };
 }
-
-/* ------------------------------------------------------------------ *
- *  Aide à la catégorisation (mémorise vos choix + mots-clés)
- * ------------------------------------------------------------------ */
 
 function norm(str) {
     return String(str || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -150,10 +138,6 @@ function learnMerchant(desc, envId) {
     if (!store.merchantRules) store.merchantRules = {};
     store.merchantRules[key] = envId;
 }
-
-/* ------------------------------------------------------------------ *
- *  Transactions
- * ------------------------------------------------------------------ */
 
 export function openTransactionModal(prefillAmount = null, prefillDesc = '', opts = {}) {
     const { date = null, envelopeId = null, type = 'expense', notice = '' } = opts || {};
@@ -213,8 +197,20 @@ export function saveTransaction(e) {
     const type = document.getElementById('tx-type').value;
     const date = document.getElementById('tx-date').value;
     const desc = document.getElementById('tx-desc').value.trim();
-    const amount = parseFloat(document.getElementById('tx-amount').value);
-    if (!date || !desc || isNaN(amount) || amount <= 0) return;
+    const amount = parseEuroInput(document.getElementById('tx-amount').value);
+
+    if (!date) {
+        alert('Veuillez sélectionner une date.');
+        return;
+    }
+    if (!desc) {
+        alert('Veuillez saisir une description (ex : Salaire, Courses...).');
+        return;
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+        alert('Veuillez saisir un montant valide supérieur à 0.');
+        return;
+    }
 
     const envId = type === 'income' ? null : document.getElementById('tx-envelope').value;
     const envObj = store.envelopes.find(env => env.id === envId);
@@ -238,7 +234,6 @@ export function saveTransaction(e) {
         store.transactions.push(payload);
     }
 
-    // Si la dépense est datée d'un autre mois, on s'y rend pour que la saisie reste visible
     if (payload.month !== store.currentMonth) store.currentMonth = payload.month;
 
     closeTransactionModal();
@@ -249,10 +244,6 @@ export function deleteTransaction(id) {
     store.transactions = store.transactions.filter(t => t.id !== id);
     saveData();
 }
-
-/* ------------------------------------------------------------------ *
- *  Mettre / retirer de l'argent dans une enveloppe
- * ------------------------------------------------------------------ */
 
 export function makeAllocation(env, amount, monthStr) {
     return {
@@ -310,8 +301,11 @@ export function saveAllocation(e) {
     const m = store.currentMonth;
     const env = store.envelopes.find(x => x.id === document.getElementById('alloc-env').value);
     const mode = document.getElementById('alloc-mode').value;
-    const amount = parseFloat(document.getElementById('alloc-amount').value);
-    if (!env || isNaN(amount) || amount <= 0) return;
+    const amount = parseEuroInput(document.getElementById('alloc-amount').value);
+    if (!env || !Number.isFinite(amount) || amount <= 0) {
+        alert('Veuillez saisir un montant valide.');
+        return;
+    }
 
     if (mode === 'add') {
         const pool = getPoolMetrics(m).toAllocate;
@@ -332,7 +326,6 @@ export function saveAllocation(e) {
     saveData();
 }
 
-// Met dans chaque enveloppe ce qui manque pour atteindre son objectif du mois
 export function fillEnvelopes() {
     const m = store.currentMonth;
     const plan = store.envelopes
@@ -353,24 +346,19 @@ export function fillEnvelopes() {
     saveData();
 }
 
-// Aligne le solde de départ pour que « argent sur le compte » corresponde à votre solde bancaire réel
 export function reconcileBalance() {
     const m = store.currentMonth;
     const { cash } = getPoolMetrics(m);
     const raw = prompt(`Quel est le solde réel de votre compte aujourd'hui (en €) ?\n(Actuellement dans l'appli : ${formatEuro(cash)})`);
     if (raw === null) return;
-    const typed = parseFloat(String(raw).replace(/\s/g, '').replace(',', '.'));
-    if (isNaN(typed)) {
+    const typed = parseEuroInput(raw);
+    if (!Number.isFinite(typed)) {
         alert('Montant non reconnu.');
         return;
     }
     store.startingBalance = round2((Number(store.startingBalance) || 0) + (typed - cash));
     saveData();
 }
-
-/* ------------------------------------------------------------------ *
- *  Enveloppes
- * ------------------------------------------------------------------ */
 
 export function openEnvelopeModal() {
     document.getElementById('env-modal-title').textContent = 'Créer une Enveloppe';
@@ -400,9 +388,9 @@ export function saveEnvelope(e) {
     e.preventDefault();
     const editId = document.getElementById('env-edit-id').value;
     const name = document.getElementById('env-name').value.trim();
-    const budget = parseFloat(document.getElementById('env-budget').value);
+    const budget = parseEuroInput(document.getElementById('env-budget').value);
     const rollover = document.getElementById('env-rollover').checked;
-    if (!name || isNaN(budget) || budget < 0) return;
+    if (!name || !Number.isFinite(budget) || budget < 0) return;
 
     if (editId) {
         store.envelopes = store.envelopes.map(env => env.id === editId ? { ...env, name, budget, rollover } : env);
@@ -428,8 +416,8 @@ export function deleteEnvelope(id) {
 }
 
 export function applyWizard503020() {
-    const val = parseFloat(document.getElementById('wizard-income').value);
-    if (isNaN(val) || val <= 0) {
+    const val = parseEuroInput(document.getElementById('wizard-income').value);
+    if (!Number.isFinite(val) || val <= 0) {
         alert("Veuillez saisir un revenu mensuel valide.");
         return;
     }
@@ -442,7 +430,6 @@ export function applyWizard503020() {
     saveData();
 }
 
-// Enveloppes reprises de l'Excel « Budget 2026 » : charges fixes, dépenses courantes, et provisions (objectif annuel ÷ 12)
 export const EXCEL_TEMPLATE = [
     { name: 'Charges fixes (loyer, énergie, crédit, box, tél.)', budget: 1126, rollover: false },
     { name: 'Courses alimentaires', budget: 360, rollover: false },
@@ -478,10 +465,6 @@ export function loadExcelTemplate() {
     saveData();
 }
 
-/* ------------------------------------------------------------------ *
- *  Virements entre enveloppes
- * ------------------------------------------------------------------ */
-
 export function openTransferModal() {
     document.getElementById('tr-amount').value = '';
     document.getElementById('modal-transfer').classList.remove('hidden');
@@ -495,12 +478,12 @@ export function saveTransfer(e) {
     e.preventDefault();
     const fromId = document.getElementById('tr-from').value;
     const toId = document.getElementById('tr-to').value;
-    const amount = parseFloat(document.getElementById('tr-amount').value);
+    const amount = parseEuroInput(document.getElementById('tr-amount').value);
     if (!fromId || !toId || fromId === toId) {
         alert("Choisissez deux enveloppes différentes.");
         return;
     }
-    if (isNaN(amount) || amount <= 0) return;
+    if (!Number.isFinite(amount) || amount <= 0) return;
 
     const fromEnv = store.envelopes.find(env => env.id === fromId);
     const toEnv = store.envelopes.find(env => env.id === toId);
@@ -523,10 +506,6 @@ export function saveTransfer(e) {
     saveData();
 }
 
-/* ------------------------------------------------------------------ *
- *  Récurrentes & charges annuelles
- * ------------------------------------------------------------------ */
-
 export function openRecurringModal() {
     document.getElementById('rec-type').value = 'expense';
     document.getElementById('rec-desc').value = '';
@@ -542,10 +521,10 @@ export function saveRecurring(e) {
     e.preventDefault();
     const type = document.getElementById('rec-type').value;
     const desc = document.getElementById('rec-desc').value.trim();
-    const amount = parseFloat(document.getElementById('rec-amount').value);
+    const amount = parseEuroInput(document.getElementById('rec-amount').value);
     const envId = document.getElementById('rec-envelope').value;
     const env = store.envelopes.find(item => item.id === envId);
-    if (!desc || isNaN(amount) || amount <= 0) return;
+    if (!desc || !Number.isFinite(amount) || amount <= 0) return;
 
     store.recurring.push({
         id: uid(),
@@ -611,8 +590,8 @@ export function closeAnnualModal() {
 export function saveAnnual(e) {
     e.preventDefault();
     const name = document.getElementById('ann-name').value.trim();
-    const amount = parseFloat(document.getElementById('ann-amount').value);
-    if (!name || isNaN(amount) || amount <= 0) return;
+    const amount = parseEuroInput(document.getElementById('ann-amount').value);
+    if (!name || !Number.isFinite(amount) || amount <= 0) return;
 
     store.annual.push({
         id: uid(),
