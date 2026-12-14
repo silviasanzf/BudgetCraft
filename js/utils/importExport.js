@@ -1,5 +1,5 @@
-import { store, replaceStore, saveData } from '../core/state.js';
-import { getEnvelopeMetrics } from '../modules/budget.js';
+import { store, replaceStore, saveData, uid } from '../core/state.js';
+import { getEnvelopeMetrics, suggestEnvelopeId } from '../modules/budget.js';
 
 export function exportJSON() {
     const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
@@ -39,6 +39,7 @@ export function importCSV(event) {
     reader.onload = () => {
         const lines = reader.result.split(/\r?\n/).filter(l => l.trim());
         let added = 0;
+        let skipped = 0;
         lines.forEach((line, idx) => {
             const sep = line.includes(';') ? ';' : ',';
             const cols = line.split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
@@ -64,20 +65,26 @@ export function importCSV(event) {
             const type = rawVal < 0 ? 'expense' : 'income';
             const amount = Math.abs(rawVal);
 
+            const duplicate = store.transactions.some(t =>
+                t.date === isoDate && t.type === type && Math.abs(t.amount - amount) < 0.005 && t.desc === descCol);
+            if (duplicate) { skipped++; return; }
+
+            const envId = type === 'expense' ? (suggestEnvelopeId(descCol) || (store.envelopes[0] && store.envelopes[0].id)) : null;
+            const env = store.envelopes.find(e => e.id === envId);
             store.transactions.push({
-                id: String(Date.now() + idx),
+                id: uid(),
                 type,
                 date: isoDate,
                 month: isoDate.slice(0, 7),
                 desc: descCol,
                 amount,
-                envelopeId: type === 'expense' && store.envelopes[0] ? store.envelopes[0].id : null,
-                envelopeName: type === 'expense' && store.envelopes[0] ? store.envelopes[0].name : ''
+                envelopeId: env ? env.id : null,
+                envelopeName: env ? env.name : ''
             });
             added++;
         });
         saveData();
-        alert(`${added} transaction(s) importée(s) depuis le CSV.`);
+        alert(`${added} transaction(s) importée(s) depuis le CSV.${skipped ? ` ${skipped} doublon(s) ignoré(s).` : ''}`);
     };
     reader.readAsText(file);
 }

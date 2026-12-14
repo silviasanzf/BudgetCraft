@@ -1,4 +1,5 @@
-import { store, saveData, escapeHtml, createDefaultStore } from '../core/state.js';
+import { store, saveData, escapeHtml, createDefaultStore, uid } from '../core/state.js';
+import { ocrImage } from '../utils/tesseract.js';
 
 let tempWorkImageData = null;
 let tempExtractedSchedule = null;
@@ -231,10 +232,7 @@ export async function processAmortizationFile(event) {
                 textContent += sortedLines.join('\n') + '\n';
             }
         } else {
-            const worker = await Tesseract.createWorker('fra');
-            const ret = await worker.recognize(file);
-            await worker.terminate();
-            textContent = ret.data.text;
+            textContent = await ocrImage(file, { psm: '6' });
         }
 
         console.log('Texte extrait du tableau d’amortissement :\n', textContent);
@@ -456,6 +454,36 @@ export function saveRentalMonthData() {
     alert(`Données locatives enregistrées pour ${m}.`);
 }
 
+// Ajoute au budget le loyer perçu et les paiements du studio du mois affiché (sans doublon : on peut relancer)
+export function syncRentalToBudget() {
+    const m = store.currentMonth;
+    const r = getRentalMonthData(m);
+    const date = `${m}-01`;
+    const mk = (type, desc, amount) => ({
+        id: uid(), type, date, month: m, desc,
+        amount: Math.round(amount * 100) / 100,
+        envelopeId: null, envelopeName: '', source: 'rental_module'
+    });
+
+    store.transactions = store.transactions.filter(t => !(t.month === m && t.source === 'rental_module'));
+
+    const added = [];
+    const income = (r.rent || 0) + (r.chargesProvision || 0);
+    if (income > 0) added.push(mk('income', 'Loyer studio perçu (loyer + provision charges)', income));
+    const credit = (r.capital || 0) + (r.interest || 0) + (r.loanInsurance || 0);
+    if (credit > 0) added.push(mk('expense', 'Crédit studio (capital + intérêts + assurance)', credit));
+    if ((r.pno || 0) > 0) added.push(mk('expense', 'Assurance PNO studio', r.pno));
+    if ((r.agencyFee || 0) > 0) added.push(mk('expense', 'Frais de gestion / charges studio', r.agencyFee));
+    if ((r.propertyTax || 0) > 0) added.push(mk('expense', 'Taxe foncière studio', r.propertyTax));
+    if ((r.monthlyTax || 0) > 0) added.push(mk('expense', 'Prélèvement impôt revenus locatifs', r.monthlyTax));
+    if ((r.taxAdjustment || 0) > 0) added.push(mk('expense', 'Régularisation impôt locatif', r.taxAdjustment));
+    if ((r.taxAdjustment || 0) < 0) added.push(mk('income', 'Remboursement impôt locatif', -r.taxAdjustment));
+
+    store.transactions.push(...added);
+    saveData();
+    alert(`${added.length} écriture(s) du studio envoyées au budget de ${m}. Elles sont comptées dans « Sur le compte » (sans enveloppe : elles réduisent directement « À répartir »).`);
+}
+
 export function openRentalSettingsModal() {
     const d = store.rentalDefaults || {};
     document.getElementById('set-tenant-name').value = d.tenantName || 'Jean Dupont';
@@ -540,7 +568,7 @@ export function saveWorkInvoice(e) {
 
     if (!store.rentalWorks) store.rentalWorks = [];
     store.rentalWorks.push({
-        id: String(Date.now()),
+        id: uid(),
         date,
         desc,
         amount,

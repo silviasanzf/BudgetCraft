@@ -1,13 +1,12 @@
-import { registerRenderCallback, registerDriveSyncCallback } from './core/state.js';
-import { render, switchTab, onMonthInputChange, changeMonth } from './core/navigation.js';
+import { registerRenderCallback, registerDriveSyncCallback } from '../core/state.js';
+import { render, switchTab, onMonthInputChange, changeMonth } from '../core/navigation.js';
 import {
     connectGoogleDrive,
     handleDriveAuthClick,
     disconnectGoogleDrive,
     syncWithGoogleDrive
-} from './core/drive.js';
+} from '../core/drive.js';
 import {
-    rolloverToNextMonth,
     openTransactionModal,
     editTransaction,
     closeTransactionModal,
@@ -34,7 +33,7 @@ import {
     saveAnnual,
     deleteAnnual,
     createEnvelopeFromAnnual
-} from './modules/budget.js';
+} from './budget.js';
 import {
     openTax2044Modal,
     closeTax2044Modal,
@@ -63,7 +62,7 @@ import {
     deleteWorkInvoice,
     viewWorkInvoice,
     closeViewInvoiceModal
-} from './modules/rental.js';
+} from './rental.js';
 import {
     saveSalaryMonthData,
     syncSalaryToBudgetTransactions,
@@ -76,14 +75,13 @@ import {
     closePayslipScanModal,
     processPayslipFile,
     applyExtractedPayslip
-} from './modules/salaryTax.js';
+} from './salaryTax.js';
 import {
     openScanModal,
     closeScanModal,
-    startCamera,
-    captureAndScan,
     processImageFile
-} from './utils/ocr.js';
+} from '../utils/ocr.js';
+
 import {
     exportJSON,
     importJSON,
@@ -91,7 +89,7 @@ import {
     openExcelModal,
     closeExcelModal,
     exportExcel
-} from './utils/importExport.js';
+} from '../utils/importExport.js';
 
 if (window.pdfjsLib) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -99,7 +97,7 @@ if (window.pdfjsLib) {
 
 registerRenderCallback(render);
 registerDriveSyncCallback(() => {
-    import('./core/drive.js').then(m => m.scheduleDriveSync());
+    import('../core/drive.js').then(m => m.scheduleDriveSync());
 });
 
 // Expose toutes les fonctions appelées dans le HTML via onclick / onchange / onsubmit
@@ -112,7 +110,6 @@ Object.assign(window, {
     handleDriveAuthClick,
     disconnectGoogleDrive,
     syncWithGoogleDrive,
-    rolloverToNextMonth,
     openTransactionModal,
     editTransaction,
     closeTransactionModal,
@@ -179,8 +176,6 @@ Object.assign(window, {
     applyExtractedPayslip,
     openScanModal,
     closeScanModal,
-    startCamera,
-    captureAndScan,
     processImageFile,
     exportJSON,
     importJSON,

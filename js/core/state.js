@@ -11,6 +11,12 @@ export function getCurrentMonthStr() {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 
+let uidCounter = 0;
+export function uid() {
+    uidCounter += 1;
+    return `${Date.now().toString(36)}${uidCounter.toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+}
+
 export function escapeHtml(str) {
     return String(str || '')
         .replace(/&/g, '&amp;')
@@ -23,6 +29,8 @@ export function createDefaultStore() {
     return {
         updatedAt: 0,
         currentMonth: getCurrentMonthStr(),
+        startingBalance: 0,
+        merchantRules: {},
         envelopes: [
             { id: '1', name: 'Alimentation & Courses', budget: 400, rollover: false },
             { id: '2', name: 'Loyer & Charges', budget: 850, rollover: false },
@@ -75,6 +83,8 @@ export function normalizeStore(raw) {
     return {
         updatedAt: Number(raw.updatedAt) || 0,
         currentMonth: raw.currentMonth || getCurrentMonthStr(),
+        startingBalance: Number(raw.startingBalance) || 0,
+        merchantRules: raw.merchantRules && typeof raw.merchantRules === 'object' ? raw.merchantRules : {},
         envelopes: Array.isArray(raw.envelopes) && raw.envelopes.length ? raw.envelopes : def.envelopes,
         monthAdjustments: raw.monthAdjustments && typeof raw.monthAdjustments === 'object' ? raw.monthAdjustments : {},
         transactions: Array.isArray(raw.transactions) ? raw.transactions : [],

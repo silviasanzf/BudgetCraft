@@ -13,7 +13,6 @@ let driveTokenExpiresAt = 0;
 let driveFileId = null;
 let driveTokenClient = null;
 let driveSyncTimer = null;
-let silentReconnectAttempted = false;
 
 export function hasValidDriveToken() {
     return Boolean(driveAccessToken && Date.now() < driveTokenExpiresAt - 10000);
@@ -34,16 +33,11 @@ export function updateDriveUI(statusMsg = null, syncedAt = null) {
     const connected = hasValidDriveToken();
 
     if (label) label.textContent = connected ? 'Drive OK' : (isLinked() ? 'Drive ⚠' : 'Drive');
-    if (statusEl && statusMsg) {
-        statusEl.textContent = statusMsg;
-    } else if (statusEl) {
-        if (connected) {
-            statusEl.textContent = `Connecté — fichier "${DRIVE_CONFIG.fileName}" actif sur Google Drive.`;
-        } else if (isLinked()) {
-            statusEl.textContent = "Session Google expirée : cliquez sur « Drive » ou « Connecter Google Drive » pour reconnecter.";
-        } else {
-            statusEl.textContent = 'Non connecté — les données restent en local sur cet appareil.';
-        }
+    if (statusEl && statusMsg) statusEl.textContent = statusMsg;
+    else if (statusEl) {
+        if (connected) statusEl.textContent = `Connecté — fichier "${DRIVE_CONFIG.fileName}" actif sur Google Drive.`;
+        else if (isLinked()) statusEl.textContent = "Session Google expirée : touchez « Drive » pour reconnecter. Vos modifications sont gardées sur cet appareil mais pas encore envoyées.";
+        else statusEl.textContent = 'Non connecté — les données restent en local sur cet appareil.';
     }
     if (syncEl && syncedAt) {
         syncEl.textContent = `Synchro : ${syncedAt}`;
@@ -51,16 +45,9 @@ export function updateDriveUI(statusMsg = null, syncedAt = null) {
 }
 
 function ensureTokenClient(silent = false) {
-    if (window.location.protocol === 'file:') {
-        if (!silent) {
-            alert("Google Drive ne peut pas fonctionner en ouverture directe file://. Utilisez Live Server (http://127.0.0.1:5500) ou votre lien GitHub Pages (https://...).");
-        }
-        updateDriveUI("Erreur : Google Drive nécessite http://localhost ou https:// (pas file://).");
-        return null;
-    }
     if (!window.google || !google.accounts || !google.accounts.oauth2) {
         if (silent) return null;
-        alert("Le SDK Google Identity n'est pas encore chargé. Vérifiez votre connexion internet ou votre bloqueur de publicités.");
+        alert("Le SDK Google Identity n'est pas encore chargé. Vérifiez votre connexion internet.");
         return null;
     }
     if (!DRIVE_CONFIG.clientId || DRIVE_CONFIG.clientId.includes('VOTRE_GOOGLE_CLIENT_ID')) {
@@ -74,8 +61,7 @@ function ensureTokenClient(silent = false) {
             scope: DRIVE_CONFIG.scope,
             callback: async (resp) => {
                 if (resp.error) {
-                    const detail = resp.error_description || resp.error;
-                    updateDriveUI(`Erreur connexion Drive : ${detail}`);
+                    updateDriveUI(`Erreur connexion Drive : ${resp.error}`);
                     return;
                 }
                 setLinked(true);
@@ -84,22 +70,17 @@ function ensureTokenClient(silent = false) {
                 updateDriveUI('Connexion réussie, synchronisation...');
                 await syncWithGoogleDrive(false);
             },
-            error_callback: (err) => {
-                const origin = window.location.origin;
-                const reason = err?.type === 'popup_closed'
-                    ? 'Fenêtre Google fermée avant la fin.'
-                    : `Connexion refusée (${err?.type || 'origine non autorisée'}). Vérifiez que "${origin}" est bien ajouté dans Google Cloud Console > Authorized JavaScript origins.`;
-                updateDriveUI(reason);
-            }
+            // popup bloquée / session Google absente : on reste simplement en « à reconnecter »
+            error_callback: () => updateDriveUI()
         });
     }
     return driveTokenClient;
 }
 
 export function connectGoogleDrive() {
-    const client = ensureTokenClient(false);
+    const client = ensureTokenClient();
     if (!client) return;
-    client.requestAccessToken({ prompt: isLinked() ? '' : 'consent' });
+    client.requestAccessToken({ prompt: (driveAccessToken || isLinked()) ? '' : 'consent' });
 }
 
 export function handleDriveAuthClick() {
@@ -121,35 +102,29 @@ export function disconnectGoogleDrive() {
     updateDriveUI('Déconnecté de Google Drive.');
 }
 
+// Reconnexion discrète (sans fenêtre si la session Google est active) pour les appareils déjà liés
 export function trySilentDriveReconnect() {
-    if (!isLinked() || hasValidDriveToken() || silentReconnectAttempted) return;
-    silentReconnectAttempted = true;
+    if (!isLinked() || hasValidDriveToken()) return;
     let tries = 0;
     const wait = setInterval(() => {
         tries++;
         if (window.google && google.accounts && google.accounts.oauth2) {
             clearInterval(wait);
             const client = ensureTokenClient(true);
-            if (client) {
-                try {
-                    client.requestAccessToken({ prompt: '' });
-                } catch {
-                    updateDriveUI();
-                }
-            }
+            if (client) client.requestAccessToken({ prompt: '' });
         } else if (tries > 20) {
             clearInterval(wait);
         }
     }, 500);
 }
 
+// Au démarrage et à chaque retour sur l'appli (téléphone / autre onglet) : on récupère la version la plus récente
 export function initDriveAutoSync() {
-    updateDriveUI();
     trySilentDriveReconnect();
     document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && hasValidDriveToken()) {
-            syncWithGoogleDrive(false);
-        }
+        if (document.hidden) return;
+        if (hasValidDriveToken()) syncWithGoogleDrive(false);
+        else trySilentDriveReconnect();
     });
 }
 
