@@ -1,4 +1,32 @@
-import { store, saveData, escapeHtml, createDefaultStore } from '../core/state.js';
+import { store, saveData, escapeHtml, createDefaultStore, uid } from '../core/state.js';
+import { ocrImage } from '../utils/tesseract.js';
+
+function parseEuroInput(raw) {
+    if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+    const cleaned = String(raw ?? '').replace(/\s+/g, '').replace(',', '.').trim();
+    if (!cleaned) return 0;
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : 0;
+}
+
+function showToast(message, isError = false) {
+    let el = document.getElementById('budgetcraft-toast');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'budgetcraft-toast';
+        el.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg transition-opacity duration-300';
+        document.body.appendChild(el);
+    }
+    el.textContent = message;
+    el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg transition-opacity duration-300 ${
+        isError ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'
+    }`;
+    el.style.opacity = '1';
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => {
+        el.style.opacity = '0';
+    }, 3200);
+}
 
 export function getSalaryMonthData(m) {
     if (!store.salaryMonths) store.salaryMonths = {};
@@ -14,19 +42,28 @@ export function renderSalaryTaxSection() {
     const currentYear = m.slice(0, 4);
     const sData = getSalaryMonthData(m);
 
-    document.getElementById('salary-current-month-display').textContent = m;
-    document.getElementById('sal-input-net').value = sData.netPay || 0;
-    document.getElementById('sal-input-taxable').value = sData.taxableIncome || 0;
-    document.getElementById('sal-input-pas').value = sData.pas || 0;
-    document.getElementById('sal-input-mutuelle').value = sData.mutuelle || 0;
-    document.getElementById('sal-input-other-ded').value = sData.otherDeductions || 0;
-    document.getElementById('sal-input-transport').value = sData.transportRefund || 0;
-    document.getElementById('sal-input-meal').value = sData.mealContribution || 0;
+    const monthDisp = document.getElementById('salary-current-month-display');
+    if (monthDisp) monthDisp.textContent = m;
+
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val ?? 0;
+    };
+
+    setVal('sal-input-net', sData.netPay || 0);
+    setVal('sal-input-taxable', sData.taxableIncome || 0);
+    setVal('sal-input-pas', sData.pas || 0);
+    setVal('sal-input-mutuelle', sData.mutuelle || 0);
+    setVal('sal-input-other-ded', sData.otherDeductions || 0);
+    setVal('sal-input-transport', sData.transportRefund || 0);
+    setVal('sal-input-meal', sData.mealContribution || 0);
 
     const envSelect = document.getElementById('sal-input-envelope');
-    envSelect.innerHTML = store.envelopes.map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('');
-    if (sData.expenseEnvelopeId && store.envelopes.some(e => e.id === sData.expenseEnvelopeId)) {
-        envSelect.value = sData.expenseEnvelopeId;
+    if (envSelect) {
+        envSelect.innerHTML = store.envelopes.map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('');
+        if (sData.expenseEnvelopeId && store.envelopes.some(e => e.id === sData.expenseEnvelopeId)) {
+            envSelect.value = sData.expenseEnvelopeId;
+        }
     }
 
     let yearPas = 0;
@@ -34,20 +71,26 @@ export function renderSalaryTaxSection() {
     Object.keys(store.salaryMonths || {}).forEach(mKey => {
         if (mKey.startsWith(currentYear)) {
             const sm = store.salaryMonths[mKey];
-            yearPas += (sm.pas || 0);
-            yearTaxable += (sm.taxableIncome || 0);
+            yearPas += parseEuroInput(sm.pas);
+            yearTaxable += parseEuroInput(sm.taxableIncome);
         }
     });
 
-    document.getElementById('sal-kpi-net').textContent = `${(sData.netPay || 0).toFixed(2)} €`;
-    document.getElementById('sal-kpi-transport').textContent = `dont ${(sData.transportRefund || 0).toFixed(2)} € transport`;
-    document.getElementById('sal-kpi-mutuelle').textContent = `${(sData.mutuelle || 0).toFixed(2)} €`;
-    document.getElementById('sal-kpi-pas').textContent = `${(sData.pas || 0).toFixed(2)} €`;
-    document.getElementById('sal-kpi-pas-year').textContent = `Cumul ${currentYear} : ${yearPas.toFixed(2)} €`;
-    document.getElementById('sal-kpi-taxable-year').textContent = `${yearTaxable.toFixed(2)} €`;
-    document.getElementById('sal-kpi-taxable-month').textContent = `Mois : ${(sData.taxableIncome || 0).toFixed(2)} €`;
+    const setText = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+    };
+
+    setText('sal-kpi-net', `${parseEuroInput(sData.netPay).toFixed(2)} €`);
+    setText('sal-kpi-transport', `dont ${parseEuroInput(sData.transportRefund).toFixed(2)} € transport`);
+    setText('sal-kpi-mutuelle', `${parseEuroInput(sData.mutuelle).toFixed(2)} €`);
+    setText('sal-kpi-pas', `${parseEuroInput(sData.pas).toFixed(2)} €`);
+    setText('sal-kpi-pas-year', `Cumul ${currentYear} : ${yearPas.toFixed(2)} €`);
+    setText('sal-kpi-taxable-year', `${yearTaxable.toFixed(2)} €`);
+    setText('sal-kpi-taxable-month', `Mois : ${parseEuroInput(sData.taxableIncome).toFixed(2)} €`);
 
     const tbody = document.getElementById('tax-notices-table-body');
+    if (!tbody) return;
     const notices = (store.taxNotices || []).slice().sort((a, b) => Number(b.year) - Number(a.year));
 
     if (notices.length === 0) {
@@ -61,8 +104,8 @@ export function renderSalaryTaxSection() {
         let computedPasFromPayslips = 0;
         Object.keys(store.salaryMonths || {}).forEach(mKey => {
             if (mKey.startsWith(yr)) {
-                computedTaxableFromPayslips += (store.salaryMonths[mKey].taxableIncome || 0);
-                computedPasFromPayslips += (store.salaryMonths[mKey].pas || 0);
+                computedTaxableFromPayslips += parseEuroInput(store.salaryMonths[mKey].taxableIncome);
+                computedPasFromPayslips += parseEuroInput(store.salaryMonths[mKey].pas);
             }
         });
 
@@ -93,87 +136,69 @@ export function renderSalaryTaxSection() {
     }).join('');
 }
 
-export function saveSalaryMonthData() {
-    const m = store.currentMonth;
-    const sData = getSalaryMonthData(m);
-    sData.netPay = parseFloat(document.getElementById('sal-input-net').value) || 0;
-    sData.taxableIncome = parseFloat(document.getElementById('sal-input-taxable').value) || 0;
-    sData.pas = parseFloat(document.getElementById('sal-input-pas').value) || 0;
-    sData.mutuelle = parseFloat(document.getElementById('sal-input-mutuelle').value) || 0;
-    sData.otherDeductions = parseFloat(document.getElementById('sal-input-other-ded').value) || 0;
-    sData.transportRefund = parseFloat(document.getElementById('sal-input-transport').value) || 0;
-    sData.mealContribution = parseFloat(document.getElementById('sal-input-meal').value) || 0;
-    sData.expenseEnvelopeId = document.getElementById('sal-input-envelope').value || null;
-
-    store.salaryDefaults = { ...sData };
-    saveData();
-    renderSalaryTaxSection();
-    alert(`Bulletin enregistré pour ${m}.`);
-}
-
-export function syncSalaryToBudgetTransactions() {
-    saveSalaryMonthData();
-    const m = store.currentMonth;
-    const sData = getSalaryMonthData(m);
-    const env = store.envelopes.find(e => e.id === sData.expenseEnvelopeId) || store.envelopes[0];
-
+function applySalaryToBudgetMonth(m, sData) {
     store.transactions = store.transactions.filter(t => !(t.month === m && t.source === 'salary_module'));
 
-    if ((sData.netPay || 0) > 0) {
+    const netPay = parseEuroInput(sData.netPay);
+    const transportRefund = parseEuroInput(sData.transportRefund);
+
+    if (netPay > 0) {
         store.transactions.push({
-            id: String(Date.now() + 1),
+            id: uid(),
             type: 'income',
             date: `${m}-01`,
             month: m,
             desc: 'Salaire Net à Payer',
-            amount: Number(sData.netPay.toFixed(2)),
+            amount: Math.round(netPay * 100) / 100,
             envelopeId: null,
             envelopeName: '',
             source: 'salary_module'
         });
     }
-    if ((sData.transportRefund || 0) > 0) {
+    if (transportRefund > 0) {
         store.transactions.push({
-            id: String(Date.now() + 2),
+            id: uid(),
             type: 'income',
             date: `${m}-01`,
             month: m,
             desc: 'Remboursement Transport Salaire',
-            amount: Number(sData.transportRefund.toFixed(2)),
+            amount: Math.round(transportRefund * 100) / 100,
             envelopeId: null,
             envelopeName: '',
             source: 'salary_module'
         });
     }
-    if ((sData.mutuelle || 0) > 0 && env) {
-        store.transactions.push({
-            id: String(Date.now() + 3),
-            type: 'expense',
-            date: `${m}-01`,
-            month: m,
-            desc: 'Prélèvement Mutuelle (Bulletin)',
-            amount: Number(sData.mutuelle.toFixed(2)),
-            envelopeId: env.id,
-            envelopeName: env.name,
-            source: 'salary_module'
-        });
-    }
-    if ((sData.otherDeductions || 0) > 0 && env) {
-        store.transactions.push({
-            id: String(Date.now() + 4),
-            type: 'expense',
-            date: `${m}-01`,
-            month: m,
-            desc: 'Autres Retenues / Prélèvements (Bulletin)',
-            amount: Number(sData.otherDeductions.toFixed(2)),
-            envelopeId: env.id,
-            envelopeName: env.name,
-            source: 'salary_module'
-        });
-    }
+}
+
+export function saveSalaryMonthData(silent = false) {
+    const m = store.currentMonth;
+    const sData = getSalaryMonthData(m);
+    sData.netPay = parseEuroInput(document.getElementById('sal-input-net')?.value);
+    sData.taxableIncome = parseEuroInput(document.getElementById('sal-input-taxable')?.value);
+    sData.pas = parseEuroInput(document.getElementById('sal-input-pas')?.value);
+    sData.mutuelle = parseEuroInput(document.getElementById('sal-input-mutuelle')?.value);
+    sData.otherDeductions = parseEuroInput(document.getElementById('sal-input-other-ded')?.value);
+    sData.transportRefund = parseEuroInput(document.getElementById('sal-input-transport')?.value);
+    sData.mealContribution = parseEuroInput(document.getElementById('sal-input-meal')?.value);
+    sData.expenseEnvelopeId = document.getElementById('sal-input-envelope')?.value || null;
+
+    store.salaryDefaults = { ...sData };
+
+    // Synchronise automatiquement le salaire net & transport dans le budget du mois
+    applySalaryToBudgetMonth(m, sData);
 
     saveData();
-    alert(`Écritures de salaire synchronisées sur ${m}.`);
+    renderSalaryTaxSection();
+    if (!silent) {
+        showToast(`Salaire enregistré et ajouté au budget de ${m} (${(sData.netPay + sData.transportRefund).toFixed(2)} €).`);
+    }
+}
+
+export function syncSalaryToBudgetTransactions() {
+    saveSalaryMonthData(true);
+    const m = store.currentMonth;
+    const sData = getSalaryMonthData(m);
+    showToast(`Budget de ${m} mis à jour avec le salaire (${(sData.netPay + sData.transportRefund).toFixed(2)} €).`);
 }
 
 export function openTaxNoticeModal() {
@@ -206,9 +231,9 @@ export function saveTaxNotice(e) {
     e.preventDefault();
     const editYear = document.getElementById('tax-notice-edit-year').value;
     const year = String(document.getElementById('tax-notice-year').value).trim();
-    const taxableIncome = parseFloat(document.getElementById('tax-notice-income').value) || 0;
-    const taxDue = parseFloat(document.getElementById('tax-notice-tax-due').value) || 0;
-    const pasPaid = parseFloat(document.getElementById('tax-notice-pas-paid').value) || 0;
+    const taxableIncome = parseEuroInput(document.getElementById('tax-notice-income').value);
+    const taxDue = parseEuroInput(document.getElementById('tax-notice-tax-due').value);
+    const pasPaid = parseEuroInput(document.getElementById('tax-notice-pas-paid').value);
     if (!year) return;
 
     if (!store.taxNotices) store.taxNotices = [];
@@ -258,10 +283,7 @@ export async function processPayslipFile(event) {
                 text += content.items.map(s => s.str).join(' ') + '\n';
             }
         } else {
-            const worker = await Tesseract.createWorker('fra');
-            const ret = await worker.recognize(file);
-            await worker.terminate();
-            text = ret.data.text || '';
+            text = await ocrImage(file, { psm: '6' });
         }
 
         const parsed = parsePayslipText(text);
@@ -274,7 +296,7 @@ export async function processPayslipFile(event) {
         document.getElementById('payslip-extracted-box').classList.remove('hidden');
     } catch (err) {
         console.error(err);
-        alert("Impossible d'analyser ce bulletin de salaire.");
+        showToast("Impossible d'analyser ce bulletin de salaire.", true);
     } finally {
         statusEl.classList.add('hidden');
     }
@@ -315,15 +337,16 @@ function parsePayslipText(text) {
 export function applyExtractedPayslip() {
     const m = store.currentMonth;
     const sData = getSalaryMonthData(m);
-    sData.netPay = parseFloat(document.getElementById('ext-sal-net').value) || 0;
-    sData.taxableIncome = parseFloat(document.getElementById('ext-sal-taxable').value) || 0;
-    sData.mutuelle = parseFloat(document.getElementById('ext-sal-mutuelle').value) || 0;
-    sData.transportRefund = parseFloat(document.getElementById('ext-sal-transport').value) || 0;
-    sData.pas = parseFloat(document.getElementById('ext-sal-pas').value) || 0;
+    sData.netPay = parseEuroInput(document.getElementById('ext-sal-net').value);
+    sData.taxableIncome = parseEuroInput(document.getElementById('ext-sal-taxable').value);
+    sData.mutuelle = parseEuroInput(document.getElementById('ext-sal-mutuelle').value);
+    sData.transportRefund = parseEuroInput(document.getElementById('ext-sal-transport').value);
+    sData.pas = parseEuroInput(document.getElementById('ext-sal-pas').value);
 
     store.salaryDefaults = { ...sData };
+    applySalaryToBudgetMonth(m, sData);
     closePayslipScanModal();
     saveData();
     renderSalaryTaxSection();
-    alert(`Montants du bulletin appliqués sur ${m}.`);
+    showToast(`Bulletin appliqué et ajouté au budget de ${m}.`);
 }
