@@ -1,3 +1,169 @@
+
+Gemini
+Nouvelle discussion
+Bibliothèque
+Images
+Planifié
+Personnaliser
+
+Plus
+Nouveau notebook
+Refonte des enveloppes et budget
+Problème de synchronisation budget
+Refonte Application Budget
+Description de façade
+Correction De Bugs
+Cloner un projet GitHub sur VS Code
+Langages utilisés
+Coût Tarif Bleu EDF
+Correction tableau amortissement
+Erreur OCR Déploiement
+Management à Bordeaux Métropole
+Sync BudgetCraft cross-device
+Piège maternel professionnel
+Gestion base données
+Améliorer son vidéoprojecteur
+Analyse dossier PLU
+Poursuite du codage
+Création d'une application budget
+Poids du ventilateur Create Wind Calm Slim Light M
+Kit de révision concours attaché
+Conseil et simulation de coupe
+Soulagement saisonnier bienvenu
+Résolution d'erreur QGIS bdm_provider
+Aide à la dissertation sur la commune
+Finances locales et service public
+Lire les documents de synthèse
+Rédaction d'une note administrative
+Convention de mise à disposition de terrain
+Top 10 des sujets pour le concours d'attaché territorial
+Entrée en vigueur d'un arrêté
+
+Activité
+Bordeaux, France
+D'après vos adresses (domicile)
+Conversation avec Gemini
+je ne comprends pas un truc: quand je crée l'enveloppe le montant se déduit du total mais mon enveloppe apparait à 0, je pense que j'ai fait une confusion: la création d'enveloppe ne doit pas déduire le montant du total, je dois le faire manuelleemnt en dédut de mois en un clic...et aussi j'aimerai un bloc charge fixe qui sera une enveloppe et dans laquelle je epux detailler les différent postes et pareil en dbut de mois jenvoie tout en un clic et aussi si possible j'aimerai bouger les bloc de la capture d'écran en tirer glisser pour les réorganiser, tu comprends toutes mes consignes?
+
+Oui, je comprends très bien toutes vos consignes — et vous avez mis le doigt sur deux vrais décalages entre ce que fait votre code actuel et la mécanique que vous voulez.
+
+1. Pourquoi le total bouge mais l'enveloppe reste à 0
+Dans votre code actuel, le Reste à vivre soustrait monthlyEnvelopesAllocation dès que vous définissez un versement mensuel sur l'enveloppe, mais l'argent n'est versé dans le balance de l'enveloppe que lors de initializeCurrentMonth() (quand !month.initialized). Si le mois est déjà initialisé ou si vous créez/modifiez une enveloppe en cours de route, le versement n'est pas crédité automatiquement sur son solde, et il n'y a pas d'action manuelle « envoyer en un clic » en début de mois.
+
+Ce que vous voulez à la place : créer une enveloppe (ou régler son « Versement / mois ») ne doit pas réduire le total disponible tant que vous n'avez pas cliqué sur le bouton « Envoyer / Verser en début de mois (1 clic) ». Au clic, chaque enveloppe reçoit son Versement / mois dans son Solde actuel et le budget du mois reflète cet envoi.
+
+2. Un bloc « Charges fixes » sous forme d'enveloppe détaillée + envoi en un clic
+Actuellement, les Charges fixes mensuelles vivent dans un onglet séparé (budgetViewFixed) et ne sont pas structurées comme une enveloppe dédiée qui regroupe et détaille chaque poste avec un envoi/exécution en début de mois.
+
+Ce que vous voulez à la place : un bloc Charges fixes (qui fonctionne comme une enveloppe dédiée) où vous pouvez lister et détailler chaque poste (loyer, électricité, gaz, internet, etc.), voir le total des postes, et tout envoyer / appliquer en début de mois en un clic (soit en alimentant l'enveloppe charges fixes depuis votre budget mensuel, soit en marquant/déclenchant l'enveloppe d'un clic).
+
+3. Réorganiser les blocs par glisser-déposer (drag & drop)
+Sur la capture d'écran (image_9957fa.png), les cartes d'enveloppes (comme Colo et Epargne) et les blocs de la page sont rendus dans un ordre fixe sans gestion de glisser-déposer ni sauvegarde de l'ordre.   
+image_9957fa.png
+
+Ce que vous voulez à la place : pouvoir attraper et glisser-déposer les cartes d'enveloppes (et/ou les grands blocs du tableau de bord) pour changer leur ordre, et enregistrer cet ordre dans votre base (db) afin qu'il reste conservé après rechargement et synchronisation Google Drive.
+
+Points à préciser pour que je vous livre le code exact sans ambiguïté
+« Envoi en un clic » pour les charges fixes : quand vous cliquez en début de mois sur le bouton des charges fixes, voulez-vous que cela alimente une enveloppe "Charges fixes" avec la somme des postes détaillés (puis les dépenses/paiements de charges fixes s'en déduisent), ou que cela déduise directement le montant des charges fixes de votre budget disponible du mois ?
+
+Périmètre du glisser-déposer : voulez-vous réorganiser uniquement les cartes d'enveloppes (dans chaque colonne / liste), ou aussi les grands blocs de la page (cartes KPI, formulaires, listes, blocs d'enveloppes) ?
+
+Dites-moi ces deux préférences et je vous mets à jour votre fichier HTML complet directement.
+
+je m'embrouille que me conseille tu pour arriver à une utilisation fluide
+
+C'est tout à fait normal de s'embrouiller à ce stade : votre fichier actuel mélange déjà plusieurs logiques (budget perso, enveloppes, charges fixes, bien locatif, report auto et synchro Drive), et ajouter des boutons « en un clic » + du glisser-déposer sans clarifier la circulation de l'argent rend l'écran vite chargé.   
+budgetKraft.txt
+
+Pour arriver à une utilisation simple et fluide au quotidien, voici comment je vous conseille de procéder.
+
+1. Garder une règle d'or unique sur l'argent
+Pour ne plus vous demander « pourquoi ça a bougé tout seul ? » :
+
+Créer ou modifier une enveloppe ne touche jamais au Reste à vivre ni aux soldes déjà en place.   
+budgetKraft.txt
+
+Le bouton « Envoyer / Verser en début de mois (1 clic) » est le seul moment où le montant mensuel prévu part vers l'enveloppe (et se déduit du budget du mois).
+
+Les dépenses se déduisent soit du Reste à vivre (courses, sorties), soit directement d'une enveloppe si vous choisissez cette enveloppe.   
+budgetKraft.txt
+
+2. Structurer votre mois en 3 étapes courtes
+Au lieu d'avoir dix réglages éparpillés, votre rythme mensuel devient très lisible :
+
+Jour 1 du mois (2 minutes) : vous saisissez vos entrées du mois (salaire…), vous cliquez sur « Envoyer les versements enveloppes (1 clic) », et vous cliquez sur « Envoyer les charges fixes (1 clic) » pour activer le bloc/enveloppe des charges fixes avec ses postes détaillés.
+
+En cours de mois (30 secondes par mouvement) : vous ajoutez vos dépenses et remboursements, et vous cochez les postes de charges fixes au fur et à mesure qu'ils passent.
+
+En fin de mois : les soldes des enveloppes restent là où ils en sont (ils se cumulent d'un mois sur l'autre) sans surprise.
+
+
+budgetKraft.txt
+3. Simplifier l'écran pour éviter la surcharge visuelle
+Ne pas tout mélanger sur la même vue : gardez sur l'écran principal uniquement ce qui sert souvent (le Reste à vivre, les Enveloppes, le bloc Charges fixes et la saisie rapide), et laissez le Bien locatif dans son espace dédié.   
+budgetKraft.txt
+
+Drag & drop ciblé : commencez par glisser-déposer les cartes d'enveloppes (comme Colo et Epargne sur votre capture), avec une poignée claire (⋮⋮) pour ne pas déplacer une carte par accident quand vous cliquez dans un champ numérique.   
+image_9957fa.png
++ 1
+
+4. Avancer par petites étapes (sans tout casser d'un coup)
+Plutôt que de tout réécrire en bloc et de devoir tout re-tester d'un coup, je vous propose d'avancer en 2 temps :
+
+Étape 1 : régler la logique enveloppes (sans déduction à la création + envoi 1 clic) et le bloc Charges fixes détaillé + envoi 1 clic.
+
+Étape 2 : ajouter le glisser-déposer sauvegardé sur les cartes/blocs.
+
+Si vous voulez qu'on fasse l'Étape 1 dès maintenant, dites-moi simplement pour le bouton « en un clic » des charges fixes : préférez-vous qu'il alimente une enveloppe "Charges fixes" avec la somme de vos postes, ou qu'il déduise directement le total des postes de votre budget mensuel ?
+
+je veux que tu me sortes le code qui correspond à l'ensemble de tes suggestions
+
+Votre fichier HTML mis à jour est prêt
+
+Icône HTML
+budgetKraft_v2
+ HTML 
+Voici ce qui a été intégré dans budgetKraft_v2.html :
+
+Règle d'or sur les enveloppes (aucune déduction à la création) : créer une enveloppe ou modifier son Versement / mois ne touche plus jamais à votre Reste à vivre. Le calcul ne déduit que ce que vous avez réellement envoyé dans le mois.
+
+Bouton d'envoi en 1 clic (Enveloppes) : un panneau Actions de début de mois en haut de page (et un bouton dans l'onglet Enveloppes & Épargne) crédite en un clic chaque enveloppe de son montant mensuel prévu et l'enregistre comme déduit du mois.
+
+Enveloppe Charges Fixes détaillée + envoi en 1 clic : l'onglet Charges Fixes (Enveloppe) regroupe vos postes (loyer, électricité, internet, etc.), affiche le total prévu / envoyé / coché payé, et possède son propre bouton Envoyer tout en 1 clic (également accessible dans le panneau de début de mois).
+
+Glisser-déposer (Drag & Drop) sur les cartes d'enveloppes : chaque carte dispose d'une poignée ⋮⋮ permettant de réorganiser l'ordre des cartes ou de les déplacer entre Épargne dédiée et Provisions, avec sauvegarde automatique dans votre base locale et sur Google Drive.
+
+c'est top sauf pour charges fixes ou j'ai besoin de détailler ligne par ligne quelque part car mon objectif est de revisiter régulièrement les montants pour voir ou je peux faire des économie et il y a des montant comme edf ou je suis facturé au réel donc les montant peuvent varier de 5 euros d'un mois sur l'autre, tu peux me coder cela en repartant du dernier code?
+
+Your HTML file is ready
+
+Icône HTML
+budgetKraft_v3
+ HTML 
+Voici la version budgetKraft_v3.html, repartie directement de budgetKraft_v2.html, avec une section Charges fixes pensée pour le suivi ligne par ligne et la chasse aux économies :
+
+Ce qui a été ajouté dans l'onglet Charges fixes
+Badge Fixe / Au réel cliquable : permet de distinguer un loyer ou un abonnement stable d'une facture variable (comme EDF, eau ou gaz). Vous pouvez basculer le type d'un simple clic sur le badge.
+
+Écart automatique par rapport au mois précédent :
+
+Une ligne de synthèse en haut de la liste compare le total des charges fixes au mois précédent (+X,XX € en rouge ou -X,XX € en vert).
+
+Chaque poste affiche son propre badge d'écart (+5,00 €, -3,20 €, etc.) dès que son montant varie par rapport au mois d'avant (correspondance automatique sur le nom du poste).
+
+Notes d'optimisation éditables en ligne : un champ discret sous chaque intitulé vous permet de noter un rappel (ex. « Contrat EDF, vérifier l'option Tempo », « À renégocier en mars »), conservé d'un mois sur l'autre lors du report automatique.
+
+Édition rapide des montants : vous pouvez ajuster n'importe quel montant directement dans la liste ; le total, le virement nécessaire et les écarts se recalculent immédiatement.
+
+
+
+
+
+
+
+Gemini est une IA et peut se tromper, y compris sur des personnes. Votre confidentialité et GeminiS'ouvre dans une nouvelle fenêtre
+
+Traité et analysé dans le code
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -450,22 +616,39 @@
                         </div>
                     </div>
 
-                    <!-- Ajout d'un poste fixe -->
+                    <!-- Ajout d'un poste fixe / variable -->
                     <form onsubmit="addFixedCharge(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                        <div class="sm:col-span-6">
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Intitulé du poste fixe</label>
-                            <input type="text" id="fixedName" required placeholder="Ex: Loyer, Électricité EDF, Gaz, Fibre Internet…" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
+                        <div class="sm:col-span-4">
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Intitulé du poste</label>
+                            <input type="text" id="fixedName" required placeholder="Ex: Loyer, EDF (au réel), Fibre…" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
                         </div>
-                        <div class="sm:col-span-3">
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Montant mensuel (€)</label>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Type</label>
+                            <select id="fixedKind" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium">
+                                <option value="fixed">Fixe</option>
+                                <option value="variable">Au réel (variable)</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Montant (€)</label>
                             <input type="number" id="fixedAmount" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
                         </div>
-                        <div class="sm:col-span-3 flex items-end">
+                        <div class="sm:col-span-2">
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Note / Économie</label>
+                            <input type="text" id="fixedNote" placeholder="Ex: À renégocier…" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
+                        </div>
+                        <div class="sm:col-span-2 flex items-end">
                             <button type="submit" class="w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">
-                                Ajouter le poste
+                                Ajouter
                             </button>
                         </div>
                     </form>
+
+                    <!-- Barre d'info révision & écart vs mois précédent -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 px-1">
+                        <span id="fixedCompareSummary">Évolution vs mois précédent : —</span>
+                        <span class="text-slate-400">Astuce : modifiez directement un montant au réel (ex: EDF) ou sa note pour suivre vos économies.</span>
+                    </div>
 
                     <!-- Liste des postes -->
                     <div id="fixedChargesList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
@@ -1026,7 +1209,9 @@
                 month.fixedCharges = prevMonth.fixedCharges.map(fc => ({
                     id: 'fx_' + generateId(),
                     name: fc.name,
+                    kind: fc.kind || 'fixed',
                     amount: Number(fc.amount) || 0,
+                    note: fc.note || '',
                     paid: false
                 }));
                 copied++;
@@ -1477,14 +1662,24 @@
         function addFixedCharge(event) {
             event.preventDefault();
             const name = document.getElementById('fixedName').value.trim();
+            const kind = document.getElementById('fixedKind')?.value || 'fixed';
             const amount = parseFloat(document.getElementById('fixedAmount').value);
+            const note = document.getElementById('fixedNote')?.value.trim() || '';
             if (!name || isNaN(amount) || amount < 0) return;
             const month = ensureMonthStructure(currentMonthKey);
-            month.fixedCharges.push({ id: 'fx_' + generateId(), name, amount: round2(amount), paid: false });
+            month.fixedCharges.push({
+                id: 'fx_' + generateId(),
+                name,
+                kind,
+                amount: round2(amount),
+                note,
+                paid: false
+            });
             document.getElementById('fixedName').value = '';
             document.getElementById('fixedAmount').value = '';
+            if (document.getElementById('fixedNote')) document.getElementById('fixedNote').value = '';
             saveDatabase();
-            showToast('Poste fixe ajouté', 'success');
+            showToast('Poste ajouté à l\'enveloppe Charges Fixes', 'success');
         }
 
         function toggleFixedChargePaid(fxId) {
@@ -1500,6 +1695,20 @@
             const num = parseFloat(newVal);
             if (isNaN(num) || num < 0) return;
             fx.amount = round2(num);
+            saveDatabase();
+        }
+
+        function updateFixedChargeField(fxId, field, newVal) {
+            const fx = ensureMonthStructure(currentMonthKey).fixedCharges.find(f => f.id === fxId);
+            if (!fx) return;
+            fx[field] = String(newVal || '').trim();
+            saveDatabase();
+        }
+
+        function toggleFixedChargeKind(fxId) {
+            const fx = ensureMonthStructure(currentMonthKey).fixedCharges.find(f => f.id === fxId);
+            if (!fx) return;
+            fx.kind = fx.kind === 'variable' ? 'fixed' : 'variable';
             saveDatabase();
         }
 
@@ -1806,26 +2015,67 @@
                 ? `<div class="p-6 text-center text-xs text-slate-400 bg-white/70 rounded-xl border border-dashed border-amber-200">Déposez une provision ici ou créez-en une.</div>`
                 : provisionEnvs.map(renderEnvelopeCard).join('');
 
-            // Charges Fixes
+            // Charges Fixes (détail ligne par ligne, badge Fixe / Au réel, écart vs mois précédent, note d'économie)
             document.getElementById('fixedTotalPlanned').textContent = formatEuro(summary.totalFixedPlanned);
             document.getElementById('fixedTotalSent').textContent = formatEuro(summary.fixedSentTotal);
             document.getElementById('fixedTotalPaid').textContent = formatEuro(summary.totalPaidFixed);
 
+            const prevKeyForFx = getPreviousMonthKey(currentMonthKey);
+            const prevMonthForFx = db.months[prevKeyForFx];
+            const prevCharges = (prevMonthForFx && Array.isArray(prevMonthForFx.fixedCharges)) ? prevMonthForFx.fixedCharges : [];
+            const prevTotalFx = round2(prevCharges.reduce((s, f) => s + (Number(f.amount) || 0), 0));
+            const compareEl = document.getElementById('fixedCompareSummary');
+            if (compareEl) {
+                if (prevCharges.length > 0) {
+                    const diffTotal = round2(summary.totalFixedPlanned - prevTotalFx);
+                    const diffColor = diffTotal > 0 ? 'text-rose-600 font-bold' : (diffTotal < 0 ? 'text-emerald-600 font-bold' : 'text-slate-600 font-semibold');
+                    const sign = diffTotal > 0 ? '+' : '';
+                    compareEl.innerHTML = `Évolution vs ${escapeHtml(formatMonthLabel(prevKeyForFx))} (${formatEuro(prevTotalFx)}) : <span class="${diffColor}">${sign}${formatEuro(diffTotal)}</span>`;
+                } else {
+                    compareEl.textContent = `Évolution vs ${formatMonthLabel(prevKeyForFx)} : aucun historique`;
+                }
+            }
+
             const fxListEl = document.getElementById('fixedChargesList');
             fxListEl.innerHTML = month.fixedCharges.length === 0
                 ? `<div class="p-6 text-center text-sm text-slate-400">Aucun poste fixe enregistré ce mois-ci.</div>`
-                : month.fixedCharges.map(fx => `
-                    <div class="p-3.5 sm:px-5 flex items-center justify-between gap-3 bg-white hover:bg-slate-50/70 transition">
-                        <label class="flex items-center gap-3 cursor-pointer min-w-0 flex-1">
-                            <input type="checkbox" ${fx.paid ? 'checked' : ''} onchange="toggleFixedChargePaid('${fx.id}')" class="w-4 h-4 rounded text-slate-900 focus:ring-slate-900" />
-                            <span class="text-sm font-semibold truncate ${fx.paid ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(fx.name)}</span>
-                        </label>
-                        <div class="flex items-center gap-2 shrink-0">
+                : month.fixedCharges.map(fx => {
+                    const isVar = fx.kind === 'variable';
+                    const kindBadge = isVar
+                        ? `<button type="button" onclick="toggleFixedChargeKind('${fx.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition" title="Cliquer pour passer en Fixe">Au réel</button>`
+                        : `<button type="button" onclick="toggleFixedChargeKind('${fx.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition" title="Cliquer pour passer en Au réel (variable)">Fixe</button>`;
+
+                    // Recherche du même poste le mois précédent (insensible à la casse)
+                    const prevItem = prevCharges.find(p => (p.name || '').trim().toLowerCase() === (fx.name || '').trim().toLowerCase());
+                    let deltaHtml = '';
+                    if (prevItem) {
+                        const d = round2((Number(fx.amount) || 0) - (Number(prevItem.amount) || 0));
+                        if (d !== 0) {
+                            const dClass = d > 0 ? 'text-rose-600 bg-rose-50 border-rose-200' : 'text-emerald-700 bg-emerald-50 border-emerald-200';
+                            deltaHtml = `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${dClass}" title="Écart vs mois précédent (${formatEuro(prevItem.amount)})">${d > 0 ? '+' : ''}${formatEuro(d)}</span>`;
+                        }
+                    }
+
+                    return `
+                    <div class="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-slate-50/70 transition">
+                        <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                            <input type="checkbox" ${fx.paid ? 'checked' : ''} onchange="toggleFixedChargePaid('${fx.id}')" class="mt-1 sm:mt-0 w-4 h-4 rounded text-slate-900 focus:ring-slate-900 shrink-0" title="Marquer comme payé" />
+                            <div class="min-w-0 flex-1 space-y-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-sm font-semibold truncate ${fx.paid ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(fx.name)}</span>
+                                    ${kindBadge}
+                                    ${deltaHtml}
+                                </div>
+                                <input type="text" value="${escapeHtml(fx.note || '')}" onchange="updateFixedChargeField('${fx.id}', 'note', this.value)" placeholder="+ Ajouter une note (ex: contrat EDF, à renégocier…)" class="w-full sm:w-80 text-[11px] text-slate-600 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-slate-400 focus:outline-none py-0.5" />
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
                             <input type="number" step="0.01" min="0" value="${Number(fx.amount) || 0}" onchange="updateFixedChargeAmount('${fx.id}', this.value)" class="w-24 px-2.5 py-1.5 rounded-xl border border-slate-200 text-sm font-bold text-right" />
                             <span class="text-xs font-semibold text-slate-500">€</span>
                             <button type="button" onclick="deleteFixedCharge('${fx.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg" title="Supprimer">✕</button>
                         </div>
-                    </div>`).join('');
+                    </div>`;
+                }).join('');
         }
 
         function populateAccountSelects() {
@@ -2098,3 +2348,5 @@
     </script>
 </body>
 </html>
+budgetKraft_v3.html
+Affichage de budgetKraft_v3.html.
