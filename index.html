@@ -2088,6 +2088,7 @@
                                     updateDriveStatusUI();
                                     await syncWithDrive(false, true);
                                 } else if (autoPullOnStartup) {
+                                    // Si l'ouverture silencieuse n'a pas donné de jeton, ne pas bloquer l'UI ni écraser Drive
                                     updateDriveStatusUI();
                                 } else {
                                     showToast('Connexion Google annulée ou refusée', 'error');
@@ -2183,6 +2184,7 @@
                 driveFileId = fileMeta.id;
 
                 if (fileMeta.exists) {
+                    // Lecture prioritaire depuis le fichier JSON de Google Drive
                     const remoteData = await downloadDriveFileContent(driveFileId);
                     db = normalizeDatabase(remoteData);
                     ensureMonthStructure(currentMonthKey);
@@ -2200,6 +2202,7 @@
                         await pushToDrive(true);
                     }
                 } else {
+                    // Aucun fichier JSON existant sur Drive : on initialise le fichier avec la base actuelle
                     hasPulledFromDrive = true;
                     await pushToDrive(silent);
                 }
@@ -2444,4 +2447,4 @@
     </script>
 </body>
 </html>
-```[cite: 3]
+```[cite: 3, 4]
