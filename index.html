@@ -617,6 +617,50 @@
     </main>
 
     <!-- ========================================================= -->
+    <!-- MODALE MODIFICATION DÉPENSE                                -->
+    <!-- ========================================================= -->
+    <div id="editExpenseModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <form onsubmit="saveEditedExpense(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-900">Modifier la dépense</h3>
+                <button type="button" onclick="closeEditExpenseModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 font-bold">✕</button>
+            </div>
+
+            <input type="hidden" id="editExpId" />
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Libellé</label>
+                <input type="text" id="editExpLabel" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
+                    <input type="number" id="editExpAmount" step="0.01" min="0.01" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+                    <input type="date" id="editExpDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Déduire depuis</label>
+                <select id="editExpSource" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeEditExpenseModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                    Annuler
+                </button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                    Enregistrer
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- ========================================================= -->
     <!-- MODALE MODIFICATION ENTRÉE / REMBOURSEMENT                 -->
     <!-- ========================================================= -->
     <div id="editIncomeModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
@@ -1141,6 +1185,92 @@
             showToast('Dépense enregistrée', 'success');
         }
 
+        function openEditExpenseModal(expenseId) {
+            const month = ensureMonthStructure(currentMonthKey);
+            const exp = month.expenses.find(e => e.id === expenseId);
+            if (!exp) return;
+
+            const sourceSelect = document.getElementById('editExpSource');
+            if (sourceSelect) {
+                sourceSelect.innerHTML = [
+                    `<option value="residual">Reste à vivre (courses, aléas, sorties)</option>`,
+                    ...db.envelopes.map(env =>
+                        `<option value="${env.id}">Enveloppe : ${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`
+                    )
+                ].join('');
+                sourceSelect.value = exp.source || 'residual';
+            }
+
+            document.getElementById('editExpId').value = exp.id;
+            document.getElementById('editExpLabel').value = exp.label || '';
+            document.getElementById('editExpAmount').value = String(Number(exp.amount) || 0);
+            document.getElementById('editExpDate').value = exp.date || `${currentMonthKey}-01`;
+
+            document.getElementById('editExpenseModal').classList.remove('hidden');
+        }
+
+        function closeEditExpenseModal() {
+            document.getElementById('editExpenseModal').classList.add('hidden');
+        }
+
+        function saveEditedExpense(event) {
+            event.preventDefault();
+            const expenseId = document.getElementById('editExpId').value;
+            const label = document.getElementById('editExpLabel').value.trim();
+            const amount = parseFloat(document.getElementById('editExpAmount').value);
+            const date = document.getElementById('editExpDate').value || `${currentMonthKey}-01`;
+            const newSource = document.getElementById('editExpSource').value || 'residual';
+
+            if (!expenseId || !label || isNaN(amount) || amount <= 0) return;
+
+            const oldMonthKey = currentMonthKey;
+            const oldMonth = ensureMonthStructure(oldMonthKey);
+            const idx = oldMonth.expenses.findIndex(e => e.id === expenseId);
+            if (idx === -1) return;
+
+            const oldExp = oldMonth.expenses[idx];
+            const oldAmount = Number(oldExp.amount) || 0;
+            const oldSource = oldExp.source || 'residual';
+
+            // 1. Annuler l'ancienne déduction sur l'enveloppe
+            if (oldSource !== 'residual') {
+                const oldEnv = db.envelopes.find(e => e.id === oldSource);
+                if (oldEnv) {
+                    oldEnv.balance = round2((Number(oldEnv.balance) || 0) + oldAmount);
+                }
+            }
+
+            // 2. Appliquer la nouvelle déduction sur l'enveloppe
+            if (newSource !== 'residual') {
+                const newEnv = db.envelopes.find(e => e.id === newSource);
+                if (newEnv) {
+                    newEnv.balance = round2((Number(newEnv.balance) || 0) - round2(amount));
+                }
+            }
+
+            const updatedItem = {
+                ...oldExp,
+                label,
+                amount: round2(amount),
+                date,
+                source: newSource
+            };
+
+            const targetMonthKey = /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : oldMonthKey;
+            if (targetMonthKey === oldMonthKey) {
+                oldMonth.expenses[idx] = updatedItem;
+            } else {
+                oldMonth.expenses.splice(idx, 1);
+                const targetMonth = ensureMonthStructure(targetMonthKey);
+                targetMonth.expenses.unshift(updatedItem);
+                currentMonthKey = targetMonthKey;
+            }
+
+            closeEditExpenseModal();
+            saveDatabase();
+            showToast('Dépense mise à jour', 'success');
+        }
+
         function deleteExpense(expenseId) {
             const month = ensureMonthStructure(currentMonthKey);
             const idx = month.expenses.findIndex(e => e.id === expenseId);
@@ -1261,7 +1391,7 @@
             const oldAmount = Number(oldInc.amount) || 0;
             const oldTarget = oldInc.target || 'residual';
 
-            // 1. Annuler l'ancien impact sur l'enveloppe
+            // 1. Annuler l'ancien crédit sur l'enveloppe
             if (oldTarget !== 'residual') {
                 const oldEnv = db.envelopes.find(e => e.id === oldTarget);
                 if (oldEnv) {
@@ -1269,7 +1399,7 @@
                 }
             }
 
-            // 2. Appliquer le nouvel impact sur l'enveloppe
+            // 2. Appliquer le nouveau crédit sur l'enveloppe
             if (newTarget !== 'residual') {
                 const newEnv = db.envelopes.find(e => e.id === newTarget);
                 if (newEnv) {
@@ -1298,7 +1428,7 @@
 
             closeEditIncomeModal();
             saveDatabase();
-            showToast('Ligne mise à jour', 'success');
+            showToast('Entrée mise à jour', 'success');
         }
 
         function deleteIncomeEntry(incomeId) {
@@ -1696,8 +1826,9 @@
                                     </span>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-2.5 shrink-0">
-                                <span class="text-sm font-extrabold text-slate-900">-${formatEuro(exp.amount)}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="text-sm font-extrabold mr-1 text-slate-900">-${formatEuro(exp.amount)}</span>
+                                <button type="button" onclick="openEditExpenseModal('${exp.id}')" class="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg transition" title="Modifier">✎</button>
                                 <button type="button" onclick="deleteExpense('${exp.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg transition" title="Supprimer">✕</button>
                             </div>
                         </div>
@@ -1942,7 +2073,7 @@
             }
 
             let attempts = 0;
-            const maxAttempts = 40;
+            const maxAttempts = 40; // ~6 secondes max
 
             const trySetup = () => {
                 attempts += 1;
@@ -2313,4 +2444,4 @@
     </script>
 </body>
 </html>
-```[cite: 1, 2]
+```[cite: 3]
