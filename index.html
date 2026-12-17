@@ -240,6 +240,11 @@
                             <p id="expSourceHint" class="text-[11px] text-slate-500 mt-1">Par défaut : déduit de votre Reste à vivre (courses, aléas).</p>
                         </div>
 
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Famille de dépense</label>
+                            <select id="expFamily" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+                        </div>
+
                         <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition">
                             Enregistrer la dépense
                         </button>
@@ -299,14 +304,42 @@
                 </div>
 
                 <div class="lg:col-span-7 space-y-5">
+                    <!-- Synthèse par famille (Reste à vivre) & Paramétrage des familles -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Totaux par famille (Reste à vivre)</h3>
+                                <p class="text-xs text-slate-500">Visualisez où part votre Reste à vivre et paramétrez vos familles de dépenses.</p>
+                            </div>
+                            <button type="button" onclick="toggleFamilyManager()" class="shrink-0 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition">
+                                Paramétrer les familles
+                            </button>
+                        </div>
+
+                        <!-- Zone paramétrage des familles (masquée par défaut) -->
+                        <div id="familyManagerPanel" class="hidden bg-slate-50 border border-slate-200/90 rounded-xl p-4 space-y-3">
+                            <form onsubmit="addExpenseFamily(event)" class="flex items-center gap-2">
+                                <input type="text" id="newFamilyName" required placeholder="Nouvelle famille (ex: Cadeaux, Maison, Bébé…)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm" />
+                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition">Ajouter</button>
+                            </form>
+                            <div id="expenseFamiliesManageList" class="flex flex-wrap gap-2"></div>
+                        </div>
+
+                        <!-- Grille des totaux par famille -->
+                        <div id="expenseFamilyTotalsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                    </div>
+
                     <!-- Liste des dépenses du mois -->
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
                             <div>
                                 <h3 class="text-base font-bold text-slate-900">Dépenses du mois</h3>
                                 <p class="text-xs text-slate-500">Déduites du Reste à vivre ou d'une enveloppe</p>
                             </div>
-                            <span id="expensesCountBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0</span>
+                            <div class="flex items-center gap-2">
+                                <select id="filterExpenseFamily" onchange="renderBudget()" class="px-2.5 py-1 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700"></select>
+                                <span id="expensesCountBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0</span>
+                            </div>
                         </div>
                         <div id="expensesList" class="divide-y divide-slate-100"></div>
                     </div>
@@ -737,6 +770,10 @@
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Déduire depuis</label>
                 <select id="editExpSource" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
             </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Famille de dépense</label>
+                <select id="editExpFamily" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+            </div>
             <div class="flex items-center justify-end gap-2 pt-2">
                 <button type="button" onclick="closeEditExpenseModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Annuler</button>
                 <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Enregistrer</button>
@@ -881,6 +918,13 @@
             const mk = getCurrentMonthKey();
             return {
                 updatedAt: new Date().toISOString(),
+                expenseFamilies: [
+                    { id: 'fam_courses', name: 'Courses & Alimentation' },
+                    { id: 'fam_sorties', name: 'Sorties & Loisirs' },
+                    { id: 'fam_sante', name: 'Santé & Bien-être' },
+                    { id: 'fam_transport', name: 'Transport & Carburant' },
+                    { id: 'fam_divers', name: 'Divers / Imprévus' }
+                ],
                 envelopes: [
                     { id: 'env_colo', name: 'Colo', type: 'savings', monthlyAllocation: 120, balance: 0 },
                     { id: 'env_epargne', name: 'Épargne', type: 'savings', monthlyAllocation: 500, balance: 0 },
@@ -933,6 +977,7 @@
             const base = getDefaultDatabase();
             return {
                 updatedAt: raw.updatedAt || new Date().toISOString(),
+                expenseFamilies: Array.isArray(raw.expenseFamilies) && raw.expenseFamilies.length > 0 ? raw.expenseFamilies : base.expenseFamilies,
                 envelopes: Array.isArray(raw.envelopes) ? raw.envelopes : base.envelopes,
                 months: raw.months && typeof raw.months === 'object' ? raw.months : base.months,
                 rentalMonths: raw.rentalMonths && typeof raw.rentalMonths === 'object' ? raw.rentalMonths : base.rentalMonths
@@ -1350,9 +1395,10 @@
                 if (env) env.balance = round2((Number(env.balance) || 0) - amount);
             }
 
+            const familyId = document.getElementById('expFamily')?.value || getDefaultFamilyId();
             month.expenses.unshift({
                 id: 'exp_' + generateId(),
-                label, amount: round2(amount), date: date || `${currentMonthKey}-01`, source: source || 'residual'
+                label, amount: round2(amount), date: date || `${currentMonthKey}-01`, source: source || 'residual', familyId
             });
             document.getElementById('expLabel').value = '';
             document.getElementById('expAmount').value = '';
@@ -1371,6 +1417,11 @@
                 ...db.envelopes.map(env => `<option value="${env.id}">Enveloppe : ${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`)
             ].join('');
             sourceSelect.value = exp.source || 'residual';
+            const famSelect = document.getElementById('editExpFamily');
+            if (famSelect) {
+                famSelect.innerHTML = db.expenseFamilies.map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join('');
+                famSelect.value = exp.familyId && db.expenseFamilies.some(f => f.id === exp.familyId) ? exp.familyId : getDefaultFamilyId();
+            }
             document.getElementById('editExpId').value = exp.id;
             document.getElementById('editExpLabel').value = exp.label || '';
             document.getElementById('editExpAmount').value = String(Number(exp.amount) || 0);
@@ -1403,7 +1454,8 @@
                 if (newEnv) newEnv.balance = round2((Number(newEnv.balance) || 0) - round2(amount));
             }
 
-            const updated = { ...oldExp, label, amount: round2(amount), date, source: newSource };
+            const newFamilyId = document.getElementById('editExpFamily')?.value || oldExp.familyId || getDefaultFamilyId();
+            const updated = { ...oldExp, label, amount: round2(amount), date, source: newSource, familyId: newFamilyId };
             const targetMonthKey = /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : currentMonthKey;
             if (targetMonthKey === currentMonthKey) {
                 oldMonth.expenses[idx] = updated;
@@ -1867,21 +1919,71 @@
 
             populateAccountSelects();
 
-            // Liste dépenses
+            // Totaux par famille pour les dépenses du Reste à vivre
+            const residualExpList = month.expenses.filter(exp => !exp.source || exp.source === 'residual');
+            const totalResidualSpent = round2(residualExpList.reduce((s, e) => s + (Number(e.amount) || 0), 0));
+            const famTotalsMap = {};
+            db.expenseFamilies.forEach(f => { famTotalsMap[f.id] = 0; });
+            residualExpList.forEach(exp => {
+                const fid = (exp.familyId && famTotalsMap.hasOwnProperty(exp.familyId)) ? exp.familyId : getDefaultFamilyId();
+                famTotalsMap[fid] = round2(famTotalsMap[fid] + (Number(exp.amount) || 0));
+            });
+
+            const famGridEl = document.getElementById('expenseFamilyTotalsGrid');
+            if (famGridEl) {
+                famGridEl.innerHTML = db.expenseFamilies.map(f => {
+                    const amt = famTotalsMap[f.id] || 0;
+                    const pct = totalResidualSpent > 0 ? Math.min(100, Math.round((amt / totalResidualSpent) * 100)) : 0;
+                    return `
+                        <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/60 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(f.name)}</span>
+                                <span class="text-xs font-extrabold text-slate-900 shrink-0">${formatEuro(amt)}</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                                <div class="h-full bg-slate-900 rounded-full" style="width:${pct}%"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px] text-slate-500">
+                                <span>Part du reste à vivre dépensé</span>
+                                <span class="font-semibold">${pct}%</span>
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+
+            const famManageEl = document.getElementById('expenseFamiliesManageList');
+            if (famManageEl) {
+                famManageEl.innerHTML = db.expenseFamilies.map(f => `
+                    <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
+                        <input type="text" value="${escapeHtml(f.name)}" onchange="renameExpenseFamily('${f.id}', this.value)" class="text-xs font-semibold text-slate-800 bg-transparent focus:outline-none w-32 sm:w-36" title="Modifier le nom de la famille" />
+                        <button type="button" onclick="deleteExpenseFamily('${f.id}')" class="text-slate-300 hover:text-rose-600 text-xs font-bold px-0.5" title="Supprimer la famille">✕</button>
+                    </div>`).join('');
+            }
+
+            // Liste dépenses (avec filtre optionnel par famille)
+            const selectedFilterFam = document.getElementById('filterExpenseFamily')?.value || 'all';
+            const filteredExpenses = selectedFilterFam === 'all'
+                ? month.expenses
+                : month.expenses.filter(e => (e.familyId || getDefaultFamilyId()) === selectedFilterFam);
+
             const expListEl = document.getElementById('expensesList');
-            document.getElementById('expensesCountBadge').textContent = String(month.expenses.length);
-            expListEl.innerHTML = month.expenses.length === 0
-                ? `<div class="p-6 text-center text-xs sm:text-sm text-slate-400">Aucune dépense enregistrée ce mois-ci.</div>`
-                : month.expenses.map(exp => {
+            document.getElementById('expensesCountBadge').textContent = String(filteredExpenses.length);
+            expListEl.innerHTML = filteredExpenses.length === 0
+                ? `<div class="p-6 text-center text-xs sm:text-sm text-slate-400">Aucune dépense enregistrée pour ce filtre.</div>`
+                : filteredExpenses.map(exp => {
                     const sourceLabel = getAccountName(exp.source);
                     const isEnv = exp.source && exp.source !== 'residual';
+                    const famLabel = isEnv ? '' : getFamilyName(exp.familyId);
                     return `
                         <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
                             <div class="flex items-center gap-3 min-w-0">
                                 <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg shrink-0">${escapeHtml(exp.date ? exp.date.slice(5) : '')}</span>
                                 <div class="min-w-0">
                                     <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(exp.label)}</div>
-                                    <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${isEnv ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(sourceLabel)}</span>
+                                    <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                                        <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold border ${isEnv ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(sourceLabel)}</span>
+                                        ${famLabel ? `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">${escapeHtml(famLabel)}</span>` : ''}
+                                    </div>
                                 </div>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -2013,6 +2115,66 @@
                 }).join('');
         }
 
+        function getDefaultFamilyId() {
+            return (Array.isArray(db.expenseFamilies) && db.expenseFamilies[0]) ? db.expenseFamilies[0].id : 'fam_divers';
+        }
+
+        function getFamilyName(familyId) {
+            if (!Array.isArray(db.expenseFamilies)) return 'Divers / Imprévus';
+            const found = db.expenseFamilies.find(f => f.id === familyId);
+            return found ? found.name : (db.expenseFamilies[0]?.name || 'Divers / Imprévus');
+        }
+
+        function toggleFamilyManager() {
+            const panel = document.getElementById('familyManagerPanel');
+            if (panel) panel.classList.toggle('hidden');
+        }
+
+        function addExpenseFamily(event) {
+            event.preventDefault();
+            const input = document.getElementById('newFamilyName');
+            const name = input ? input.value.trim() : '';
+            if (!name) return;
+            if (!Array.isArray(db.expenseFamilies)) db.expenseFamilies = [];
+            const exists = db.expenseFamilies.some(f => f.name.toLowerCase() === name.toLowerCase());
+            if (exists) {
+                showToast('Cette famille existe déjà', 'info');
+                return;
+            }
+            db.expenseFamilies.push({ id: 'fam_' + generateId(), name });
+            input.value = '';
+            saveDatabase();
+            showToast(`Famille "${name}" ajoutée`, 'success');
+        }
+
+        function renameExpenseFamily(famId, newName) {
+            const trimmed = String(newName || '').trim();
+            if (!trimmed || !Array.isArray(db.expenseFamilies)) return;
+            const fam = db.expenseFamilies.find(f => f.id === famId);
+            if (!fam) return;
+            fam.name = trimmed;
+            saveDatabase();
+            showToast('Famille renommée', 'info');
+        }
+
+        function deleteExpenseFamily(famId) {
+            if (!Array.isArray(db.expenseFamilies) || db.expenseFamilies.length <= 1) {
+                showToast('Gardez au moins une famille de dépenses', 'info');
+                return;
+            }
+            db.expenseFamilies = db.expenseFamilies.filter(f => f.id !== famId);
+            const fallbackId = getDefaultFamilyId();
+            Object.values(db.months || {}).forEach(m => {
+                if (Array.isArray(m.expenses)) {
+                    m.expenses.forEach(exp => {
+                        if (exp.familyId === famId) exp.familyId = fallbackId;
+                    });
+                }
+            });
+            saveDatabase();
+            showToast('Famille supprimée (dépenses reclassées)', 'info');
+        }
+
         function populateAccountSelects() {
             const expSelect = document.getElementById('expSource');
             const incSelect = document.getElementById('incTarget');
@@ -2027,6 +2189,23 @@
             incSelect.innerHTML = optionsHtml;
             if (prevExp && [...expSelect.options].some(o => o.value === prevExp)) expSelect.value = prevExp;
             if (prevInc && [...incSelect.options].some(o => o.value === prevInc)) incSelect.value = prevInc;
+
+            const famSelect = document.getElementById('expFamily');
+            if (famSelect) {
+                const prevFam = famSelect.value;
+                famSelect.innerHTML = db.expenseFamilies.map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join('');
+                if (prevFam && [...famSelect.options].some(o => o.value === prevFam)) famSelect.value = prevFam;
+            }
+
+            const filterSelect = document.getElementById('filterExpenseFamily');
+            if (filterSelect) {
+                const prevFilter = filterSelect.value;
+                filterSelect.innerHTML = [
+                    `<option value="all">Toutes familles</option>`,
+                    ...db.expenseFamilies.map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`)
+                ].join('');
+                if (prevFilter && [...filterSelect.options].some(o => o.value === prevFilter)) filterSelect.value = prevFilter;
+            }
         }
 
         function getAccountName(accountId) {
