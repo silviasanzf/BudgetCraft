@@ -72,7 +72,7 @@
                     <button type="button" onclick="changeMonth(1)" class="p-1.5 sm:px-2.5 sm:py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition" title="Mois suivant">›</button>
                 </div>
 
-                <button type="button" id="driveQuickSyncBtn" onclick="syncWithDrive()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition" title="Synchroniser avec Google Drive">
+                <button type="button" id="driveQuickSyncBtn" onclick="syncWithDrive(false, true)" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition" title="Recharger depuis Google Drive">
                     <span id="driveStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
                     <span id="driveStatusText">Drive</span>
                 </button>
@@ -347,7 +347,7 @@
                             <input type="number" id="fixedAmount" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
                         </div>
                         <div class="sm:col-span-3 flex items-end">
-                            <button type="submit" class="w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition w-full">
+                            <button type="submit" class="w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">
                                 Ajouter la charge
                             </button>
                         </div>
@@ -526,7 +526,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <h3 id="annualReportTitle" class="text-base sm:text-lg font-extrabold text-slate-900">Bilan Annuel & Préparation Régime Réel</h3>
-                            <p class="text-xs text-slate-500">Synthèse consolidée sur l'année de la mois en cours pour préparer votre déclaration (2044 / LMNP réel).</p>
+                            <p class="text-xs text-slate-500">Synthèse consolidée sur l'année du mois en cours pour préparer votre déclaration (2044 / LMNP réel).</p>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <button type="button" onclick="copyTaxSummaryToClipboard()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
@@ -635,15 +635,15 @@
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Google OAuth Client ID</label>
                     <input type="text" id="googleClientIdInput" placeholder="xxxxxxxxxxxx-xxxxxxxxxxxxxxxx.apps.googleusercontent.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono" />
-                    <p class="text-[11px] text-slate-500 mt-1">Sauvegardé sur cet appareil. Fichier synchronisé : <code class="font-mono">budget_enveloppes_db.json</code>.</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Sauvegardé sur cet appareil. Fichier synchronisé : <code class="font-mono">budget_enveloppes_db.json</code> (lu en priorité à l'ouverture).</p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 pt-1">
                     <button type="button" onclick="connectAndSyncDrive()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
-                        Connecter & Synchroniser
+                        Connecter & Charger JSON
                     </button>
-                    <button type="button" onclick="syncWithDrive()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition">
-                        Sync maintenant
+                    <button type="button" onclick="syncWithDrive(false, true)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition">
+                        Forcer lecture Drive
                     </button>
                     <button type="button" onclick="disconnectDrive()" class="px-3.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-semibold transition">
                         Déconnecter
@@ -688,6 +688,11 @@
         let googleAccessToken = null;
         let driveFileId = null;
 
+        // Protège l'écriture vers Drive tant que la lecture initiale du JSON n'a pas eu lieu
+        let hasPulledFromDrive = false;
+        let isSyncingDrive = false;
+        let pendingPushAfterPull = false;
+
         let db = loadDatabase();
 
         // =====================================================================
@@ -697,8 +702,8 @@
             setDefaultDates();
             ensureMonthStructure(currentMonthKey);
             ensureRentalMonthStructure(currentMonthKey);
-            initGoogleAuth();
             renderAll();
+            initGoogleAuth(true);
         });
 
         function getCurrentMonthKey() {
@@ -851,8 +856,14 @@
                 showToast('Erreur de sauvegarde locale', 'error');
             }
             renderAll();
-            if (shouldSync && googleAccessToken) {
-                syncWithDrive(true);
+
+            if (!shouldSync) return;
+
+            if (googleAccessToken && hasPulledFromDrive) {
+                pushToDrive(true);
+            } else if (googleAccessToken && !hasPulledFromDrive) {
+                pendingPushAfterPull = true;
+                syncWithDrive(true, true);
             }
         }
 
@@ -934,7 +945,6 @@
             const prevKey = getPreviousMonthKey(currentMonthKey);
             const prevMonth = db.months[prevKey];
 
-            // 1. Verser les allocations mensuelles dans les enveloppes (si pas encore fait pour ce mois)
             if (!month.initialized) {
                 db.envelopes.forEach(env => {
                     const alloc = Number(env.monthlyAllocation) || 0;
@@ -944,7 +954,6 @@
                 });
             }
 
-            // 2. Reporter les charges fixes du mois précédent (remises à non payé)
             if (prevMonth && Array.isArray(prevMonth.fixedCharges) && prevMonth.fixedCharges.length > 0 && month.fixedCharges.length === 0) {
                 month.fixedCharges = prevMonth.fixedCharges.map(fc => ({
                     id: 'fx_' + generateId(),
@@ -954,7 +963,6 @@
                 }));
             }
 
-            // 3. Reporter les entrées pures récurrentes si le mois n'a pas encore d'entrées
             if (prevMonth && Array.isArray(prevMonth.incomes) && month.incomes.length === 0) {
                 const purePrev = prevMonth.incomes.filter(i => i.kind === 'pure');
                 if (purePrev.length > 0) {
@@ -980,7 +988,6 @@
         function computeBudgetSummary(monthKey) {
             const month = ensureMonthStructure(monthKey);
 
-            // Entrées pures vs Remboursements affectés au reste à vivre
             let pureIncomeResidual = 0;
             let refundResidual = 0;
             let totalPureIncome = 0;
@@ -1013,7 +1020,6 @@
 
             const totalExpenses = month.expenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
 
-            // Reste à vivre = (Entrées pures + Remboursements sur dispo) - Charges fixes - Versements enveloppes - Dépenses sur dispo
             const remaining = round2(
                 (pureIncomeResidual + refundResidual) - totalFixed - monthlyEnvelopesAllocation - residualExpenses
             );
@@ -1047,7 +1053,6 @@
             const monthKey = date && /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : currentMonthKey;
             const month = ensureMonthStructure(monthKey);
 
-            // Si déduit d'une enveloppe, mettre à jour le solde de l'enveloppe
             if (source && source !== 'residual') {
                 const env = db.envelopes.find(e => e.id === source);
                 if (env) {
@@ -1080,7 +1085,6 @@
             if (idx === -1) return;
 
             const exp = month.expenses[idx];
-            // Recréditer l'enveloppe si la dépense provenait d'une enveloppe
             if (exp.source && exp.source !== 'residual') {
                 const env = db.envelopes.find(e => e.id === exp.source);
                 if (env) {
@@ -1116,7 +1120,6 @@
             const monthKey = date && /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : currentMonthKey;
             const month = ensureMonthStructure(monthKey);
 
-            // Si affecté à une enveloppe, créditer immédiatement l'enveloppe
             if (target !== 'residual') {
                 const env = db.envelopes.find(e => e.id === target);
                 if (env) {
@@ -1126,7 +1129,7 @@
 
             month.incomes.unshift({
                 id: 'inc_' + generateId(),
-                kind, // 'pure' | 'refund'
+                kind,
                 label,
                 amount: round2(amount),
                 date: date || `${currentMonthKey}-01`,
@@ -1332,7 +1335,6 @@
             const principal = round2(Number(rm.loanPrincipal) || 0);
             const totalOutflow = round2(deductibleExpenses + principal);
             const cashflow = round2(totalIncome - totalOutflow);
-            // Résultat fiscal au réel (recettes HC - charges déductibles)
             const taxableResult = round2((Number(rm.rentHc) || 0) - deductibleExpenses);
 
             return {
@@ -1484,7 +1486,6 @@
             const month = ensureMonthStructure(currentMonthKey);
             const summary = computeBudgetSummary(currentMonthKey);
 
-            // Bandeau d'initialisation du mois
             const banner = document.getElementById('monthInitBanner');
             const initTitle = document.getElementById('monthInitTitle');
             const initDesc = document.getElementById('monthInitDesc');
@@ -1498,7 +1499,6 @@
                 initDesc.textContent = 'Vous pouvez relancer le report à tout moment pour copier les charges fixes manquantes depuis le mois précédent.';
             }
 
-            // KPIs
             const remEl = document.getElementById('kpiRemaining');
             remEl.textContent = formatEuro(summary.remaining);
             remEl.className = `text-2xl sm:text-3xl font-extrabold mt-1 ${summary.remaining >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
@@ -1512,13 +1512,10 @@
             document.getElementById('kpiEnvelopesTotal').textContent = formatEuro(summary.totalEnvelopesBalance);
             document.getElementById('kpiEnvelopesAllocSub').textContent = `Versement prévu ce mois : ${formatEuro(summary.monthlyEnvelopesAllocation)}`;
 
-            // Alerte déficit reste à vivre
             document.getElementById('deficitAlert').classList.toggle('hidden', summary.remaining >= 0);
 
-            // Sélecteurs de source (Dépense) et de cible (Entrée / Remboursement)
             populateAccountSelects();
 
-            // Liste des dépenses
             const expListEl = document.getElementById('expensesList');
             const expBadgeEl = document.getElementById('expensesCountBadge');
             expBadgeEl.textContent = String(month.expenses.length);
@@ -1554,7 +1551,6 @@
                 }).join('');
             }
 
-            // Liste des Entrées & Remboursements (distinction claire)
             document.getElementById('pureIncomeSummary').textContent = `Entrées pures : ${formatEuro(summary.totalPureIncome)}`;
             document.getElementById('refundSummary').textContent = `Remboursements : ${formatEuro(summary.totalRefunds)}`;
 
@@ -1591,7 +1587,6 @@
                 }).join('');
             }
 
-            // Enveloppes
             const envGridEl = document.getElementById('envelopesGrid');
             if (db.envelopes.length === 0) {
                 envGridEl.innerHTML = `<div class="col-span-full p-6 text-center text-sm text-slate-400">Aucune enveloppe créée pour le moment.</div>`;
@@ -1627,7 +1622,6 @@
                 }).join('');
             }
 
-            // Charges fixes
             const fxListEl = document.getElementById('fixedChargesList');
             if (month.fixedCharges.length === 0) {
                 fxListEl.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">Aucune charge fixe enregistrée ce mois-ci.</div>`;
@@ -1684,7 +1678,6 @@
             const rm = ensureRentalMonthStructure(currentMonthKey);
             const metrics = computeRentalMonthMetrics(rm);
 
-            // Remplir les champs mensuels (sans écraser le champ actif en cours de frappe)
             const fieldMap = {
                 rRentHc: rm.rentHc,
                 rChargesIn: rm.chargesIn,
@@ -1702,7 +1695,6 @@
                 }
             });
 
-            // KPIs mensuels locatifs
             document.getElementById('rKpiIncome').textContent = formatEuro(metrics.totalIncome);
             document.getElementById('rKpiIncomeSub').textContent = `Loyer HC ${formatEuro(rm.rentHc)} + Charges ${formatEuro(rm.chargesIn)}`;
 
@@ -1717,7 +1709,6 @@
             taxEl.textContent = formatEuro(metrics.taxableResult);
             taxEl.className = `text-2xl font-extrabold mt-1 ${metrics.taxableResult >= 0 ? 'text-indigo-600' : 'text-amber-600'}`;
 
-            // Liste des travaux / petit matériel du mois
             const worksListEl = document.getElementById('rentalWorksList');
             const catLabels = {
                 repair: 'Réparation / Entretien',
@@ -1744,7 +1735,6 @@
                 `).join('');
             }
 
-            // Bilan annuel & Régime réel
             const yearStr = currentMonthKey.slice(0, 4);
             document.getElementById('annualReportTitle').textContent = `Bilan Annuel ${yearStr} & Préparation Régime Réel`;
             const { rows, totals } = computeRentalYearReport(yearStr);
@@ -1784,34 +1774,58 @@
         }
 
         // =====================================================================
-        // GOOGLE DRIVE OAUTH & SYNCHRONISATION BIDIRECTIONNELLE
+        // GOOGLE DRIVE OAUTH & LECTURE PRIORITAIRE DU JSON AU DÉMARRAGE
         // =====================================================================
-        function initGoogleAuth() {
+        function initGoogleAuth(autoPullOnStartup = false) {
             const savedClientId = localStorage.getItem(CLIENT_ID_KEY) || '';
             const inputEl = document.getElementById('googleClientIdInput');
             if (inputEl) inputEl.value = savedClientId;
 
-            if (!savedClientId || !window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+            if (!savedClientId) {
+                hasPulledFromDrive = true;
                 return;
             }
 
-            try {
-                googleTokenClient = window.google.accounts.oauth2.initTokenClient({
-                    client_id: savedClientId,
-                    scope: DRIVE_SCOPE,
-                    callback: async (tokenResponse) => {
-                        if (tokenResponse && tokenResponse.access_token) {
-                            googleAccessToken = tokenResponse.access_token;
-                            updateDriveStatusUI();
-                            await syncWithDrive(false);
-                        } else {
-                            showToast('Connexion Google annulée ou refusée', 'error');
+            let attempts = 0;
+            const maxAttempts = 40; // ~6 secondes max
+
+            const trySetup = () => {
+                attempts += 1;
+                if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+                    try {
+                        googleTokenClient = window.google.accounts.oauth2.initTokenClient({
+                            client_id: savedClientId,
+                            scope: DRIVE_SCOPE,
+                            callback: async (tokenResponse) => {
+                                if (tokenResponse && tokenResponse.access_token) {
+                                    googleAccessToken = tokenResponse.access_token;
+                                    updateDriveStatusUI();
+                                    await syncWithDrive(false, true);
+                                } else if (autoPullOnStartup) {
+                                    // Si l'ouverture silencieuse n'a pas donné de jeton, ne pas bloquer l'UI ni écraser Drive
+                                    updateDriveStatusUI();
+                                } else {
+                                    showToast('Connexion Google annulée ou refusée', 'error');
+                                }
+                            }
+                        });
+
+                        if (autoPullOnStartup && !googleAccessToken) {
+                            updateDriveStatusUI('syncing');
+                            googleTokenClient.requestAccessToken({ prompt: '' });
                         }
+                    } catch (err) {
+                        console.error('Erreur initTokenClient :', err);
                     }
-                });
-            } catch (err) {
-                console.error('Erreur initTokenClient :', err);
-            }
+                    return;
+                }
+
+                if (attempts < maxAttempts) {
+                    setTimeout(trySetup, 150);
+                }
+            };
+
+            trySetup();
         }
 
         function connectAndSyncDrive() {
@@ -1821,6 +1835,7 @@
                 return;
             }
             localStorage.setItem(CLIENT_ID_KEY, clientId);
+            hasPulledFromDrive = false;
 
             if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
                 showToast('Script Google OAuth non chargé. Vérifiez votre connexion.', 'error');
@@ -1834,7 +1849,8 @@
                     if (tokenResponse && tokenResponse.access_token) {
                         googleAccessToken = tokenResponse.access_token;
                         updateDriveStatusUI();
-                        await syncWithDrive(false);
+                        await syncWithDrive(false, true);
+                        closeSettingsModal();
                     } else {
                         showToast('Autorisation Google Drive non accordée', 'error');
                     }
@@ -1850,11 +1866,13 @@
             }
             googleAccessToken = null;
             driveFileId = null;
+            hasPulledFromDrive = false;
+            pendingPushAfterPull = false;
             updateDriveStatusUI();
             showToast('Déconnecté de Google Drive', 'info');
         }
 
-        async function syncWithDrive(silent = false) {
+        async function syncWithDrive(silent = false, forcePull = true) {
             const savedClientId = localStorage.getItem(CLIENT_ID_KEY) || '';
             if (!savedClientId) {
                 openSettingsModal();
@@ -1862,16 +1880,17 @@
             }
 
             if (!googleAccessToken) {
+                if (!googleTokenClient) {
+                    initGoogleAuth(false);
+                }
                 if (googleTokenClient) {
                     googleTokenClient.requestAccessToken({ prompt: '' });
-                } else {
-                    initGoogleAuth();
-                    if (googleTokenClient) {
-                        googleTokenClient.requestAccessToken({ prompt: '' });
-                    }
                 }
                 return;
             }
+
+            if (isSyncingDrive) return;
+            isSyncingDrive = true;
 
             try {
                 updateDriveStatusUI('syncing');
@@ -1879,26 +1898,56 @@
                 driveFileId = fileMeta.id;
 
                 if (fileMeta.exists) {
+                    // Lecture prioritaire depuis le fichier JSON de Google Drive
                     const remoteData = await downloadDriveFileContent(driveFileId);
-                    const localTime = new Date(db.updatedAt || 0).getTime();
-                    const remoteTime = new Date(remoteData.updatedAt || 0).getTime();
+                    db = normalizeDatabase(remoteData);
+                    ensureMonthStructure(currentMonthKey);
+                    ensureRentalMonthStructure(currentMonthKey);
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+                    hasPulledFromDrive = true;
+                    renderAll();
 
-                    if (remoteTime > localTime) {
-                        db = normalizeDatabase(remoteData);
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-                        renderAll();
-                        if (!silent) showToast('Données mises à jour depuis Google Drive', 'success');
-                    } else {
-                        await uploadDriveFileContent(driveFileId, db);
-                        if (!silent) showToast('Google Drive synchronisé', 'success');
+                    if (!silent) {
+                        showToast('Base JSON chargée depuis Google Drive', 'success');
+                    }
+
+                    if (pendingPushAfterPull) {
+                        pendingPushAfterPull = false;
+                        await pushToDrive(true);
                     }
                 } else {
-                    await uploadDriveFileContent(driveFileId, db);
-                    if (!silent) showToast('Fichier créé et synchronisé sur Google Drive', 'success');
+                    // Aucun fichier JSON existant sur Drive : on initialise le fichier avec la base actuelle
+                    hasPulledFromDrive = true;
+                    await pushToDrive(silent);
                 }
             } catch (err) {
                 console.error('Erreur sync Google Drive :', err);
-                if (!silent) showToast('Erreur lors de la synchronisation Google Drive', 'error');
+                if (!silent) {
+                    showToast('Erreur lors de la lecture/synchro Google Drive', 'error');
+                }
+            } finally {
+                isSyncingDrive = false;
+                updateDriveStatusUI();
+            }
+        }
+
+        async function pushToDrive(silent = true) {
+            if (!googleAccessToken || !hasPulledFromDrive) return;
+            try {
+                updateDriveStatusUI('syncing');
+                if (!driveFileId) {
+                    const meta = await findOrCreateDriveFileId();
+                    driveFileId = meta.id;
+                }
+                await uploadDriveFileContent(driveFileId, db);
+                if (!silent) {
+                    showToast('Sauvegardé sur Google Drive', 'success');
+                }
+            } catch (err) {
+                console.error('Erreur envoi Google Drive :', err);
+                if (!silent) {
+                    showToast('Erreur d\'envoi vers Google Drive', 'error');
+                }
             } finally {
                 updateDriveStatusUI();
             }
@@ -1959,7 +2008,7 @@
 
             if (state === 'syncing') {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-                if (txt) txt.textContent = 'Sync…';
+                if (txt) txt.textContent = 'Lecture JSON…';
                 if (badge) {
                     badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
                     badge.textContent = 'Synchronisation…';
@@ -1967,17 +2016,24 @@
                 return;
             }
 
-            if (googleAccessToken) {
+            if (googleAccessToken && hasPulledFromDrive) {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-                if (txt) txt.textContent = 'Drive OK';
+                if (txt) txt.textContent = 'JSON à jour';
                 if (badge) {
                     badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+                    badge.textContent = 'Connecté & Lu';
+                }
+            } else if (googleAccessToken) {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                if (txt) txt.textContent = 'En attente JSON';
+                if (badge) {
+                    badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
                     badge.textContent = 'Connecté';
                 }
             } else {
                 const hasClientId = Boolean(localStorage.getItem(CLIENT_ID_KEY));
                 if (dot) dot.className = `w-2 h-2 rounded-full ${hasClientId ? 'bg-sky-500' : 'bg-slate-400'}`;
-                if (txt) txt.textContent = hasClientId ? 'Drive prêt' : 'Drive';
+                if (txt) txt.textContent = hasClientId ? 'Charger JSON' : 'Drive';
                 if (badge) {
                     badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700';
                     badge.textContent = hasClientId ? 'Client ID enregistré' : 'Déconnecté';
@@ -2001,106 +2057,4 @@
 
         function downloadJsonBackup() {
             const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `budget_enveloppes_${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('Sauvegarde JSON exportée', 'success');
-        }
-
-        function importJsonBackup(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    const parsed = JSON.parse(String(e.target?.result || '{}'));
-                    db = normalizeDatabase(parsed);
-                    saveDatabase();
-                    closeSettingsModal();
-                    showToast('Sauvegarde JSON importée avec succès', 'success');
-                } catch (err) {
-                    console.error('Erreur import JSON :', err);
-                    showToast('Fichier JSON invalide', 'error');
-                }
-            };
-            reader.readAsText(file);
-            event.target.value = '';
-        }
-
-        function resetDemoData() {
-            db = getDefaultDatabase();
-            currentMonthKey = getCurrentMonthKey();
-            saveDatabase();
-            closeSettingsModal();
-            showToast('Données de démonstration restaurées', 'info');
-        }
-
-        function copyTextFallback(text) {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-            } catch (err) {
-                console.error('Erreur copie presse-papiers :', err);
-            }
-            document.body.removeChild(ta);
-        }
-
-        let toastTimeout = null;
-        function showToast(message, type = 'info') {
-            const banner = document.getElementById('toastBanner');
-            const inner = document.getElementById('toastInner');
-            const msgEl = document.getElementById('toastMessage');
-            if (!banner || !inner || !msgEl) return;
-
-            msgEl.textContent = message;
-            if (type === 'error') {
-                inner.className = 'rounded-2xl px-4 py-3 shadow-lg border text-sm font-medium flex items-center justify-between gap-3 bg-rose-950 text-rose-50 border-rose-800';
-            } else if (type === 'success') {
-                inner.className = 'rounded-2xl px-4 py-3 shadow-lg border text-sm font-medium flex items-center justify-between gap-3 bg-emerald-950 text-emerald-50 border-emerald-800';
-            } else {
-                inner.className = 'rounded-2xl px-4 py-3 shadow-lg border text-sm font-medium flex items-center justify-between gap-3 bg-slate-900 text-white border-slate-800';
-            }
-
-            banner.classList.remove('hidden');
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                banner.classList.add('hidden');
-            }, 3400);
-        }
-
-        function hideToast() {
-            document.getElementById('toastBanner').classList.add('hidden');
-        }
-
-        function formatEuro(amount) {
-            const num = Number(amount) || 0;
-            return num.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-        }
-
-        function round2(val) {
-            return Math.round((Number(val) + Number.EPSILON) * 100) / 100;
-        }
-
-        function generateId() {
-            return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
-        }
-
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-    </script>
-</body>
-</html>
+            const url = URL.createObjectURL
