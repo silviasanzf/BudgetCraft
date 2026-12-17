@@ -427,7 +427,10 @@
                             </div>
                             <p class="text-xs text-slate-500 mt-0.5">Détaillez chaque poste fixe ci-dessous. Le total n'est déduit de votre Reste à vivre qu'au clic sur <strong>Envoyer tout en 1 clic</strong>.</p>
                         </div>
-                        <div class="flex items-center gap-2 shrink-0">
+                        <div class="flex items-center gap-2 flex-wrap shrink-0">
+                            <button type="button" id="fixedReconcileBtn" onclick="dispatchFixedChargesForMonth()" class="hidden px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition">
+                                Réaligner sur le total réel
+                            </button>
                             <button type="button" onclick="dispatchFixedChargesForMonth()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
                                 Envoyer tout en 1 clic
                             </button>
@@ -1012,21 +1015,30 @@
         function dispatchFixedChargesForMonth() {
             const month = ensureMonthStructure(currentMonthKey);
             const totalPlanned = round2(month.fixedCharges.reduce((sum, fc) => sum + (Number(fc.amount) || 0), 0));
+            const alreadySent = round2(month.fixedSent ? (Number(month.fixedSentTotal) || 0) : 0);
 
-            if (totalPlanned <= 0) {
+            if (totalPlanned <= 0 && alreadySent <= 0) {
                 showToast('Ajoutez d\'abord des postes dans Charges Fixes', 'info');
                 return;
             }
 
-            if (month.fixedSent && round2(month.fixedSentTotal) === totalPlanned) {
-                showToast('Les charges fixes de ce mois ont déjà été envoyées', 'info');
+            if (round2(totalPlanned - alreadySent) === 0 && month.fixedSent) {
+                showToast('Les charges fixes de ce mois sont déjà à jour', 'info');
                 return;
             }
 
-            month.fixedSent = true;
+            month.fixedSent = totalPlanned > 0;
             month.fixedSentTotal = totalPlanned;
             saveDatabase();
-            showToast(`Enveloppe Charges Fixes envoyée (${formatEuro(totalPlanned)}) !`, 'success');
+
+            const diff = round2(totalPlanned - alreadySent);
+            if (diff > 0) {
+                showToast(`Enveloppe Charges Fixes mise à jour : ${formatEuro(totalPlanned)} (+${formatEuro(diff)} déduit)`, 'success');
+            } else if (diff < 0) {
+                showToast(`Enveloppe Charges Fixes mise à jour : ${formatEuro(totalPlanned)} (${formatEuro(diff)} réajusté)`, 'info');
+            } else {
+                showToast(`Enveloppe Charges Fixes envoyée (${formatEuro(totalPlanned)})`, 'success');
+            }
         }
 
         function copyPreviousMonthTemplates() {
@@ -1736,11 +1748,26 @@
             const fxSub = document.getElementById('fixedDispatchSub');
             const fxEnvBadge = document.getElementById('fixedEnvStatusBadge');
             fxSub.textContent = `Total postes : ${formatEuro(summary.totalFixedPlanned)} • Envoyé ce mois : ${formatEuro(summary.fixedSentTotal)}`;
-            if (month.fixedSent && summary.fixedSentTotal > 0) {
+            const hasDiscrepancy = month.fixedSent && round2(summary.fixedSentTotal - summary.totalFixedPlanned) !== 0;
+            const reconcileBtn = document.getElementById('fixedReconcileBtn');
+            if (reconcileBtn) {
+                reconcileBtn.classList.toggle('hidden', !hasDiscrepancy);
+                if (hasDiscrepancy) {
+                    const diffVal = round2(summary.totalFixedPlanned - summary.fixedSentTotal);
+                    reconcileBtn.textContent = `Réaligner (${diffVal >= 0 ? '+' : ''}${formatEuro(diffVal)})`;
+                }
+            }
+
+            if (month.fixedSent && summary.fixedSentTotal > 0 && !hasDiscrepancy) {
                 fxBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
                 fxBadge.textContent = 'Envoyé ✓';
                 fxEnvBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
                 fxEnvBadge.textContent = `Envoyé (${formatEuro(summary.fixedSentTotal)})`;
+            } else if (hasDiscrepancy) {
+                fxBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800';
+                fxBadge.textContent = 'Écart détecté';
+                fxEnvBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
+                fxEnvBadge.textContent = `Envoyé ${formatEuro(summary.fixedSentTotal)} vs ${formatEuro(summary.totalFixedPlanned)}`;
             } else {
                 fxBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900';
                 fxBadge.textContent = 'À envoyer';
@@ -2182,5 +2209,3 @@
     </script>
 </body>
 </html>
-budgetKraft_v3.html
-Affichage de budgetKraft_v3.html.
