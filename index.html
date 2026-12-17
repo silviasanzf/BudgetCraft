@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BudgetEnveloppes & Bien Locatif</title>
+    <title>BudgetPilot — Enveloppes & Bien Locatif</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,6 +32,21 @@
         input[type="number"]::-webkit-outer-spin-button {
             opacity: 0.6;
         }
+        .env-card-dragging {
+            opacity: 0.45;
+            transform: scale(0.99);
+            border-color: #6366f1 !important;
+        }
+        .env-drop-target {
+            border-top: 3px solid #6366f1 !important;
+        }
+        .drag-handle {
+            cursor: grab;
+            touch-action: none;
+        }
+        .drag-handle:active {
+            cursor: grabbing;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -47,7 +62,6 @@
     <!-- En-tête principal -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
         <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
-            <!-- Marque + sélecteur d'univers -->
             <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
                 <div class="flex items-center gap-2">
                     <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-base shadow-sm">€</div>
@@ -64,7 +78,6 @@
                 </div>
             </div>
 
-            <!-- Navigation du mois + statut sync & réglages -->
             <div class="flex items-center gap-1.5 sm:gap-2">
                 <div class="flex items-center bg-slate-100 rounded-xl border border-slate-200 px-1 py-1">
                     <button type="button" onclick="changeMonth(-1)" class="p-1.5 sm:px-2.5 sm:py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition" title="Mois précédent">‹</button>
@@ -95,15 +108,47 @@
         <!-- ========================================================= -->
         <section id="budgetUniverse" class="space-y-6">
 
-            <!-- Bandeau d'initialisation / report mensuel -->
-            <div id="monthInitBanner" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                    <p id="monthInitTitle" class="text-sm font-bold text-amber-950">Préparation du mois</p>
-                    <p id="monthInitDesc" class="text-xs text-amber-800 mt-0.5">Reportez vos revenus, charges fixes et versements d'enveloppes du mois précédent, ainsi que les soldes cumulés d'enveloppes.</p>
+            <!-- Tableau de bord Début de mois (Actions en 1 clic, claires & manuelles) -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <p class="text-sm font-extrabold text-slate-900">Actions de début de mois (en 1 clic)</p>
+                        <p class="text-xs text-slate-500">Créer ou modifier une enveloppe ne déduit <strong>jamais</strong> votre Reste à vivre automatiquement. Cliquez ci-dessous quand vous êtes prêt.</p>
+                    </div>
+                    <button type="button" onclick="copyPreviousMonthTemplates()" class="shrink-0 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition">
+                        Reporter entrées & postes du mois préc.
+                    </button>
                 </div>
-                <button type="button" onclick="initializeCurrentMonth()" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
-                    Initialiser / Reporter ce mois
-                </button>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <!-- Action 1 : Envoi vers Enveloppes -->
+                    <div id="envDispatchCard" class="rounded-xl p-3.5 border border-indigo-200 bg-indigo-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-extrabold text-indigo-950">Versements Enveloppes</span>
+                                <span id="envDispatchBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">À envoyer</span>
+                            </div>
+                            <p id="envDispatchSub" class="text-[11px] text-indigo-800 mt-0.5">Prévu : 0,00 € • Envoyé ce mois : 0,00 €</p>
+                        </div>
+                        <button type="button" id="envDispatchBtn" onclick="dispatchEnvelopesForMonth()" class="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+                            Envoyer en 1 clic
+                        </button>
+                    </div>
+
+                    <!-- Action 2 : Envoi vers Enveloppe Charges Fixes -->
+                    <div id="fixedDispatchCard" class="rounded-xl p-3.5 border border-amber-200 bg-amber-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-extrabold text-amber-950">Enveloppe Charges Fixes</span>
+                                <span id="fixedDispatchBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">À envoyer</span>
+                            </div>
+                            <p id="fixedDispatchSub" class="text-[11px] text-amber-900 mt-0.5">Total postes : 0,00 € • Envoyé ce mois : 0,00 €</p>
+                        </div>
+                        <button type="button" id="fixedDispatchBtn" onclick="dispatchFixedChargesForMonth()" class="shrink-0 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition">
+                            Envoyer en 1 clic
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <!-- Cartes de synthèse en temps réel -->
@@ -121,22 +166,22 @@
                 </div>
 
                 <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
-                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Charges fixes (payées / prévues)</div>
+                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Enveloppe Charges Fixes</div>
                     <div id="kpiFixed" class="text-2xl sm:text-3xl font-extrabold mt-1 text-slate-900">0,00 €</div>
-                    <div id="kpiFixedSub" class="text-xs text-slate-500 mt-1">Loyer, électricité, internet, gaz…</div>
+                    <div id="kpiFixedSub" class="text-xs text-slate-500 mt-1">Payé : 0,00 € / Prévu : 0,00 €</div>
                 </div>
 
                 <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
                     <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Enveloppes & Épargne</div>
                     <div id="kpiEnvelopesTotal" class="text-2xl sm:text-3xl font-extrabold mt-1 text-indigo-600">0,00 €</div>
-                    <div id="kpiEnvelopesAllocSub" class="text-xs text-slate-500 mt-1">Alloué ce mois : 0,00 €</div>
+                    <div id="kpiEnvelopesAllocSub" class="text-xs text-slate-500 mt-1">Envoyé ce mois : 0,00 €</div>
                 </div>
             </div>
 
-            <!-- Alerte si le reste à vivre est négatif (besoin de piocher dans l'épargne/enveloppes) -->
+            <!-- Alerte si le reste à vivre est négatif -->
             <div id="deficitAlert" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="text-xs sm:text-sm text-rose-900">
-                    <span class="font-bold">Reste à vivre insuffisant :</span> vous avez dépassé le disponible courant. Vous pouvez piocher dans une enveloppe ou une épargne dédiée ci-dessous.
+                    <span class="font-bold">Reste à vivre insuffisant :</span> vous avez dépassé le disponible courant. Vous pouvez piocher dans une enveloppe ou ajuster vos envois du mois.
                 </div>
             </div>
 
@@ -149,15 +194,13 @@
                     Enveloppes & Épargne
                 </button>
                 <button type="button" id="bTabFixed" onclick="switchBudgetTab('fixed')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition tab-inactive whitespace-nowrap">
-                    Charges Fixes Mensuelles
+                    Charges Fixes (Enveloppe)
                 </button>
             </div>
 
             <!-- VUE 1A : DÉPENSES & ENTRÉES DU MOIS -->
             <div id="budgetViewMovements" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <!-- Colonne gauche : Saisie rapide Dépense + Saisie rapide Entrée / Remboursement -->
                 <div class="lg:col-span-5 space-y-5">
-
                     <!-- Formulaire Nouvelle Dépense -->
                     <form id="expenseForm" onsubmit="addExpense(event)" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
@@ -183,9 +226,7 @@
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">Déduire depuis</label>
-                            <select id="expSource" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
-                                <!-- Rempli dynamiquement -->
-                            </select>
+                            <select id="expSource" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
                             <p id="expSourceHint" class="text-[11px] text-slate-500 mt-1">Par défaut : déduit de votre Reste à vivre (courses, aléas).</p>
                         </div>
 
@@ -237,9 +278,7 @@
 
                         <div id="incTargetWrapper">
                             <label class="block text-xs font-semibold text-slate-600 mb-1">Affecter à</label>
-                            <select id="incTarget" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900">
-                                <!-- Rempli dynamiquement -->
-                            </select>
+                            <select id="incTarget" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
                             <p id="incTargetHint" class="text-[11px] text-slate-500 mt-1">Une entrée pure augmente votre budget disponible du mois.</p>
                         </div>
 
@@ -249,9 +288,7 @@
                     </form>
                 </div>
 
-                <!-- Colonne droite : Liste des dépenses + Liste distincte des entrées & remboursements -->
                 <div class="lg:col-span-7 space-y-5">
-
                     <!-- Liste des dépenses du mois -->
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -261,12 +298,10 @@
                             </div>
                             <span id="expensesCountBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0</span>
                         </div>
-                        <div id="expensesList" class="divide-y divide-slate-100">
-                            <!-- Rempli par JS -->
-                        </div>
+                        <div id="expensesList" class="divide-y divide-slate-100"></div>
                     </div>
 
-                    <!-- Liste des Entrées & Remboursements du mois (distinction explicite) -->
+                    <!-- Liste des Entrées & Remboursements -->
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                             <div>
@@ -278,35 +313,35 @@
                                 <span id="refundSummary" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200">Remboursements : 0,00 €</span>
                             </div>
                         </div>
-                        <div id="incomesList" class="divide-y divide-slate-100">
-                            <!-- Rempli par JS -->
-                        </div>
+                        <div id="incomesList" class="divide-y divide-slate-100"></div>
                     </div>
-
                 </div>
             </div>
 
-            <!-- VUE 1B : ENVELOPPES (PROVISIONS ANNUELLES / TRIMESTRIELLES & ÉPARGNE DÉDIÉE) -->
+            <!-- VUE 1B : ENVELOPPES (AVEC DRAG & DROP ET ENVOI MANUEL 1 CLIC) -->
             <div id="budgetViewEnvelopes" class="hidden space-y-5">
                 <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <h2 class="text-base font-bold text-slate-900">Enveloppes & Épargne dédiée</h2>
-                            <p class="text-xs text-slate-500">Les soldes se reportent d'un mois sur l'autre. Ajustez librement un solde ou le versement mensuel si besoin.</p>
+                            <p class="text-xs text-slate-500">Créer une enveloppe ne déduit <strong>rien</strong> du total. Attrapez la poignée <strong>⋮⋮</strong> pour réorganiser vos blocs par glisser-déposer.</p>
                         </div>
+                        <button type="button" onclick="dispatchEnvelopesForMonth()" class="shrink-0 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                            Envoyer les versements du mois (1 clic)
+                        </button>
                     </div>
 
                     <!-- Création d'une enveloppe -->
                     <form onsubmit="addEnvelope(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
                         <div class="sm:col-span-4">
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nom de l'enveloppe</label>
-                            <input type="text" id="envName" required placeholder="Ex: Vacances, Taxe foncière, Vêtements, PC…" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
+                            <input type="text" id="envName" required placeholder="Ex: Colo, Vacances, Taxe foncière, PC…" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
                         </div>
                         <div class="sm:col-span-3">
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Type</label>
                             <select id="envType" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium">
-                                <option value="provision">Provision (annuelle / trim.)</option>
                                 <option value="savings">Épargne dédiée</option>
+                                <option value="provision">Provision (annuelle / trim.)</option>
                             </select>
                         </div>
                         <div class="sm:col-span-2">
@@ -322,7 +357,7 @@
                         </div>
                     </form>
 
-                    <!-- Récapitulatif des totaux et sous-totaux (Épargne dédiée vs Provisions vs Total) -->
+                    <!-- Récapitulatif des totaux -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div class="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 space-y-1">
                             <div class="flex items-center justify-between">
@@ -352,9 +387,9 @@
                         </div>
                     </div>
 
-                    <!-- Deux colonnes : Épargne dédiée (violet) à gauche / Provisions (orange) à droite -->
+                    <!-- Deux colonnes avec Drag & Drop -->
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-1">
-                        <!-- Colonne gauche : Épargne dédiée (violet) -->
+                        <!-- Colonne gauche : Épargne dédiée -->
                         <div class="space-y-3 bg-indigo-50/30 p-4 rounded-2xl border border-indigo-100">
                             <div class="flex items-center justify-between pb-2 border-b border-indigo-200/70">
                                 <div class="flex items-center gap-2">
@@ -363,12 +398,10 @@
                                 </div>
                                 <span id="envSavingsHeaderSub" class="text-xs font-bold text-indigo-700">0,00 € • 0,00 €/m</span>
                             </div>
-                            <div id="envelopesSavingsList" class="space-y-3">
-                                <!-- Rempli par JS -->
-                            </div>
+                            <div id="envelopesSavingsList" class="space-y-3 min-h-[60px]" ondragover="handleColumnDragOver(event)" ondrop="handleColumnDrop(event, 'savings')"></div>
                         </div>
 
-                        <!-- Colonne droite : Provisions (orange) -->
+                        <!-- Colonne droite : Provisions -->
                         <div class="space-y-3 bg-amber-50/30 p-4 rounded-2xl border border-amber-100">
                             <div class="flex items-center justify-between pb-2 border-b border-amber-200/70">
                                 <div class="flex items-center gap-2">
@@ -377,25 +410,50 @@
                                 </div>
                                 <span id="envProvisionsHeaderSub" class="text-xs font-bold text-amber-800">0,00 € • 0,00 €/m</span>
                             </div>
-                            <div id="envelopesProvisionsList" class="space-y-3">
-                                <!-- Rempli par JS -->
-                            </div>
+                            <div id="envelopesProvisionsList" class="space-y-3 min-h-[60px]" ondragover="handleColumnDragOver(event)" ondrop="handleColumnDrop(event, 'provision')"></div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- VUE 1C : CHARGES FIXES MENSUELLES -->
+            <!-- VUE 1C : BLOC / ENVELOPPE CHARGES FIXES DÉTAILLÉES -->
             <div id="budgetViewFixed" class="hidden space-y-5">
-                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-                    <div class="mb-4">
-                        <h2 class="text-base font-bold text-slate-900">Charges fixes mensuelles récurrentes</h2>
-                        <p class="text-xs text-slate-500">Loyer, électricité, gaz, internet, abonnements… Elles se reportent d'un mois sur l'autre et sont ajustables mois par mois.</p>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h2 class="text-base font-bold text-slate-900">Enveloppe Charges Fixes Mensuelles</h2>
+                                <span id="fixedEnvStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900">À envoyer ce mois</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">Détaillez chaque poste fixe ci-dessous. Le total n'est déduit de votre Reste à vivre qu'au clic sur <strong>Envoyer tout en 1 clic</strong>.</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="dispatchFixedChargesForMonth()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                                Envoyer tout en 1 clic
+                            </button>
+                        </div>
                     </div>
 
-                    <form onsubmit="addFixedCharge(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80 mb-5">
+                    <!-- Mini synthèse de l'enveloppe Charges Fixes -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
+                            <div class="text-[11px] font-bold uppercase text-amber-900">Total des postes détaillés</div>
+                            <div id="fixedTotalPlanned" class="text-xl font-extrabold text-amber-950 mt-0.5">0,00 €</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[11px] font-bold uppercase text-slate-600">Envoyé ce mois (déduit)</div>
+                            <div id="fixedTotalSent" class="text-xl font-extrabold text-slate-900 mt-0.5">0,00 €</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                            <div class="text-[11px] font-bold uppercase text-emerald-800">Postes cochés payés</div>
+                            <div id="fixedTotalPaid" class="text-xl font-extrabold text-emerald-950 mt-0.5">0,00 €</div>
+                        </div>
+                    </div>
+
+                    <!-- Ajout d'un poste fixe -->
+                    <form onsubmit="addFixedCharge(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
                         <div class="sm:col-span-6">
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Intitulé de la charge</label>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Intitulé du poste fixe</label>
                             <input type="text" id="fixedName" required placeholder="Ex: Loyer, Électricité EDF, Gaz, Fibre Internet…" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
                         </div>
                         <div class="sm:col-span-3">
@@ -404,14 +462,13 @@
                         </div>
                         <div class="sm:col-span-3 flex items-end">
                             <button type="submit" class="w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">
-                                Ajouter la charge
+                                Ajouter le poste
                             </button>
                         </div>
                     </form>
 
-                    <div id="fixedChargesList" class="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
-                        <!-- Rempli par JS -->
-                    </div>
+                    <!-- Liste des postes -->
+                    <div id="fixedChargesList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
                 </div>
             </div>
         </section>
@@ -420,8 +477,6 @@
         <!-- UNIVERS 2 : BIEN LOCATIF (MENSUEL & RÉGIME RÉEL ANNUEL)  -->
         <!-- ========================================================= -->
         <section id="rentalUniverse" class="hidden space-y-6">
-
-            <!-- En-tête du Bien Locatif + sous-onglets -->
             <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
@@ -441,29 +496,23 @@
                 </div>
             </div>
 
-            <!-- VUE 2A : SAISIE MENSUELLE DU BIEN LOCATIF -->
             <div id="rentalViewMonthly" class="space-y-5">
-
-                <!-- KPIs du mois locatif -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                         <div class="text-xs font-semibold text-slate-500 uppercase">Encaissements totaux</div>
                         <div id="rKpiIncome" class="text-2xl font-extrabold text-emerald-600 mt-1">0,00 €</div>
                         <div id="rKpiIncomeSub" class="text-xs text-slate-500 mt-1">Loyer HC + Charges</div>
                     </div>
-
                     <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                         <div class="text-xs font-semibold text-slate-500 uppercase">Sorties totales du mois</div>
                         <div id="rKpiOutflow" class="text-2xl font-extrabold text-slate-900 mt-1">0,00 €</div>
                         <div id="rKpiOutflowSub" class="text-xs text-slate-500 mt-1">Crédit + Frais + Travaux</div>
                     </div>
-
                     <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                         <div class="text-xs font-semibold text-slate-500 uppercase">Cashflow net du mois</div>
                         <div id="rKpiCashflow" class="text-2xl font-extrabold mt-1">0,00 €</div>
                         <div class="text-xs text-slate-500 mt-1">Trésorerie réelle (capital inclus)</div>
                     </div>
-
                     <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                         <div class="text-xs font-semibold text-slate-500 uppercase">Résultat fiscal estimé</div>
                         <div id="rKpiTaxable" class="text-2xl font-extrabold mt-1">0,00 €</div>
@@ -471,7 +520,6 @@
                     </div>
                 </div>
 
-                <!-- Formulaire mensuel complet -->
                 <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-6">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
                         <div>
@@ -484,7 +532,6 @@
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                        <!-- Bloc 1 : Entrées -->
                         <div class="bg-emerald-50/50 border border-emerald-100 rounded-2xl p-4 space-y-3">
                             <h4 class="text-sm font-bold text-emerald-900">1. Entrées (Loyer & Charges)</h4>
                             <div>
@@ -497,7 +544,6 @@
                             </div>
                         </div>
 
-                        <!-- Bloc 2 : Crédit Immobilier (Intérêts vs Capital) -->
                         <div class="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-4 space-y-3">
                             <h4 class="text-sm font-bold text-indigo-900">2. Crédit Immobilier</h4>
                             <div>
@@ -512,7 +558,6 @@
                             </div>
                         </div>
 
-                        <!-- Bloc 3 : Assurances, Gestion & Impôts -->
                         <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-3">
                             <h4 class="text-sm font-bold text-slate-900">3. Frais, Assurance & Impôts</h4>
                             <div class="grid grid-cols-2 gap-2.5">
@@ -536,13 +581,10 @@
                         </div>
                     </div>
 
-                    <!-- Bloc 4 : Travaux, réparation et petit matériel du mois -->
                     <div class="border-t border-slate-100 pt-5 space-y-4">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h4 class="text-sm font-bold text-slate-900">4. Travaux, entretien & petit matériel du mois</h4>
-                                <p class="text-xs text-slate-500">Détaillez chaque facture ou achat matériel pour votre comptabilité au réel.</p>
-                            </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-900">4. Travaux, entretien & petit matériel du mois</h4>
+                            <p class="text-xs text-slate-500">Détaillez chaque facture ou achat matériel pour votre comptabilité au réel.</p>
                         </div>
 
                         <form onsubmit="addRentalWork(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
@@ -563,20 +605,15 @@
                                 <input type="number" step="0.01" min="0.01" id="rWorkAmount" required placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
                             </div>
                             <div class="sm:col-span-2 flex items-end">
-                                <button type="submit" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">
-                                    Ajouter
-                                </button>
+                                <button type="submit" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">Ajouter</button>
                             </div>
                         </form>
 
-                        <div id="rentalWorksList" class="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden">
-                            <!-- Rempli par JS -->
-                        </div>
+                        <div id="rentalWorksList" class="divide-y divide-slate-100 border border-slate-100 rounded-xl overflow-hidden"></div>
                     </div>
                 </div>
             </div>
 
-            <!-- VUE 2B : BILAN ANNUEL & PRÉPARATION DÉCLARATION RÉGIME RÉEL -->
             <div id="rentalViewAnnual" class="hidden space-y-5">
                 <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -585,35 +622,27 @@
                             <p class="text-xs text-slate-500">Synthèse consolidée sur l'année du mois en cours pour préparer votre déclaration (2044 / LMNP réel).</p>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
-                            <button type="button" onclick="copyTaxSummaryToClipboard()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
-                                Copier le résumé fiscal
-                            </button>
-                            <button type="button" onclick="exportRentalYearCsv()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold transition">
-                                Export CSV
-                            </button>
+                            <button type="button" onclick="copyTaxSummaryToClipboard()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Copier le résumé fiscal</button>
+                            <button type="button" onclick="exportRentalYearCsv()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold transition">Export CSV</button>
                         </div>
                     </div>
 
-                    <!-- Cartes récapitulatives annuelles -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/70">
                             <div class="text-xs font-semibold text-emerald-800">Recettes annuelles (Loyers HC)</div>
                             <div id="annRentHc" class="text-xl font-extrabold text-emerald-950 mt-1">0,00 €</div>
                             <div id="annChargesIn" class="text-xs text-emerald-700 mt-0.5">+ Charges locatives : 0,00 €</div>
                         </div>
-
                         <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70">
                             <div class="text-xs font-semibold text-amber-900">Charges déductibles (hors capital)</div>
                             <div id="annDeductible" class="text-xl font-extrabold text-amber-950 mt-1">0,00 €</div>
-                            <div id="annDeductibleDetail" class="text-xs text-amber-800 mt-0.5">Intérêts, ass., agence, impôts, travaux</div>
+                            <div class="text-xs text-amber-800 mt-0.5">Intérêts, ass., agence, impôts, travaux</div>
                         </div>
-
                         <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/70">
                             <div class="text-xs font-semibold text-indigo-900">Résultat fiscal annuel estimé</div>
                             <div id="annTaxableResult" class="text-xl font-extrabold text-indigo-950 mt-1">0,00 €</div>
                             <div class="text-xs text-indigo-700 mt-0.5">Base avant amortissements éventuels</div>
                         </div>
-
                         <div class="p-4 rounded-2xl bg-slate-100 border border-slate-200">
                             <div class="text-xs font-semibold text-slate-700">Cashflow annuel net</div>
                             <div id="annCashflow" class="text-xl font-extrabold text-slate-900 mt-1">0,00 €</div>
@@ -621,31 +650,14 @@
                         </div>
                     </div>
 
-                    <!-- Détail par poste déductible sur l'année -->
                     <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-xs">
-                        <div>
-                            <span class="text-slate-500 block">Intérêts & ass. prêt</span>
-                            <span id="postInterest" class="font-bold text-slate-900 text-sm">0,00 €</span>
-                        </div>
-                        <div>
-                            <span class="text-slate-500 block">Assurances (PNO/GLI)</span>
-                            <span id="postInsurance" class="font-bold text-slate-900 text-sm">0,00 €</span>
-                        </div>
-                        <div>
-                            <span class="text-slate-500 block">Frais de gestion / agence</span>
-                            <span id="postAgency" class="font-bold text-slate-900 text-sm">0,00 €</span>
-                        </div>
-                        <div>
-                            <span class="text-slate-500 block">Impôts & taxes</span>
-                            <span id="postTaxes" class="font-bold text-slate-900 text-sm">0,00 €</span>
-                        </div>
-                        <div>
-                            <span class="text-slate-500 block">Travaux, répar. & matériel</span>
-                            <span id="postWorks" class="font-bold text-slate-900 text-sm">0,00 €</span>
-                        </div>
+                        <div><span class="text-slate-500 block">Intérêts & ass. prêt</span><span id="postInterest" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
+                        <div><span class="text-slate-500 block">Assurances (PNO/GLI)</span><span id="postInsurance" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
+                        <div><span class="text-slate-500 block">Frais de gestion / agence</span><span id="postAgency" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
+                        <div><span class="text-slate-500 block">Impôts & taxes</span><span id="postTaxes" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
+                        <div><span class="text-slate-500 block">Travaux, répar. & matériel</span><span id="postWorks" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
                     </div>
 
-                    <!-- Tableau mois par mois (Janvier - Décembre) -->
                     <div class="overflow-x-auto border border-slate-200 rounded-2xl">
                         <table class="w-full text-left border-collapse text-xs sm:text-sm">
                             <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
@@ -661,34 +673,26 @@
                                     <th class="py-3 px-3 text-right">Cashflow</th>
                                 </tr>
                             </thead>
-                            <tbody id="annualRentalTableBody" class="divide-y divide-slate-100">
-                                <!-- Rempli par JS -->
-                            </tbody>
+                            <tbody id="annualRentalTableBody" class="divide-y divide-slate-100"></tbody>
                         </table>
                     </div>
                 </div>
             </div>
-
         </section>
     </main>
 
-    <!-- ========================================================= -->
-    <!-- MODALE MODIFICATION DÉPENSE                                -->
-    <!-- ========================================================= -->
+    <!-- MODALE MODIFICATION DÉPENSE -->
     <div id="editExpenseModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
         <form onsubmit="saveEditedExpense(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="text-lg font-extrabold text-slate-900">Modifier la dépense</h3>
                 <button type="button" onclick="closeEditExpenseModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 font-bold">✕</button>
             </div>
-
             <input type="hidden" id="editExpId" />
-
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Libellé</label>
                 <input type="text" id="editExpLabel" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
             </div>
-
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
@@ -699,58 +703,42 @@
                     <input type="date" id="editExpDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
                 </div>
             </div>
-
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Déduire depuis</label>
                 <select id="editExpSource" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
             </div>
-
             <div class="flex items-center justify-end gap-2 pt-2">
-                <button type="button" onclick="closeEditExpenseModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">
-                    Annuler
-                </button>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
-                    Enregistrer
-                </button>
+                <button type="button" onclick="closeEditExpenseModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Annuler</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Enregistrer</button>
             </div>
         </form>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- MODALE MODIFICATION ENTRÉE / REMBOURSEMENT                 -->
-    <!-- ========================================================= -->
+    <!-- MODALE MODIFICATION ENTRÉE / REMBOURSEMENT -->
     <div id="editIncomeModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
         <form onsubmit="saveEditedIncome(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="text-lg font-extrabold text-slate-900">Modifier l'entrée / le remboursement</h3>
                 <button type="button" onclick="closeEditIncomeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 font-bold">✕</button>
             </div>
-
             <input type="hidden" id="editIncId" />
-
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Type de mouvement</label>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="cursor-pointer">
                         <input type="radio" name="editIncKind" value="pure" class="peer sr-only" />
-                        <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">
-                            Entrée pure
-                        </div>
+                        <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Entrée pure</div>
                     </label>
                     <label class="cursor-pointer">
                         <input type="radio" name="editIncKind" value="refund" class="peer sr-only" />
-                        <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-sky-600 peer-checked:text-white peer-checked:border-sky-600 transition">
-                            Remboursement
-                        </div>
+                        <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-sky-600 peer-checked:text-white peer-checked:border-sky-600 transition">Remboursement</div>
                     </label>
                 </div>
             </div>
-
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Libellé</label>
                 <input type="text" id="editIncLabel" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
             </div>
-
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
@@ -761,72 +749,49 @@
                     <input type="date" id="editIncDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
                 </div>
             </div>
-
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Affecter à</label>
                 <select id="editIncTarget" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
             </div>
-
             <div class="flex items-center justify-end gap-2 pt-2">
-                <button type="button" onclick="closeEditIncomeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">
-                    Annuler
-                </button>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
-                    Enregistrer
-                </button>
+                <button type="button" onclick="closeEditIncomeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Annuler</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Enregistrer</button>
             </div>
         </form>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- MODALE PARAMÈTRES : GOOGLE DRIVE OAUTH & SAUVEGARDE JSON  -->
-    <!-- ========================================================= -->
+    <!-- MODALE PARAMÈTRES GOOGLE DRIVE & SAUVEGARDE JSON -->
     <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
                 <h3 class="text-lg font-extrabold text-slate-900">Synchronisation Google Drive & Données</h3>
                 <button type="button" onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 font-bold">✕</button>
             </div>
-
             <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Google OAuth (Drive)</span>
                     <span id="modalDriveBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">Déconnecté</span>
                 </div>
-
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Google OAuth Client ID</label>
                     <input type="text" id="googleClientIdInput" placeholder="xxxxxxxxxxxx-xxxxxxxxxxxxxxxx.apps.googleusercontent.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono" />
-                    <p class="text-[11px] text-slate-500 mt-1">Sauvegardé sur cet appareil. Fichier synchronisé : <code class="font-mono">budget_enveloppes_db.json</code> (lu en priorité à l'ouverture).</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Sauvegardé sur cet appareil. Fichier synchronisé : <code class="font-mono">budget_enveloppes_db.json</code>.</p>
                 </div>
-
                 <div class="flex flex-wrap items-center gap-2 pt-1">
-                    <button type="button" onclick="connectAndSyncDrive()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
-                        Connecter & Charger JSON
-                    </button>
-                    <button type="button" onclick="syncWithDrive(false, true)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition">
-                        Forcer lecture Drive
-                    </button>
-                    <button type="button" onclick="disconnectDrive()" class="px-3.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-semibold transition">
-                        Déconnecter
-                    </button>
+                    <button type="button" onclick="connectAndSyncDrive()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Connecter & Charger JSON</button>
+                    <button type="button" onclick="syncWithDrive(false, true)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition">Forcer lecture Drive</button>
+                    <button type="button" onclick="disconnectDrive()" class="px-3.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-semibold transition">Déconnecter</button>
                 </div>
             </div>
-
-            <!-- Export / Import / Réinitialisation -->
             <div class="space-y-3 pt-1">
                 <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Sauvegarde locale JSON</div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="downloadJsonBackup()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition">
-                        Exporter JSON
-                    </button>
+                    <button type="button" onclick="downloadJsonBackup()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition">Exporter JSON</button>
                     <label class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition cursor-pointer">
                         Importer JSON
                         <input type="file" accept=".json,application/json" onchange="importJsonBackup(event)" class="hidden" />
                     </label>
-                    <button type="button" onclick="resetDemoData()" class="px-3.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-semibold transition ml-auto">
-                        Réinitialiser démo
-                    </button>
+                    <button type="button" onclick="resetDemoData()" class="px-3.5 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-semibold transition ml-auto">Réinitialiser démo</button>
                 </div>
             </div>
         </div>
@@ -841,25 +806,23 @@
         const DRIVE_FILE_NAME = 'budget_enveloppes_db.json';
         const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
-        let currentUniverse = 'budget'; // 'budget' | 'rental'
-        let currentBudgetTab = 'movements'; // 'movements' | 'envelopes' | 'fixed'
-        let currentRentalTab = 'monthly'; // 'monthly' | 'annual'
+        let currentUniverse = 'budget';
+        let currentBudgetTab = 'movements';
+        let currentRentalTab = 'monthly';
         let currentMonthKey = getCurrentMonthKey();
 
         let googleTokenClient = null;
         let googleAccessToken = null;
         let driveFileId = null;
-
-        // Protège l'écriture vers Drive tant que la lecture initiale du JSON n'a pas eu lieu
         let hasPulledFromDrive = false;
         let isSyncingDrive = false;
         let pendingPushAfterPull = false;
 
+        // État Drag & Drop pour les cartes d'enveloppes
+        let draggedEnvelopeId = null;
+
         let db = loadDatabase();
 
-        // =====================================================================
-        // INITIALISATION AU CHARGEMENT
-        // =====================================================================
         document.addEventListener('DOMContentLoaded', () => {
             setDefaultDates();
             ensureMonthStructure(currentMonthKey);
@@ -870,9 +833,7 @@
 
         function getCurrentMonthKey() {
             const now = new Date();
-            const y = now.getFullYear();
-            const m = String(now.getMonth() + 1).padStart(2, '0');
-            return `${y}-${m}`;
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         }
 
         function setDefaultDates() {
@@ -884,57 +845,40 @@
         }
 
         // =====================================================================
-        // BASE DE DONNÉES LOCALE & STRUCTURE
+        // BASE DE DONNÉES
         // =====================================================================
         function getDefaultDatabase() {
             const mk = getCurrentMonthKey();
             return {
                 updatedAt: new Date().toISOString(),
                 envelopes: [
-                    { id: 'env_vacances', name: 'Vacances', type: 'savings', monthlyAllocation: 120, balance: 450 },
-                    { id: 'env_fringues', name: 'Fringues & Matériel', type: 'savings', monthlyAllocation: 60, balance: 180 },
+                    { id: 'env_colo', name: 'Colo', type: 'savings', monthlyAllocation: 120, balance: 0 },
+                    { id: 'env_epargne', name: 'Épargne', type: 'savings', monthlyAllocation: 500, balance: 0 },
                     { id: 'env_annuel', name: 'Provisions annuelles / trim.', type: 'provision', monthlyAllocation: 100, balance: 300 }
                 ],
                 months: {
                     [mk]: {
-                        initialized: true,
+                        envelopesSent: false,
+                        envelopesSentTotal: 0,
+                        fixedSent: false,
+                        fixedSentTotal: 0,
                         fixedCharges: [
-                            { id: 'fx_loyer', name: 'Loyer', amount: 780, paid: true },
-                            { id: 'fx_elec', name: 'Électricité & Gaz', amount: 115, paid: true },
+                            { id: 'fx_loyer', name: 'Loyer', amount: 780, paid: false },
+                            { id: 'fx_elec', name: 'Électricité & Gaz', amount: 115, paid: false },
                             { id: 'fx_net', name: 'Internet / Téléphone', amount: 45, paid: false }
                         ],
                         incomes: [
-                            {
-                                id: 'inc_init_1',
-                                kind: 'pure',
-                                label: 'Salaire / Entrée principale',
-                                amount: 2450,
-                                date: `${mk}-01`,
-                                target: 'residual'
-                            }
+                            { id: 'inc_init_1', kind: 'pure', label: 'Salaire / Entrée principale', amount: 2450, date: `${mk}-01`, target: 'residual' }
                         ],
                         expenses: [
-                            {
-                                id: 'exp_init_1',
-                                label: 'Courses alimentaires',
-                                amount: 145.50,
-                                date: `${mk}-03`,
-                                source: 'residual'
-                            }
+                            { id: 'exp_init_1', label: 'Courses alimentaires', amount: 145.50, date: `${mk}-03`, source: 'residual' }
                         ]
                     }
                 },
                 rentalMonths: {
                     [mk]: {
-                        rentHc: 720,
-                        chargesIn: 65,
-                        loanInterest: 165,
-                        loanPrincipal: 340,
-                        insurance: 18,
-                        agencyFee: 55,
-                        taxes: 75,
-                        otherFees: 20,
-                        works: []
+                        rentHc: 720, chargesIn: 65, loanInterest: 165, loanPrincipal: 340,
+                        insurance: 18, agencyFee: 55, taxes: 75, otherFees: 20, works: []
                     }
                 }
             };
@@ -948,8 +892,7 @@
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
                     return fresh;
                 }
-                const parsed = JSON.parse(raw);
-                return normalizeDatabase(parsed);
+                return normalizeDatabase(JSON.parse(raw));
             } catch (err) {
                 console.error('Erreur lecture base locale :', err);
                 return getDefaultDatabase();
@@ -969,13 +912,20 @@
         function ensureMonthStructure(monthKey) {
             if (!db.months[monthKey]) {
                 db.months[monthKey] = {
-                    initialized: false,
+                    envelopesSent: false,
+                    envelopesSentTotal: 0,
+                    fixedSent: false,
+                    fixedSentTotal: 0,
                     fixedCharges: [],
                     incomes: [],
                     expenses: []
                 };
             }
             const m = db.months[monthKey];
+            if (typeof m.envelopesSent !== 'boolean') m.envelopesSent = false;
+            if (typeof m.envelopesSentTotal !== 'number') m.envelopesSentTotal = 0;
+            if (typeof m.fixedSent !== 'boolean') m.fixedSent = false;
+            if (typeof m.fixedSentTotal !== 'number') m.fixedSentTotal = 0;
             if (!Array.isArray(m.fixedCharges)) m.fixedCharges = [];
             if (!Array.isArray(m.incomes)) m.incomes = [];
             if (!Array.isArray(m.expenses)) m.expenses = [];
@@ -985,26 +935,14 @@
         function ensureRentalMonthStructure(monthKey) {
             if (!db.rentalMonths[monthKey]) {
                 db.rentalMonths[monthKey] = {
-                    rentHc: 0,
-                    chargesIn: 0,
-                    loanInterest: 0,
-                    loanPrincipal: 0,
-                    insurance: 0,
-                    agencyFee: 0,
-                    taxes: 0,
-                    otherFees: 0,
-                    works: []
+                    rentHc: 0, chargesIn: 0, loanInterest: 0, loanPrincipal: 0,
+                    insurance: 0, agencyFee: 0, taxes: 0, otherFees: 0, works: []
                 };
             }
             const rm = db.rentalMonths[monthKey];
-            rm.rentHc = Number(rm.rentHc) || 0;
-            rm.chargesIn = Number(rm.chargesIn) || 0;
-            rm.loanInterest = Number(rm.loanInterest) || 0;
-            rm.loanPrincipal = Number(rm.loanPrincipal) || 0;
-            rm.insurance = Number(rm.insurance) || 0;
-            rm.agencyFee = Number(rm.agencyFee) || 0;
-            rm.taxes = Number(rm.taxes) || 0;
-            rm.otherFees = Number(rm.otherFees) || 0;
+            ['rentHc', 'chargesIn', 'loanInterest', 'loanPrincipal', 'insurance', 'agencyFee', 'taxes', 'otherFees'].forEach(k => {
+                rm[k] = Number(rm[k]) || 0;
+            });
             if (!Array.isArray(rm.works)) rm.works = [];
             return rm;
         }
@@ -1018,9 +956,7 @@
                 showToast('Erreur de sauvegarde locale', 'error');
             }
             renderAll();
-
             if (!shouldSync) return;
-
             if (googleAccessToken && hasPulledFromDrive) {
                 pushToDrive(true);
             } else if (googleAccessToken && !hasPulledFromDrive) {
@@ -1030,102 +966,73 @@
         }
 
         // =====================================================================
-        // NAVIGATION MOIS & ONGLETS
+        // ACTIONS DE DÉBUT DE MOIS (1 CLIC) : ENVELOPPES & CHARGES FIXES
         // =====================================================================
-        function changeMonth(delta) {
-            const [yStr, mStr] = currentMonthKey.split('-');
-            const date = new Date(Number(yStr), Number(mStr) - 1 + delta, 1);
-            const ny = date.getFullYear();
-            const nm = String(date.getMonth() + 1).padStart(2, '0');
-            currentMonthKey = `${ny}-${nm}`;
+        function dispatchEnvelopesForMonth() {
+            const month = ensureMonthStructure(currentMonthKey);
+            const totalPlanned = round2(db.envelopes.reduce((sum, env) => sum + (Number(env.monthlyAllocation) || 0), 0));
 
-            ensureMonthStructure(currentMonthKey);
-            ensureRentalMonthStructure(currentMonthKey);
-            renderAll();
-        }
+            if (totalPlanned <= 0) {
+                showToast('Aucun versement mensuel défini sur vos enveloppes', 'info');
+                return;
+            }
 
-        function getPreviousMonthKey(monthKey) {
-            const [yStr, mStr] = monthKey.split('-');
-            const prev = new Date(Number(yStr), Number(mStr) - 2, 1);
-            return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
-        }
-
-        function formatMonthLabel(monthKey) {
-            const [yStr, mStr] = monthKey.split('-');
-            const d = new Date(Number(yStr), Number(mStr) - 1, 1);
-            return d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-        }
-
-        function switchUniverse(universe) {
-            currentUniverse = universe;
-            document.getElementById('budgetUniverse').classList.toggle('hidden', universe !== 'budget');
-            document.getElementById('rentalUniverse').classList.toggle('hidden', universe !== 'rental');
-
-            document.getElementById('universeBudgetBtn').className =
-                `px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${universe === 'budget' ? 'tab-active' : 'tab-inactive'}`;
-            document.getElementById('universeRentalBtn').className =
-                `px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${universe === 'rental' ? 'tab-active' : 'tab-inactive'}`;
-
-            renderAll();
-        }
-
-        function switchBudgetTab(tab) {
-            currentBudgetTab = tab;
-            document.getElementById('budgetViewMovements').classList.toggle('hidden', tab !== 'movements');
-            document.getElementById('budgetViewEnvelopes').classList.toggle('hidden', tab !== 'envelopes');
-            document.getElementById('budgetViewFixed').classList.toggle('hidden', tab !== 'fixed');
-
-            const map = {
-                movements: 'bTabMovements',
-                envelopes: 'bTabEnvelopes',
-                fixed: 'bTabFixed'
-            };
-            Object.entries(map).forEach(([key, btnId]) => {
-                document.getElementById(btnId).className =
-                    `px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap ${key === tab ? 'tab-active' : 'tab-inactive'}`;
+            // On crédite chaque enveloppe et on enregistre le montant réellement envoyé ce mois
+            db.envelopes.forEach(env => {
+                const alloc = Number(env.monthlyAllocation) || 0;
+                if (alloc > 0) {
+                    env.balance = round2((Number(env.balance) || 0) + alloc);
+                }
             });
+
+            month.envelopesSent = true;
+            month.envelopesSentTotal = round2((Number(month.envelopesSentTotal) || 0) + totalPlanned);
+
+            saveDatabase();
+            showToast(`${formatEuro(totalPlanned)} envoyés dans vos enveloppes !`, 'success');
         }
 
-        function switchRentalTab(tab) {
-            currentRentalTab = tab;
-            document.getElementById('rentalViewMonthly').classList.toggle('hidden', tab !== 'monthly');
-            document.getElementById('rentalViewAnnual').classList.toggle('hidden', tab !== 'annual');
+        function dispatchFixedChargesForMonth() {
+            const month = ensureMonthStructure(currentMonthKey);
+            const totalPlanned = round2(month.fixedCharges.reduce((sum, fc) => sum + (Number(fc.amount) || 0), 0));
 
-            document.getElementById('rTabMonthly').className =
-                `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${tab === 'monthly' ? 'tab-active' : 'tab-inactive'}`;
-            document.getElementById('rTabAnnual').className =
-                `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${tab === 'annual' ? 'tab-active' : 'tab-inactive'}`;
+            if (totalPlanned <= 0) {
+                showToast('Ajoutez d\'abord des postes dans Charges Fixes', 'info');
+                return;
+            }
 
-            renderRental();
+            if (month.fixedSent && round2(month.fixedSentTotal) === totalPlanned) {
+                showToast('Les charges fixes de ce mois ont déjà été envoyées', 'info');
+                return;
+            }
+
+            month.fixedSent = true;
+            month.fixedSentTotal = totalPlanned;
+            saveDatabase();
+            showToast(`Enveloppe Charges Fixes envoyée (${formatEuro(totalPlanned)}) !`, 'success');
         }
 
-        // =====================================================================
-        // INITIALISATION / REPORT DU MOIS (BUDGET PERSO)
-        // =====================================================================
-        function initializeCurrentMonth() {
+        function copyPreviousMonthTemplates() {
             const month = ensureMonthStructure(currentMonthKey);
             const prevKey = getPreviousMonthKey(currentMonthKey);
             const prevMonth = db.months[prevKey];
-
-            if (!month.initialized) {
-                db.envelopes.forEach(env => {
-                    const alloc = Number(env.monthlyAllocation) || 0;
-                    if (alloc > 0) {
-                        env.balance = round2((Number(env.balance) || 0) + alloc);
-                    }
-                });
+            if (!prevMonth) {
+                showToast('Aucune donnée trouvée le mois précédent', 'info');
+                return;
             }
 
-            if (prevMonth && Array.isArray(prevMonth.fixedCharges) && prevMonth.fixedCharges.length > 0 && month.fixedCharges.length === 0) {
+            let copied = 0;
+            if (Array.isArray(prevMonth.fixedCharges) && prevMonth.fixedCharges.length > 0 && month.fixedCharges.length === 0) {
                 month.fixedCharges = prevMonth.fixedCharges.map(fc => ({
                     id: 'fx_' + generateId(),
                     name: fc.name,
                     amount: Number(fc.amount) || 0,
                     paid: false
                 }));
+                copied++;
             }
 
-            if (prevMonth && Array.isArray(prevMonth.incomes) && month.incomes.length === 0) {
+            if (Array.isArray(prevMonth.incomes) && month.incomes.length === 0) {
                 const purePrev = prevMonth.incomes.filter(i => i.kind === 'pure');
                 if (purePrev.length > 0) {
                     month.incomes = purePrev.map(inc => ({
@@ -1136,16 +1043,16 @@
                         date: `${currentMonthKey}-01`,
                         target: inc.target || 'residual'
                     }));
+                    copied++;
                 }
             }
 
-            month.initialized = true;
             saveDatabase();
-            showToast(`Mois de ${formatMonthLabel(currentMonthKey)} initialisé et reporté`, 'success');
+            showToast(copied > 0 ? `Données reportées depuis ${formatMonthLabel(prevKey)}` : 'Rien à reporter (ce mois a déjà ses entrées/postes)', copied > 0 ? 'success' : 'info');
         }
 
         // =====================================================================
-        // CALCULS DU BUDGET PERSO
+        // CALCULS DU BUDGET PERSO (RÈGLE D'OR : ON NE DÉDUIT QUE CE QUI EST ENVOYÉ)
         // =====================================================================
         function computeBudgetSummary(monthKey) {
             const month = ensureMonthStructure(monthKey);
@@ -1159,31 +1066,30 @@
                 const amt = Number(inc.amount) || 0;
                 if (inc.kind === 'refund') {
                     totalRefunds += amt;
-                    if (!inc.target || inc.target === 'residual') {
-                        refundResidual += amt;
-                    }
+                    if (!inc.target || inc.target === 'residual') refundResidual += amt;
                 } else {
                     totalPureIncome += amt;
-                    if (!inc.target || inc.target === 'residual') {
-                        pureIncomeResidual += amt;
-                    }
+                    if (!inc.target || inc.target === 'residual') pureIncomeResidual += amt;
                 }
             });
 
-            const totalFixed = month.fixedCharges.reduce((sum, fc) => sum + (Number(fc.amount) || 0), 0);
-            const totalPaidFixed = month.fixedCharges.reduce((sum, fc) => fc.paid ? sum + (Number(fc.amount) || 0) : sum, 0);
+            const totalFixedPlanned = round2(month.fixedCharges.reduce((sum, fc) => sum + (Number(fc.amount) || 0), 0));
+            const totalPaidFixed = round2(month.fixedCharges.reduce((sum, fc) => fc.paid ? sum + (Number(fc.amount) || 0) : sum, 0));
+            const fixedSentTotal = round2(month.fixedSent ? (Number(month.fixedSentTotal) || 0) : 0);
 
-            const monthlyEnvelopesAllocation = db.envelopes.reduce((sum, env) => sum + (Number(env.monthlyAllocation) || 0), 0);
-            const totalEnvelopesBalance = db.envelopes.reduce((sum, env) => sum + (Number(env.balance) || 0), 0);
+            const monthlyEnvelopesPlanned = round2(db.envelopes.reduce((sum, env) => sum + (Number(env.monthlyAllocation) || 0), 0));
+            const envelopesSentTotal = round2(month.envelopesSent ? (Number(month.envelopesSentTotal) || 0) : 0);
+            const totalEnvelopesBalance = round2(db.envelopes.reduce((sum, env) => sum + (Number(env.balance) || 0), 0));
 
-            const residualExpenses = month.expenses
+            const residualExpenses = round2(month.expenses
                 .filter(exp => !exp.source || exp.source === 'residual')
-                .reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
+                .reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0));
 
-            const totalExpenses = month.expenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0);
+            const totalExpenses = round2(month.expenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0));
 
+            // RÈGLE D'OR : Le Reste à vivre ne déduit QUE fixedSentTotal et envelopesSentTotal (jamais les montants "prévus")
             const remaining = round2(
-                (pureIncomeResidual + refundResidual) - totalFixed - monthlyEnvelopesAllocation - residualExpenses
+                (pureIncomeResidual + refundResidual) - fixedSentTotal - envelopesSentTotal - residualExpenses
             );
 
             return {
@@ -1191,17 +1097,138 @@
                 totalIncome: round2(totalPureIncome + totalRefunds),
                 totalPureIncome: round2(totalPureIncome),
                 totalRefunds: round2(totalRefunds),
-                totalFixed: round2(totalFixed),
-                totalPaidFixed: round2(totalPaidFixed),
-                monthlyEnvelopesAllocation: round2(monthlyEnvelopesAllocation),
-                totalEnvelopesBalance: round2(totalEnvelopesBalance),
-                totalExpenses: round2(totalExpenses),
-                residualExpenses: round2(residualExpenses)
+                totalFixedPlanned,
+                totalPaidFixed,
+                fixedSentTotal,
+                monthlyEnvelopesPlanned,
+                envelopesSentTotal,
+                totalEnvelopesBalance,
+                totalExpenses,
+                residualExpenses
             };
         }
 
         // =====================================================================
-        // ACTIONS : DÉPENSES, ENTRÉES / REMBOURSEMENTS, ENVELOPPES, CHARGES FIXES
+        // DRAG & DROP DES ENVELOPPES (SAUVEGARDÉ DANS db.envelopes)
+        // =====================================================================
+        function handleEnvDragStart(event, envId) {
+            draggedEnvelopeId = envId;
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', envId);
+            const card = event.currentTarget.closest('[data-env-id]');
+            if (card) card.classList.add('env-card-dragging');
+        }
+
+        function handleEnvDragEnd(event) {
+            document.querySelectorAll('.env-card-dragging').forEach(el => el.classList.remove('env-card-dragging'));
+            document.querySelectorAll('.env-drop-target').forEach(el => el.classList.remove('env-drop-target'));
+            draggedEnvelopeId = null;
+        }
+
+        function handleEnvDragOver(event) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            const card = event.currentTarget.closest('[data-env-id]');
+            if (card && card.dataset.envId !== draggedEnvelopeId) {
+                document.querySelectorAll('.env-drop-target').forEach(el => el.classList.remove('env-drop-target'));
+                card.classList.add('env-drop-target');
+            }
+        }
+
+        function handleEnvDrop(event, targetEnvId) {
+            event.preventDefault();
+            event.stopPropagation();
+            const sourceId = draggedEnvelopeId || event.dataTransfer.getData('text/plain');
+            if (!sourceId || sourceId === targetEnvId) return;
+
+            const srcIdx = db.envelopes.findIndex(e => e.id === sourceId);
+            const tgtIdx = db.envelopes.findIndex(e => e.id === targetEnvId);
+            if (srcIdx === -1 || tgtIdx === -1) return;
+
+            const [moved] = db.envelopes.splice(srcIdx, 1);
+            // Si déposé dans l'autre colonne, on adapte automatiquement le type
+            moved.type = db.envelopes[tgtIdx > srcIdx ? tgtIdx - 1 : tgtIdx].type;
+            db.envelopes.splice(tgtIdx, 0, moved);
+
+            draggedEnvelopeId = null;
+            saveDatabase();
+        }
+
+        function handleColumnDragOver(event) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleColumnDrop(event, targetType) {
+            event.preventDefault();
+            const sourceId = draggedEnvelopeId || event.dataTransfer.getData('text/plain');
+            if (!sourceId) return;
+
+            const srcIdx = db.envelopes.findIndex(e => e.id === sourceId);
+            if (srcIdx === -1) return;
+
+            const [moved] = db.envelopes.splice(srcIdx, 1);
+            moved.type = targetType;
+            db.envelopes.push(moved);
+
+            draggedEnvelopeId = null;
+            saveDatabase();
+        }
+
+        // =====================================================================
+        // NAVIGATION
+        // =====================================================================
+        function changeMonth(delta) {
+            const [yStr, mStr] = currentMonthKey.split('-');
+            const date = new Date(Number(yStr), Number(mStr) - 1 + delta, 1);
+            currentMonthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            ensureMonthStructure(currentMonthKey);
+            ensureRentalMonthStructure(currentMonthKey);
+            renderAll();
+        }
+
+        function getPreviousMonthKey(monthKey) {
+            const [yStr, mStr] = monthKey.split('-');
+            const prev = new Date(Number(yStr), Number(mStr) - 2, 1);
+            return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function formatMonthLabel(monthKey) {
+            const [yStr, mStr] = monthKey.split('-');
+            return new Date(Number(yStr), Number(mStr) - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+        }
+
+        function switchUniverse(universe) {
+            currentUniverse = universe;
+            document.getElementById('budgetUniverse').classList.toggle('hidden', universe !== 'budget');
+            document.getElementById('rentalUniverse').classList.toggle('hidden', universe !== 'rental');
+            document.getElementById('universeBudgetBtn').className = `px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${universe === 'budget' ? 'tab-active' : 'tab-inactive'}`;
+            document.getElementById('universeRentalBtn').className = `px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition ${universe === 'rental' ? 'tab-active' : 'tab-inactive'}`;
+            renderAll();
+        }
+
+        function switchBudgetTab(tab) {
+            currentBudgetTab = tab;
+            document.getElementById('budgetViewMovements').classList.toggle('hidden', tab !== 'movements');
+            document.getElementById('budgetViewEnvelopes').classList.toggle('hidden', tab !== 'envelopes');
+            document.getElementById('budgetViewFixed').classList.toggle('hidden', tab !== 'fixed');
+            const map = { movements: 'bTabMovements', envelopes: 'bTabEnvelopes', fixed: 'bTabFixed' };
+            Object.entries(map).forEach(([key, btnId]) => {
+                document.getElementById(btnId).className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap ${key === tab ? 'tab-active' : 'tab-inactive'}`;
+            });
+        }
+
+        function switchRentalTab(tab) {
+            currentRentalTab = tab;
+            document.getElementById('rentalViewMonthly').classList.toggle('hidden', tab !== 'monthly');
+            document.getElementById('rentalViewAnnual').classList.toggle('hidden', tab !== 'annual');
+            document.getElementById('rTabMonthly').className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${tab === 'monthly' ? 'tab-active' : 'tab-inactive'}`;
+            document.getElementById('rTabAnnual').className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${tab === 'annual' ? 'tab-active' : 'tab-inactive'}`;
+            renderRental();
+        }
+
+        // =====================================================================
+        // ACTIONS : DÉPENSES, ENTRÉES, ENVELOPPES, CHARGES FIXES
         // =====================================================================
         function addExpense(event) {
             event.preventDefault();
@@ -1209,34 +1236,22 @@
             const amount = parseFloat(document.getElementById('expAmount').value);
             const date = document.getElementById('expDate').value;
             const source = document.getElementById('expSource').value;
-
             if (!label || isNaN(amount) || amount <= 0) return;
 
             const monthKey = date && /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : currentMonthKey;
             const month = ensureMonthStructure(monthKey);
-
             if (source && source !== 'residual') {
                 const env = db.envelopes.find(e => e.id === source);
-                if (env) {
-                    env.balance = round2((Number(env.balance) || 0) - amount);
-                }
+                if (env) env.balance = round2((Number(env.balance) || 0) - amount);
             }
 
             month.expenses.unshift({
                 id: 'exp_' + generateId(),
-                label,
-                amount: round2(amount),
-                date: date || `${currentMonthKey}-01`,
-                source: source || 'residual'
+                label, amount: round2(amount), date: date || `${currentMonthKey}-01`, source: source || 'residual'
             });
-
             document.getElementById('expLabel').value = '';
             document.getElementById('expAmount').value = '';
-
-            if (monthKey !== currentMonthKey) {
-                currentMonthKey = monthKey;
-            }
-
+            if (monthKey !== currentMonthKey) currentMonthKey = monthKey;
             saveDatabase();
             showToast('Dépense enregistrée', 'success');
         }
@@ -1245,29 +1260,20 @@
             const month = ensureMonthStructure(currentMonthKey);
             const exp = month.expenses.find(e => e.id === expenseId);
             if (!exp) return;
-
             const sourceSelect = document.getElementById('editExpSource');
-            if (sourceSelect) {
-                sourceSelect.innerHTML = [
-                    `<option value="residual">Reste à vivre (courses, aléas, sorties)</option>`,
-                    ...db.envelopes.map(env =>
-                        `<option value="${env.id}">Enveloppe : ${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`
-                    )
-                ].join('');
-                sourceSelect.value = exp.source || 'residual';
-            }
-
+            sourceSelect.innerHTML = [
+                `<option value="residual">Reste à vivre (courses, aléas, sorties)</option>`,
+                ...db.envelopes.map(env => `<option value="${env.id}">Enveloppe : ${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`)
+            ].join('');
+            sourceSelect.value = exp.source || 'residual';
             document.getElementById('editExpId').value = exp.id;
             document.getElementById('editExpLabel').value = exp.label || '';
             document.getElementById('editExpAmount').value = String(Number(exp.amount) || 0);
             document.getElementById('editExpDate').value = exp.date || `${currentMonthKey}-01`;
-
             document.getElementById('editExpenseModal').classList.remove('hidden');
         }
 
-        function closeEditExpenseModal() {
-            document.getElementById('editExpenseModal').classList.add('hidden');
-        }
+        function closeEditExpenseModal() { document.getElementById('editExpenseModal').classList.add('hidden'); }
 
         function saveEditedExpense(event) {
             event.preventDefault();
@@ -1276,52 +1282,31 @@
             const amount = parseFloat(document.getElementById('editExpAmount').value);
             const date = document.getElementById('editExpDate').value || `${currentMonthKey}-01`;
             const newSource = document.getElementById('editExpSource').value || 'residual';
-
             if (!expenseId || !label || isNaN(amount) || amount <= 0) return;
 
-            const oldMonthKey = currentMonthKey;
-            const oldMonth = ensureMonthStructure(oldMonthKey);
+            const oldMonth = ensureMonthStructure(currentMonthKey);
             const idx = oldMonth.expenses.findIndex(e => e.id === expenseId);
             if (idx === -1) return;
-
             const oldExp = oldMonth.expenses[idx];
-            const oldAmount = Number(oldExp.amount) || 0;
-            const oldSource = oldExp.source || 'residual';
 
-            // 1. Annuler l'ancienne déduction sur l'enveloppe
-            if (oldSource !== 'residual') {
-                const oldEnv = db.envelopes.find(e => e.id === oldSource);
-                if (oldEnv) {
-                    oldEnv.balance = round2((Number(oldEnv.balance) || 0) + oldAmount);
-                }
+            if ((oldExp.source || 'residual') !== 'residual') {
+                const oldEnv = db.envelopes.find(e => e.id === oldExp.source);
+                if (oldEnv) oldEnv.balance = round2((Number(oldEnv.balance) || 0) + (Number(oldExp.amount) || 0));
             }
-
-            // 2. Appliquer la nouvelle déduction sur l'enveloppe
             if (newSource !== 'residual') {
                 const newEnv = db.envelopes.find(e => e.id === newSource);
-                if (newEnv) {
-                    newEnv.balance = round2((Number(newEnv.balance) || 0) - round2(amount));
-                }
+                if (newEnv) newEnv.balance = round2((Number(newEnv.balance) || 0) - round2(amount));
             }
 
-            const updatedItem = {
-                ...oldExp,
-                label,
-                amount: round2(amount),
-                date,
-                source: newSource
-            };
-
-            const targetMonthKey = /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : oldMonthKey;
-            if (targetMonthKey === oldMonthKey) {
-                oldMonth.expenses[idx] = updatedItem;
+            const updated = { ...oldExp, label, amount: round2(amount), date, source: newSource };
+            const targetMonthKey = /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : currentMonthKey;
+            if (targetMonthKey === currentMonthKey) {
+                oldMonth.expenses[idx] = updated;
             } else {
                 oldMonth.expenses.splice(idx, 1);
-                const targetMonth = ensureMonthStructure(targetMonthKey);
-                targetMonth.expenses.unshift(updatedItem);
+                ensureMonthStructure(targetMonthKey).expenses.unshift(updated);
                 currentMonthKey = targetMonthKey;
             }
-
             closeEditExpenseModal();
             saveDatabase();
             showToast('Dépense mise à jour', 'success');
@@ -1331,15 +1316,11 @@
             const month = ensureMonthStructure(currentMonthKey);
             const idx = month.expenses.findIndex(e => e.id === expenseId);
             if (idx === -1) return;
-
             const exp = month.expenses[idx];
             if (exp.source && exp.source !== 'residual') {
                 const env = db.envelopes.find(e => e.id === exp.source);
-                if (env) {
-                    env.balance = round2((Number(env.balance) || 0) + (Number(exp.amount) || 0));
-                }
+                if (env) env.balance = round2((Number(env.balance) || 0) + (Number(exp.amount) || 0));
             }
-
             month.expenses.splice(idx, 1);
             saveDatabase();
             showToast('Dépense supprimée', 'info');
@@ -1348,11 +1329,9 @@
         function toggleIncomeKindUI() {
             const kind = document.querySelector('input[name="incKind"]:checked')?.value || 'pure';
             const hint = document.getElementById('incTargetHint');
-            if (hint) {
-                hint.textContent = kind === 'refund'
-                    ? 'Un remboursement peut créditer votre Reste à vivre ou directement une enveloppe.'
-                    : 'Une entrée pure (salaire, revenu…) augmente votre disponible du mois.';
-            }
+            if (hint) hint.textContent = kind === 'refund'
+                ? 'Un remboursement peut créditer votre Reste à vivre ou directement une enveloppe.'
+                : 'Une entrée pure (salaire, revenu…) augmente votre disponible du mois.';
         }
 
         function addIncomeEntry(event) {
@@ -1362,35 +1341,18 @@
             const amount = parseFloat(document.getElementById('incAmount').value);
             const date = document.getElementById('incDate').value;
             const target = document.getElementById('incTarget').value || 'residual';
-
             if (!label || isNaN(amount) || amount <= 0) return;
 
             const monthKey = date && /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : currentMonthKey;
             const month = ensureMonthStructure(monthKey);
-
             if (target !== 'residual') {
                 const env = db.envelopes.find(e => e.id === target);
-                if (env) {
-                    env.balance = round2((Number(env.balance) || 0) + amount);
-                }
+                if (env) env.balance = round2((Number(env.balance) || 0) + amount);
             }
-
-            month.incomes.unshift({
-                id: 'inc_' + generateId(),
-                kind,
-                label,
-                amount: round2(amount),
-                date: date || `${currentMonthKey}-01`,
-                target
-            });
-
+            month.incomes.unshift({ id: 'inc_' + generateId(), kind, label, amount: round2(amount), date: date || `${currentMonthKey}-01`, target });
             document.getElementById('incLabel').value = '';
             document.getElementById('incAmount').value = '';
-
-            if (monthKey !== currentMonthKey) {
-                currentMonthKey = monthKey;
-            }
-
+            if (monthKey !== currentMonthKey) currentMonthKey = monthKey;
             saveDatabase();
             showToast(kind === 'refund' ? 'Remboursement ajouté' : 'Entrée pure ajoutée', 'success');
         }
@@ -1399,33 +1361,22 @@
             const month = ensureMonthStructure(currentMonthKey);
             const inc = month.incomes.find(i => i.id === incomeId);
             if (!inc) return;
-
             const targetSelect = document.getElementById('editIncTarget');
-            if (targetSelect) {
-                targetSelect.innerHTML = [
-                    `<option value="residual">Reste à vivre (courses, aléas, sorties)</option>`,
-                    ...db.envelopes.map(env =>
-                        `<option value="${env.id}">Enveloppe : ${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`
-                    )
-                ].join('');
-                targetSelect.value = inc.target || 'residual';
-            }
-
+            targetSelect.innerHTML = [
+                `<option value="residual">Reste à vivre (courses, aléas, sorties)</option>`,
+                ...db.envelopes.map(env => `<option value="${env.id}">Enveloppe : ${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`)
+            ].join('');
+            targetSelect.value = inc.target || 'residual';
             document.getElementById('editIncId').value = inc.id;
             document.getElementById('editIncLabel').value = inc.label || '';
             document.getElementById('editIncAmount').value = String(Number(inc.amount) || 0);
             document.getElementById('editIncDate').value = inc.date || `${currentMonthKey}-01`;
-
-            const kindValue = inc.kind === 'refund' ? 'refund' : 'pure';
-            const radio = document.querySelector(`input[name="editIncKind"][value="${kindValue}"]`);
+            const radio = document.querySelector(`input[name="editIncKind"][value="${inc.kind === 'refund' ? 'refund' : 'pure'}"]`);
             if (radio) radio.checked = true;
-
             document.getElementById('editIncomeModal').classList.remove('hidden');
         }
 
-        function closeEditIncomeModal() {
-            document.getElementById('editIncomeModal').classList.add('hidden');
-        }
+        function closeEditIncomeModal() { document.getElementById('editIncomeModal').classList.add('hidden'); }
 
         function saveEditedIncome(event) {
             event.preventDefault();
@@ -1435,53 +1386,31 @@
             const date = document.getElementById('editIncDate').value || `${currentMonthKey}-01`;
             const kind = document.querySelector('input[name="editIncKind"]:checked')?.value || 'pure';
             const newTarget = document.getElementById('editIncTarget').value || 'residual';
-
             if (!incomeId || !label || isNaN(amount) || amount <= 0) return;
 
-            const oldMonthKey = currentMonthKey;
-            const oldMonth = ensureMonthStructure(oldMonthKey);
+            const oldMonth = ensureMonthStructure(currentMonthKey);
             const idx = oldMonth.incomes.findIndex(i => i.id === incomeId);
             if (idx === -1) return;
-
             const oldInc = oldMonth.incomes[idx];
-            const oldAmount = Number(oldInc.amount) || 0;
-            const oldTarget = oldInc.target || 'residual';
 
-            // 1. Annuler l'ancien crédit sur l'enveloppe
-            if (oldTarget !== 'residual') {
-                const oldEnv = db.envelopes.find(e => e.id === oldTarget);
-                if (oldEnv) {
-                    oldEnv.balance = round2((Number(oldEnv.balance) || 0) - oldAmount);
-                }
+            if ((oldInc.target || 'residual') !== 'residual') {
+                const oldEnv = db.envelopes.find(e => e.id === oldInc.target);
+                if (oldEnv) oldEnv.balance = round2((Number(oldEnv.balance) || 0) - (Number(oldInc.amount) || 0));
             }
-
-            // 2. Appliquer le nouveau crédit sur l'enveloppe
             if (newTarget !== 'residual') {
                 const newEnv = db.envelopes.find(e => e.id === newTarget);
-                if (newEnv) {
-                    newEnv.balance = round2((Number(newEnv.balance) || 0) + round2(amount));
-                }
+                if (newEnv) newEnv.balance = round2((Number(newEnv.balance) || 0) + round2(amount));
             }
 
-            const updatedItem = {
-                ...oldInc,
-                kind,
-                label,
-                amount: round2(amount),
-                date,
-                target: newTarget
-            };
-
-            const targetMonthKey = /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : oldMonthKey;
-            if (targetMonthKey === oldMonthKey) {
-                oldMonth.incomes[idx] = updatedItem;
+            const updated = { ...oldInc, kind, label, amount: round2(amount), date, target: newTarget };
+            const targetMonthKey = /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : currentMonthKey;
+            if (targetMonthKey === currentMonthKey) {
+                oldMonth.incomes[idx] = updated;
             } else {
                 oldMonth.incomes.splice(idx, 1);
-                const targetMonth = ensureMonthStructure(targetMonthKey);
-                targetMonth.incomes.unshift(updatedItem);
+                ensureMonthStructure(targetMonthKey).incomes.unshift(updated);
                 currentMonthKey = targetMonthKey;
             }
-
             closeEditIncomeModal();
             saveDatabase();
             showToast('Entrée mise à jour', 'success');
@@ -1491,15 +1420,11 @@
             const month = ensureMonthStructure(currentMonthKey);
             const idx = month.incomes.findIndex(i => i.id === incomeId);
             if (idx === -1) return;
-
             const inc = month.incomes[idx];
             if (inc.target && inc.target !== 'residual') {
                 const env = db.envelopes.find(e => e.id === inc.target);
-                if (env) {
-                    env.balance = round2((Number(env.balance) || 0) - (Number(inc.amount) || 0));
-                }
+                if (env) env.balance = round2((Number(env.balance) || 0) - (Number(inc.amount) || 0));
             }
-
             month.incomes.splice(idx, 1);
             saveDatabase();
             showToast('Entrée supprimée', 'info');
@@ -1511,23 +1436,17 @@
             const type = document.getElementById('envType').value;
             const monthlyAllocation = parseFloat(document.getElementById('envMonthly').value) || 0;
             const balance = parseFloat(document.getElementById('envBalance').value) || 0;
-
             if (!name) return;
 
             db.envelopes.push({
                 id: 'env_' + generateId(),
-                name,
-                type,
-                monthlyAllocation: round2(monthlyAllocation),
-                balance: round2(balance)
+                name, type, monthlyAllocation: round2(monthlyAllocation), balance: round2(balance)
             });
-
             document.getElementById('envName').value = '';
             document.getElementById('envMonthly').value = '0';
             document.getElementById('envBalance').value = '0';
-
             saveDatabase();
-            showToast('Enveloppe créée', 'success');
+            showToast('Enveloppe créée (aucune déduction sur le total)', 'success');
         }
 
         function updateEnvelopeBalance(envId, newVal) {
@@ -1560,32 +1479,23 @@
             const name = document.getElementById('fixedName').value.trim();
             const amount = parseFloat(document.getElementById('fixedAmount').value);
             if (!name || isNaN(amount) || amount < 0) return;
-
             const month = ensureMonthStructure(currentMonthKey);
-            month.fixedCharges.push({
-                id: 'fx_' + generateId(),
-                name,
-                amount: round2(amount),
-                paid: false
-            });
-
+            month.fixedCharges.push({ id: 'fx_' + generateId(), name, amount: round2(amount), paid: false });
             document.getElementById('fixedName').value = '';
             document.getElementById('fixedAmount').value = '';
             saveDatabase();
-            showToast('Charge fixe ajoutée', 'success');
+            showToast('Poste fixe ajouté', 'success');
         }
 
         function toggleFixedChargePaid(fxId) {
-            const month = ensureMonthStructure(currentMonthKey);
-            const fx = month.fixedCharges.find(f => f.id === fxId);
+            const fx = ensureMonthStructure(currentMonthKey).fixedCharges.find(f => f.id === fxId);
             if (!fx) return;
             fx.paid = !fx.paid;
             saveDatabase();
         }
 
         function updateFixedChargeAmount(fxId, newVal) {
-            const month = ensureMonthStructure(currentMonthKey);
-            const fx = month.fixedCharges.find(f => f.id === fxId);
+            const fx = ensureMonthStructure(currentMonthKey).fixedCharges.find(f => f.id === fxId);
             if (!fx) return;
             const num = parseFloat(newVal);
             if (isNaN(num) || num < 0) return;
@@ -1597,11 +1507,11 @@
             const month = ensureMonthStructure(currentMonthKey);
             month.fixedCharges = month.fixedCharges.filter(f => f.id !== fxId);
             saveDatabase();
-            showToast('Charge fixe supprimée', 'info');
+            showToast('Poste fixe supprimé', 'info');
         }
 
         // =====================================================================
-        // MODULE BIEN LOCATIF (MENSUEL & RÉGIME RÉEL ANNUEL)
+        // MODULE BIEN LOCATIF
         // =====================================================================
         function updateRentalField(field, value) {
             const rm = ensureRentalMonthStructure(currentMonthKey);
@@ -1613,19 +1523,11 @@
         function copyPreviousRentalMonth() {
             const prevKey = getPreviousMonthKey(currentMonthKey);
             const prevRm = db.rentalMonths[prevKey];
-            if (!prevRm) {
-                showToast('Aucune donnée enregistrée le mois précédent', 'info');
-                return;
-            }
+            if (!prevRm) { showToast('Aucune donnée enregistrée le mois précédent', 'info'); return; }
             const target = ensureRentalMonthStructure(currentMonthKey);
-            target.rentHc = Number(prevRm.rentHc) || 0;
-            target.chargesIn = Number(prevRm.chargesIn) || 0;
-            target.loanInterest = Number(prevRm.loanInterest) || 0;
-            target.loanPrincipal = Number(prevRm.loanPrincipal) || 0;
-            target.insurance = Number(prevRm.insurance) || 0;
-            target.agencyFee = Number(prevRm.agencyFee) || 0;
-            target.taxes = Number(prevRm.taxes) || 0;
-            target.otherFees = Number(prevRm.otherFees) || 0;
+            ['rentHc', 'chargesIn', 'loanInterest', 'loanPrincipal', 'insurance', 'agencyFee', 'taxes', 'otherFees'].forEach(k => {
+                target[k] = Number(prevRm[k]) || 0;
+            });
             saveDatabase();
             showToast(`Données de ${formatMonthLabel(prevKey)} reportées`, 'success');
         }
@@ -1636,15 +1538,7 @@
             const category = document.getElementById('rWorkCategory').value;
             const amount = parseFloat(document.getElementById('rWorkAmount').value);
             if (!label || isNaN(amount) || amount <= 0) return;
-
-            const rm = ensureRentalMonthStructure(currentMonthKey);
-            rm.works.push({
-                id: 'wrk_' + generateId(),
-                label,
-                category,
-                amount: round2(amount)
-            });
-
+            ensureRentalMonthStructure(currentMonthKey).works.push({ id: 'wrk_' + generateId(), label, category, amount: round2(amount) });
             document.getElementById('rWorkLabel').value = '';
             document.getElementById('rWorkAmount').value = '';
             saveDatabase();
@@ -1659,91 +1553,40 @@
         }
 
         function computeRentalMonthMetrics(rm) {
-            const worksTotal = Array.isArray(rm.works)
-                ? rm.works.reduce((sum, w) => sum + (Number(w.amount) || 0), 0)
-                : 0;
-
+            const worksTotal = Array.isArray(rm.works) ? rm.works.reduce((s, w) => s + (Number(w.amount) || 0), 0) : 0;
             const totalIncome = round2((Number(rm.rentHc) || 0) + (Number(rm.chargesIn) || 0));
-            const deductibleExpenses = round2(
-                (Number(rm.loanInterest) || 0) +
-                (Number(rm.insurance) || 0) +
-                (Number(rm.agencyFee) || 0) +
-                (Number(rm.taxes) || 0) +
-                (Number(rm.otherFees) || 0) +
-                worksTotal
-            );
+            const deductibleExpenses = round2((Number(rm.loanInterest) || 0) + (Number(rm.insurance) || 0) + (Number(rm.agencyFee) || 0) + (Number(rm.taxes) || 0) + (Number(rm.otherFees) || 0) + worksTotal);
             const principal = round2(Number(rm.loanPrincipal) || 0);
             const totalOutflow = round2(deductibleExpenses + principal);
-            const cashflow = round2(totalIncome - totalOutflow);
-            const taxableResult = round2((Number(rm.rentHc) || 0) - deductibleExpenses);
-
-            return {
-                worksTotal: round2(worksTotal),
-                totalIncome,
-                deductibleExpenses,
-                principal,
-                totalOutflow,
-                cashflow,
-                taxableResult
-            };
+            return { worksTotal: round2(worksTotal), totalIncome, deductibleExpenses, principal, totalOutflow, cashflow: round2(totalIncome - totalOutflow), taxableResult: round2((Number(rm.rentHc) || 0) - deductibleExpenses) };
         }
 
         function computeRentalYearReport(yearStr) {
             const rows = [];
-            let totals = {
-                rentHc: 0,
-                chargesIn: 0,
-                loanInterest: 0,
-                insurance: 0,
-                agencyFee: 0,
-                taxes: 0,
-                otherFees: 0,
-                works: 0,
-                principal: 0,
-                deductible: 0,
-                taxable: 0,
-                cashflow: 0
-            };
-
+            const totals = { rentHc: 0, chargesIn: 0, loanInterest: 0, insurance: 0, agencyFee: 0, taxes: 0, otherFees: 0, works: 0, principal: 0, deductible: 0, taxable: 0, cashflow: 0 };
             for (let m = 1; m <= 12; m++) {
                 const mk = `${yearStr}-${String(m).padStart(2, '0')}`;
                 const rm = ensureRentalMonthStructure(mk);
                 const metrics = computeRentalMonthMetrics(rm);
-
-                const feesAndTaxes = round2(
-                    (Number(rm.insurance) || 0) +
-                    (Number(rm.agencyFee) || 0) +
-                    (Number(rm.taxes) || 0) +
-                    (Number(rm.otherFees) || 0)
-                );
-
+                const feesAndTaxes = round2((Number(rm.insurance) || 0) + (Number(rm.agencyFee) || 0) + (Number(rm.taxes) || 0) + (Number(rm.otherFees) || 0));
                 rows.push({
-                    monthKey: mk,
-                    label: new Date(Number(yearStr), m - 1, 1).toLocaleDateString('fr-FR', { month: 'short' }),
-                    rentHc: round2(rm.rentHc),
-                    chargesIn: round2(rm.chargesIn),
-                    loanInterest: round2(rm.loanInterest),
-                    feesAndTaxes,
-                    works: metrics.worksTotal,
-                    principal: metrics.principal,
-                    taxable: metrics.taxableResult,
-                    cashflow: metrics.cashflow
+                    monthKey: mk, label: new Date(Number(yearStr), m - 1, 1).toLocaleDateString('fr-FR', { month: 'short' }),
+                    rentHc: round2(rm.rentHc), chargesIn: round2(rm.chargesIn), loanInterest: round2(rm.loanInterest),
+                    feesAndTaxes, works: metrics.worksTotal, principal: metrics.principal, taxable: metrics.taxableResult, cashflow: metrics.cashflow
                 });
-
-                totals.rentHc = round2(totals.rentHc + (Number(rm.rentHc) || 0));
-                totals.chargesIn = round2(totals.chargesIn + (Number(rm.chargesIn) || 0));
-                totals.loanInterest = round2(totals.loanInterest + (Number(rm.loanInterest) || 0));
-                totals.insurance = round2(totals.insurance + (Number(rm.insurance) || 0));
-                totals.agencyFee = round2(totals.agencyFee + (Number(rm.agencyFee) || 0));
-                totals.taxes = round2(totals.taxes + (Number(rm.taxes) || 0));
-                totals.otherFees = round2(totals.otherFees + (Number(rm.otherFees) || 0));
+                totals.rentHc = round2(totals.rentHc + rm.rentHc);
+                totals.chargesIn = round2(totals.chargesIn + rm.chargesIn);
+                totals.loanInterest = round2(totals.loanInterest + rm.loanInterest);
+                totals.insurance = round2(totals.insurance + rm.insurance);
+                totals.agencyFee = round2(totals.agencyFee + rm.agencyFee);
+                totals.taxes = round2(totals.taxes + rm.taxes);
+                totals.otherFees = round2(totals.otherFees + rm.otherFees);
                 totals.works = round2(totals.works + metrics.worksTotal);
                 totals.principal = round2(totals.principal + metrics.principal);
                 totals.deductible = round2(totals.deductible + metrics.deductibleExpenses);
                 totals.taxable = round2(totals.taxable + metrics.taxableResult);
                 totals.cashflow = round2(totals.cashflow + metrics.cashflow);
             }
-
             return { rows, totals };
         }
 
@@ -1762,58 +1605,27 @@
                 `Travaux, réparations & petit matériel : ${formatEuro(totals.works)}`,
                 `Total charges déductibles : ${formatEuro(totals.deductible)}`,
                 `Résultat fiscal net estimé : ${formatEuro(totals.taxable)}`,
-                `Capital crédit remboursé (hors déduction) : ${formatEuro(totals.principal)}`,
+                `Capital crédit remboursé : ${formatEuro(totals.principal)}`,
                 `Cashflow net annuel : ${formatEuro(totals.cashflow)}`
             ].join('\n');
-
             copyTextFallback(text);
-            showToast(`Résumé fiscal ${yearStr} copié dans le presse-papiers`, 'success');
+            showToast(`Résumé fiscal ${yearStr} copié`, 'success');
         }
 
         function exportRentalYearCsv() {
             const yearStr = currentMonthKey.slice(0, 4);
             const { rows, totals } = computeRentalYearReport(yearStr);
-            const headers = ['Mois', 'Loyer HC', 'Charges locatives', 'Intérêts crédit', 'Frais & Taxes', 'Travaux & Matériel', 'Capital crédit', 'Résultat fiscal', 'Cashflow'];
-            const lines = [headers.join(';')];
-
-            rows.forEach(r => {
-                lines.push([
-                    r.monthKey,
-                    r.rentHc.toFixed(2).replace('.', ','),
-                    r.chargesIn.toFixed(2).replace('.', ','),
-                    r.loanInterest.toFixed(2).replace('.', ','),
-                    r.feesAndTaxes.toFixed(2).replace('.', ','),
-                    r.works.toFixed(2).replace('.', ','),
-                    r.principal.toFixed(2).replace('.', ','),
-                    r.taxable.toFixed(2).replace('.', ','),
-                    r.cashflow.toFixed(2).replace('.', ',')
-                ].join(';'));
-            });
-
-            lines.push([
-                `TOTAL ${yearStr}`,
-                totals.rentHc.toFixed(2).replace('.', ','),
-                totals.chargesIn.toFixed(2).replace('.', ','),
-                totals.loanInterest.toFixed(2).replace('.', ','),
-                round2(totals.insurance + totals.agencyFee + totals.taxes + totals.otherFees).toFixed(2).replace('.', ','),
-                totals.works.toFixed(2).replace('.', ','),
-                totals.principal.toFixed(2).replace('.', ','),
-                totals.taxable.toFixed(2).replace('.', ','),
-                totals.cashflow.toFixed(2).replace('.', ',')
-            ].join(';'));
-
+            const lines = [['Mois', 'Loyer HC', 'Charges locatives', 'Intérêts crédit', 'Frais & Taxes', 'Travaux & Matériel', 'Capital crédit', 'Résultat fiscal', 'Cashflow'].join(';')];
+            rows.forEach(r => lines.push([r.monthKey, r.rentHc, r.chargesIn, r.loanInterest, r.feesAndTaxes, r.works, r.principal, r.taxable, r.cashflow].map(v => typeof v === 'number' ? v.toFixed(2).replace('.', ',') : v).join(';')));
+            lines.push([`TOTAL ${yearStr}`, totals.rentHc, totals.chargesIn, totals.loanInterest, round2(totals.insurance + totals.agencyFee + totals.taxes + totals.otherFees), totals.works, totals.principal, totals.taxable, totals.cashflow].map(v => typeof v === 'number' ? v.toFixed(2).replace('.', ',') : v).join(';'));
             const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `bilan_locatif_${yearStr}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
+            const a = document.createElement('a'); a.href = url; a.download = `bilan_locatif_${yearStr}.csv`; a.click(); URL.revokeObjectURL(url);
             showToast(`Export CSV ${yearStr} téléchargé`, 'success');
         }
 
         // =====================================================================
-        // RENDU GLOBAL DE L'INTERFACE
+        // RENDU GLOBAL
         // =====================================================================
         function renderAll() {
             document.getElementById('currentMonthLabel').textContent = formatMonthLabel(currentMonthKey);
@@ -1829,11 +1641,20 @@
                 : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">Provision</span>';
 
             return `
-                <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-2xs">
+                <div data-env-id="${env.id}"
+                     draggable="true"
+                     ondragstart="handleEnvDragStart(event, '${env.id}')"
+                     ondragend="handleEnvDragEnd(event)"
+                     ondragover="handleEnvDragOver(event)"
+                     ondrop="handleEnvDrop(event, '${env.id}')"
+                     class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-2xs transition">
                     <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <div class="font-bold text-slate-900 text-sm">${escapeHtml(env.name)}</div>
-                            <div class="mt-1">${typeBadge}</div>
+                        <div class="flex items-start gap-2.5 min-w-0">
+                            <span class="drag-handle text-slate-400 hover:text-indigo-600 select-none text-base leading-none pt-0.5 px-0.5" title="Glisser pour réorganiser">⋮⋮</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-900 text-sm truncate">${escapeHtml(env.name)}</div>
+                                <div class="mt-1">${typeBadge}</div>
+                            </div>
                         </div>
                         <button type="button" onclick="deleteEnvelope('${env.id}')" class="text-slate-300 hover:text-rose-600 text-xs font-bold p-1" title="Supprimer">✕</button>
                     </div>
@@ -1856,19 +1677,35 @@
             const month = ensureMonthStructure(currentMonthKey);
             const summary = computeBudgetSummary(currentMonthKey);
 
-            const banner = document.getElementById('monthInitBanner');
-            const initTitle = document.getElementById('monthInitTitle');
-            const initDesc = document.getElementById('monthInitDesc');
-            if (!month.initialized) {
-                banner.className = 'bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
-                initTitle.textContent = `${formatMonthLabel(currentMonthKey)} n'est pas encore initialisé`;
-                initDesc.textContent = 'Cliquez pour verser les allocations mensuelles dans vos enveloppes et reporter vos charges fixes du mois précédent.';
+            // Mise à jour du panneau Actions 1 clic
+            const envBadge = document.getElementById('envDispatchBadge');
+            const envSub = document.getElementById('envDispatchSub');
+            envSub.textContent = `Prévu : ${formatEuro(summary.monthlyEnvelopesPlanned)} • Envoyé ce mois : ${formatEuro(summary.envelopesSentTotal)}`;
+            if (month.envelopesSent && summary.envelopesSentTotal > 0) {
+                envBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+                envBadge.textContent = 'Envoyé ✓';
             } else {
-                banner.className = 'bg-slate-100/80 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
-                initTitle.textContent = `Mois actif : ${formatMonthLabel(currentMonthKey)}`;
-                initDesc.textContent = 'Vous pouvez relancer le report à tout moment pour copier les charges fixes manquantes depuis le mois précédent.';
+                envBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800';
+                envBadge.textContent = 'À envoyer';
             }
 
+            const fxBadge = document.getElementById('fixedDispatchBadge');
+            const fxSub = document.getElementById('fixedDispatchSub');
+            const fxEnvBadge = document.getElementById('fixedEnvStatusBadge');
+            fxSub.textContent = `Total postes : ${formatEuro(summary.totalFixedPlanned)} • Envoyé ce mois : ${formatEuro(summary.fixedSentTotal)}`;
+            if (month.fixedSent && summary.fixedSentTotal > 0) {
+                fxBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+                fxBadge.textContent = 'Envoyé ✓';
+                fxEnvBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+                fxEnvBadge.textContent = `Envoyé (${formatEuro(summary.fixedSentTotal)})`;
+            } else {
+                fxBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900';
+                fxBadge.textContent = 'À envoyer';
+                fxEnvBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900';
+                fxEnvBadge.textContent = 'À envoyer ce mois';
+            }
+
+            // KPIs
             const remEl = document.getElementById('kpiRemaining');
             remEl.textContent = formatEuro(summary.remaining);
             remEl.className = `text-2xl sm:text-3xl font-extrabold mt-1 ${summary.remaining >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
@@ -1876,40 +1713,31 @@
             document.getElementById('kpiIncome').textContent = formatEuro(summary.totalIncome);
             document.getElementById('kpiIncomeSub').textContent = `Entrées pures : ${formatEuro(summary.totalPureIncome)} • Remb. : ${formatEuro(summary.totalRefunds)}`;
 
-            document.getElementById('kpiFixed').textContent = formatEuro(summary.totalFixed);
-            document.getElementById('kpiFixedSub').textContent = `Payé : ${formatEuro(summary.totalPaidFixed)} / ${formatEuro(summary.totalFixed)}`;
+            document.getElementById('kpiFixed').textContent = formatEuro(summary.fixedSentTotal);
+            document.getElementById('kpiFixedSub').textContent = `Payé : ${formatEuro(summary.totalPaidFixed)} / Postes : ${formatEuro(summary.totalFixedPlanned)}`;
 
             document.getElementById('kpiEnvelopesTotal').textContent = formatEuro(summary.totalEnvelopesBalance);
-            document.getElementById('kpiEnvelopesAllocSub').textContent = `Versement prévu ce mois : ${formatEuro(summary.monthlyEnvelopesAllocation)}`;
+            document.getElementById('kpiEnvelopesAllocSub').textContent = `Envoyé ce mois : ${formatEuro(summary.envelopesSentTotal)}`;
 
             document.getElementById('deficitAlert').classList.toggle('hidden', summary.remaining >= 0);
 
             populateAccountSelects();
 
+            // Liste dépenses
             const expListEl = document.getElementById('expensesList');
-            const expBadgeEl = document.getElementById('expensesCountBadge');
-            expBadgeEl.textContent = String(month.expenses.length);
-
-            if (month.expenses.length === 0) {
-                expListEl.innerHTML = `<div class="p-6 text-center text-xs sm:text-sm text-slate-400">Aucune dépense enregistrée ce mois-ci.</div>`;
-            } else {
-                expListEl.innerHTML = month.expenses.map(exp => {
+            document.getElementById('expensesCountBadge').textContent = String(month.expenses.length);
+            expListEl.innerHTML = month.expenses.length === 0
+                ? `<div class="p-6 text-center text-xs sm:text-sm text-slate-400">Aucune dépense enregistrée ce mois-ci.</div>`
+                : month.expenses.map(exp => {
                     const sourceLabel = getAccountName(exp.source);
-                    const isEnvelope = exp.source && exp.source !== 'residual';
-                    const badgeClass = isEnvelope
-                        ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                        : 'bg-slate-100 text-slate-700 border-slate-200';
-                    const dateShort = exp.date ? exp.date.slice(5) : '';
-
+                    const isEnv = exp.source && exp.source !== 'residual';
                     return `
                         <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
                             <div class="flex items-center gap-3 min-w-0">
-                                <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg shrink-0">${escapeHtml(dateShort)}</span>
+                                <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg shrink-0">${escapeHtml(exp.date ? exp.date.slice(5) : '')}</span>
                                 <div class="min-w-0">
                                     <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(exp.label)}</div>
-                                    <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">
-                                        ${escapeHtml(sourceLabel)}
-                                    </span>
+                                    <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${isEnv ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(sourceLabel)}</span>
                                 </div>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -1917,35 +1745,26 @@
                                 <button type="button" onclick="openEditExpenseModal('${exp.id}')" class="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg transition" title="Modifier">✎</button>
                                 <button type="button" onclick="deleteExpense('${exp.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg transition" title="Supprimer">✕</button>
                             </div>
-                        </div>
-                    `;
+                        </div>`;
                 }).join('');
-            }
 
+            // Liste entrées
             document.getElementById('pureIncomeSummary').textContent = `Entrées pures : ${formatEuro(summary.totalPureIncome)}`;
             document.getElementById('refundSummary').textContent = `Remboursements : ${formatEuro(summary.totalRefunds)}`;
-
             const incListEl = document.getElementById('incomesList');
-            if (month.incomes.length === 0) {
-                incListEl.innerHTML = `<div class="p-6 text-center text-xs sm:text-sm text-slate-400">Aucune entrée ou remboursement enregistré ce mois-ci.</div>`;
-            } else {
-                incListEl.innerHTML = month.incomes.map(inc => {
+            incListEl.innerHTML = month.incomes.length === 0
+                ? `<div class="p-6 text-center text-xs sm:text-sm text-slate-400">Aucune entrée ou remboursement enregistré ce mois-ci.</div>`
+                : month.incomes.map(inc => {
                     const isRefund = inc.kind === 'refund';
-                    const kindBadge = isRefund
-                        ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Remboursement</span>'
-                        : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Entrée pure</span>';
-                    const targetLabel = getAccountName(inc.target);
-                    const dateShort = inc.date ? inc.date.slice(5) : '';
-
                     return `
                         <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
                             <div class="flex items-center gap-3 min-w-0">
-                                <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg shrink-0">${escapeHtml(dateShort)}</span>
+                                <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg shrink-0">${escapeHtml(inc.date ? inc.date.slice(5) : '')}</span>
                                 <div class="min-w-0">
                                     <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(inc.label)}</div>
                                     <div class="flex items-center gap-2 flex-wrap mt-1">
-                                        ${kindBadge}
-                                        <span class="text-[11px] text-slate-500 font-medium">→ ${escapeHtml(targetLabel)}</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${isRefund ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">${isRefund ? 'Remboursement' : 'Entrée pure'}</span>
+                                        <span class="text-[11px] text-slate-500 font-medium">→ ${escapeHtml(getAccountName(inc.target))}</span>
                                     </div>
                                 </div>
                             </div>
@@ -1954,23 +1773,16 @@
                                 <button type="button" onclick="openEditIncomeModal('${inc.id}')" class="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg transition" title="Modifier">✎</button>
                                 <button type="button" onclick="deleteIncomeEntry('${inc.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg transition" title="Supprimer">✕</button>
                             </div>
-                        </div>
-                    `;
+                        </div>`;
                 }).join('');
-            }
 
-            // Enveloppes : séparation Épargne dédiée (gauche / violet) vs Provisions (droite / orange) + totaux
+            // Enveloppes
             const savingsEnvs = db.envelopes.filter(e => e.type === 'savings');
             const provisionEnvs = db.envelopes.filter(e => e.type !== 'savings');
-
             const savingsBal = round2(savingsEnvs.reduce((s, e) => s + (Number(e.balance) || 0), 0));
             const savingsAlloc = round2(savingsEnvs.reduce((s, e) => s + (Number(e.monthlyAllocation) || 0), 0));
-
             const provBal = round2(provisionEnvs.reduce((s, e) => s + (Number(e.balance) || 0), 0));
             const provAlloc = round2(provisionEnvs.reduce((s, e) => s + (Number(e.monthlyAllocation) || 0), 0));
-
-            const allBal = round2(savingsBal + provBal);
-            const allAlloc = round2(savingsAlloc + provAlloc);
 
             document.getElementById('envSavingsCount').textContent = String(savingsEnvs.length);
             document.getElementById('envSavingsBalanceTotal').textContent = formatEuro(savingsBal);
@@ -1983,25 +1795,26 @@
             document.getElementById('envProvisionsHeaderSub').textContent = `${formatEuro(provBal)} • ${formatEuro(provAlloc)}/m`;
 
             document.getElementById('envAllCount').textContent = String(db.envelopes.length);
-            document.getElementById('envAllBalanceTotal').textContent = formatEuro(allBal);
-            document.getElementById('envAllAllocTotal').textContent = `Versements / mois : ${formatEuro(allAlloc)}`;
+            document.getElementById('envAllBalanceTotal').textContent = formatEuro(round2(savingsBal + provBal));
+            document.getElementById('envAllAllocTotal').textContent = `Versements / mois : ${formatEuro(round2(savingsAlloc + provAlloc))}`;
 
-            const savingsListEl = document.getElementById('envelopesSavingsList');
-            const provisionsListEl = document.getElementById('envelopesProvisionsList');
-
-            savingsListEl.innerHTML = savingsEnvs.length === 0
-                ? `<div class="p-6 text-center text-xs text-slate-400 bg-white/70 rounded-xl border border-dashed border-indigo-200">Aucune enveloppe d'épargne dédiée.</div>`
+            document.getElementById('envelopesSavingsList').innerHTML = savingsEnvs.length === 0
+                ? `<div class="p-6 text-center text-xs text-slate-400 bg-white/70 rounded-xl border border-dashed border-indigo-200">Déposez une enveloppe ici ou créez-en une.</div>`
                 : savingsEnvs.map(renderEnvelopeCard).join('');
 
-            provisionsListEl.innerHTML = provisionEnvs.length === 0
-                ? `<div class="p-6 text-center text-xs text-slate-400 bg-white/70 rounded-xl border border-dashed border-amber-200">Aucune enveloppe de provision.</div>`
+            document.getElementById('envelopesProvisionsList').innerHTML = provisionEnvs.length === 0
+                ? `<div class="p-6 text-center text-xs text-slate-400 bg-white/70 rounded-xl border border-dashed border-amber-200">Déposez une provision ici ou créez-en une.</div>`
                 : provisionEnvs.map(renderEnvelopeCard).join('');
 
+            // Charges Fixes
+            document.getElementById('fixedTotalPlanned').textContent = formatEuro(summary.totalFixedPlanned);
+            document.getElementById('fixedTotalSent').textContent = formatEuro(summary.fixedSentTotal);
+            document.getElementById('fixedTotalPaid').textContent = formatEuro(summary.totalPaidFixed);
+
             const fxListEl = document.getElementById('fixedChargesList');
-            if (month.fixedCharges.length === 0) {
-                fxListEl.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">Aucune charge fixe enregistrée ce mois-ci.</div>`;
-            } else {
-                fxListEl.innerHTML = month.fixedCharges.map(fx => `
+            fxListEl.innerHTML = month.fixedCharges.length === 0
+                ? `<div class="p-6 text-center text-sm text-slate-400">Aucun poste fixe enregistré ce mois-ci.</div>`
+                : month.fixedCharges.map(fx => `
                     <div class="p-3.5 sm:px-5 flex items-center justify-between gap-3 bg-white hover:bg-slate-50/70 transition">
                         <label class="flex items-center gap-3 cursor-pointer min-w-0 flex-1">
                             <input type="checkbox" ${fx.paid ? 'checked' : ''} onchange="toggleFixedChargePaid('${fx.id}')" class="w-4 h-4 rounded text-slate-900 focus:ring-slate-900" />
@@ -2012,35 +1825,23 @@
                             <span class="text-xs font-semibold text-slate-500">€</span>
                             <button type="button" onclick="deleteFixedCharge('${fx.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg" title="Supprimer">✕</button>
                         </div>
-                    </div>
-                `).join('');
-            }
+                    </div>`).join('');
         }
 
         function populateAccountSelects() {
             const expSelect = document.getElementById('expSource');
             const incSelect = document.getElementById('incTarget');
             if (!expSelect || !incSelect) return;
-
             const prevExp = expSelect.value;
             const prevInc = incSelect.value;
-
             const optionsHtml = [
                 `<option value="residual">Reste à vivre (courses, aléas, sorties)</option>`,
-                ...db.envelopes.map(env =>
-                    `<option value="${env.id}">Enveloppe : ${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`
-                )
+                ...db.envelopes.map(env => `<option value="${env.id}">Enveloppe : ${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`)
             ].join('');
-
             expSelect.innerHTML = optionsHtml;
             incSelect.innerHTML = optionsHtml;
-
-            if (prevExp && [...expSelect.options].some(o => o.value === prevExp)) {
-                expSelect.value = prevExp;
-            }
-            if (prevInc && [...incSelect.options].some(o => o.value === prevInc)) {
-                incSelect.value = prevInc;
-            }
+            if (prevExp && [...expSelect.options].some(o => o.value === prevExp)) expSelect.value = prevExp;
+            if (prevInc && [...incSelect.options].some(o => o.value === prevInc)) incSelect.value = prevInc;
         }
 
         function getAccountName(accountId) {
@@ -2052,369 +1853,205 @@
         function renderRental() {
             const rm = ensureRentalMonthStructure(currentMonthKey);
             const metrics = computeRentalMonthMetrics(rm);
-
-            const fieldMap = {
-                rRentHc: rm.rentHc,
-                rChargesIn: rm.chargesIn,
-                rLoanInterest: rm.loanInterest,
-                rLoanPrincipal: rm.loanPrincipal,
-                rInsurance: rm.insurance,
-                rAgencyFee: rm.agencyFee,
-                rTaxes: rm.taxes,
-                rOtherFees: rm.otherFees
-            };
+            const fieldMap = { rRentHc: rm.rentHc, rChargesIn: rm.chargesIn, rLoanInterest: rm.loanInterest, rLoanPrincipal: rm.loanPrincipal, rInsurance: rm.insurance, rAgencyFee: rm.agencyFee, rTaxes: rm.taxes, rOtherFees: rm.otherFees };
             Object.entries(fieldMap).forEach(([elId, val]) => {
                 const el = document.getElementById(elId);
-                if (el && document.activeElement !== el) {
-                    el.value = String(val);
-                }
+                if (el && document.activeElement !== el) el.value = String(val);
             });
-
             document.getElementById('rKpiIncome').textContent = formatEuro(metrics.totalIncome);
             document.getElementById('rKpiIncomeSub').textContent = `Loyer HC ${formatEuro(rm.rentHc)} + Charges ${formatEuro(rm.chargesIn)}`;
-
             document.getElementById('rKpiOutflow').textContent = formatEuro(metrics.totalOutflow);
             document.getElementById('rKpiOutflowSub').textContent = `Déductible ${formatEuro(metrics.deductibleExpenses)} + Capital ${formatEuro(metrics.principal)}`;
-
             const cfEl = document.getElementById('rKpiCashflow');
             cfEl.textContent = formatEuro(metrics.cashflow);
             cfEl.className = `text-2xl font-extrabold mt-1 ${metrics.cashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
-
             const taxEl = document.getElementById('rKpiTaxable');
             taxEl.textContent = formatEuro(metrics.taxableResult);
             taxEl.className = `text-2xl font-extrabold mt-1 ${metrics.taxableResult >= 0 ? 'text-indigo-600' : 'text-amber-600'}`;
 
-            const worksListEl = document.getElementById('rentalWorksList');
-            const catLabels = {
-                repair: 'Réparation / Entretien',
-                equipment: 'Petit matériel / Mobilier',
-                improvement: 'Amélioration / Travaux'
-            };
-
-            if (rm.works.length === 0) {
-                worksListEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400 bg-white">Aucun travaux ou petit matériel saisi ce mois-ci.</div>`;
-            } else {
-                worksListEl.innerHTML = rm.works.map(w => `
+            const catLabels = { repair: 'Réparation / Entretien', equipment: 'Petit matériel / Mobilier', improvement: 'Amélioration / Travaux' };
+            document.getElementById('rentalWorksList').innerHTML = rm.works.length === 0
+                ? `<div class="p-4 text-center text-xs text-slate-400 bg-white">Aucun travaux ou petit matériel saisi ce mois-ci.</div>`
+                : rm.works.map(w => `
                     <div class="p-3.5 px-4 flex items-center justify-between gap-3 bg-white hover:bg-slate-50/70">
                         <div>
                             <div class="text-sm font-semibold text-slate-900">${escapeHtml(w.label)}</div>
-                            <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">
-                                ${escapeHtml(catLabels[w.category] || w.category)}
-                            </span>
+                            <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">${escapeHtml(catLabels[w.category] || w.category)}</span>
                         </div>
                         <div class="flex items-center gap-3">
                             <span class="text-sm font-bold text-slate-900">${formatEuro(w.amount)}</span>
                             <button type="button" onclick="deleteRentalWork('${w.id}')" class="text-slate-300 hover:text-rose-600 font-bold text-xs p-1">✕</button>
                         </div>
-                    </div>
-                `).join('');
-            }
+                    </div>`).join('');
 
             const yearStr = currentMonthKey.slice(0, 4);
             document.getElementById('annualReportTitle').textContent = `Bilan Annuel ${yearStr} & Préparation Régime Réel`;
             const { rows, totals } = computeRentalYearReport(yearStr);
-
             document.getElementById('annRentHc').textContent = formatEuro(totals.rentHc);
             document.getElementById('annChargesIn').textContent = `+ Charges locatives : ${formatEuro(totals.chargesIn)}`;
-
             document.getElementById('annDeductible').textContent = formatEuro(totals.deductible);
             document.getElementById('annTaxableResult').textContent = formatEuro(totals.taxable);
-
             document.getElementById('annCashflow').textContent = formatEuro(totals.cashflow);
             document.getElementById('annPrincipal').textContent = `Dont capital crédit : ${formatEuro(totals.principal)}`;
-
             document.getElementById('postInterest').textContent = formatEuro(totals.loanInterest);
             document.getElementById('postInsurance').textContent = formatEuro(totals.insurance);
             document.getElementById('postAgency').textContent = formatEuro(totals.agencyFee);
             document.getElementById('postTaxes').textContent = formatEuro(totals.taxes);
             document.getElementById('postWorks').textContent = formatEuro(totals.works);
-
-            const tbody = document.getElementById('annualRentalTableBody');
-            tbody.innerHTML = rows.map(r => {
-                const isSelected = r.monthKey === currentMonthKey;
-                return `
-                    <tr class="${isSelected ? 'bg-indigo-50/50 font-semibold' : 'hover:bg-slate-50/70'}">
-                        <td class="py-2.5 px-3 capitalize text-slate-800">${escapeHtml(r.label)} ${yearStr}</td>
-                        <td class="py-2.5 px-3 text-right text-emerald-700">${formatEuro(r.rentHc)}</td>
-                        <td class="py-2.5 px-3 text-right text-slate-600">${formatEuro(r.chargesIn)}</td>
-                        <td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(r.loanInterest)}</td>
-                        <td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(r.feesAndTaxes)}</td>
-                        <td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(r.works)}</td>
-                        <td class="py-2.5 px-3 text-right text-slate-500">${formatEuro(r.principal)}</td>
-                        <td class="py-2.5 px-3 text-right font-bold ${r.taxable >= 0 ? 'text-indigo-700' : 'text-amber-700'}">${formatEuro(r.taxable)}</td>
-                        <td class="py-2.5 px-3 text-right font-bold ${r.cashflow >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${formatEuro(r.cashflow)}</td>
-                    </tr>
-                `;
-            }).join('');
+            document.getElementById('annualRentalTableBody').innerHTML = rows.map(r => `
+                <tr class="${r.monthKey === currentMonthKey ? 'bg-indigo-50/50 font-semibold' : 'hover:bg-slate-50/70'}">
+                    <td class="py-2.5 px-3 capitalize text-slate-800">${escapeHtml(r.label)} ${yearStr}</td>
+                    <td class="py-2.5 px-3 text-right text-emerald-700">${formatEuro(r.rentHc)}</td>
+                    <td class="py-2.5 px-3 text-right text-slate-600">${formatEuro(r.chargesIn)}</td>
+                    <td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(r.loanInterest)}</td>
+                    <td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(r.feesAndTaxes)}</td>
+                    <td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(r.works)}</td>
+                    <td class="py-2.5 px-3 text-right text-slate-500">${formatEuro(r.principal)}</td>
+                    <td class="py-2.5 px-3 text-right font-bold ${r.taxable >= 0 ? 'text-indigo-700' : 'text-amber-700'}">${formatEuro(r.taxable)}</td>
+                    <td class="py-2.5 px-3 text-right font-bold ${r.cashflow >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${formatEuro(r.cashflow)}</td>
+                </tr>`).join('');
         }
 
         // =====================================================================
-        // GOOGLE DRIVE OAUTH & LECTURE PRIORITAIRE DU JSON AU DÉMARRAGE
+        // GOOGLE DRIVE OAUTH
         // =====================================================================
         function initGoogleAuth(autoPullOnStartup = false) {
             const savedClientId = localStorage.getItem(CLIENT_ID_KEY) || '';
             const inputEl = document.getElementById('googleClientIdInput');
             if (inputEl) inputEl.value = savedClientId;
-
-            if (!savedClientId) {
-                hasPulledFromDrive = true;
-                return;
-            }
-
+            if (!savedClientId) { hasPulledFromDrive = true; return; }
             let attempts = 0;
-            const maxAttempts = 40; // ~6 secondes max
-
             const trySetup = () => {
-                attempts += 1;
-                if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+                attempts++;
+                if (window.google?.accounts?.oauth2) {
                     try {
                         googleTokenClient = window.google.accounts.oauth2.initTokenClient({
-                            client_id: savedClientId,
-                            scope: DRIVE_SCOPE,
-                            callback: async (tokenResponse) => {
-                                if (tokenResponse && tokenResponse.access_token) {
-                                    googleAccessToken = tokenResponse.access_token;
+                            client_id: savedClientId, scope: DRIVE_SCOPE,
+                            callback: async (res) => {
+                                if (res?.access_token) {
+                                    googleAccessToken = res.access_token;
                                     updateDriveStatusUI();
                                     await syncWithDrive(false, true);
-                                } else if (autoPullOnStartup) {
-                                    updateDriveStatusUI();
-                                } else {
-                                    showToast('Connexion Google annulée ou refusée', 'error');
                                 }
                             }
                         });
-
                         if (autoPullOnStartup && !googleAccessToken) {
                             updateDriveStatusUI('syncing');
                             googleTokenClient.requestAccessToken({ prompt: '' });
                         }
-                    } catch (err) {
-                        console.error('Erreur initTokenClient :', err);
-                    }
+                    } catch (err) { console.error(err); }
                     return;
                 }
-
-                if (attempts < maxAttempts) {
-                    setTimeout(trySetup, 150);
-                }
+                if (attempts < 40) setTimeout(trySetup, 150);
             };
-
             trySetup();
         }
 
         function connectAndSyncDrive() {
             const clientId = document.getElementById('googleClientIdInput').value.trim();
-            if (!clientId) {
-                showToast('Veuillez saisir votre Google OAuth Client ID', 'error');
-                return;
-            }
+            if (!clientId) { showToast('Veuillez saisir votre Google OAuth Client ID', 'error'); return; }
             localStorage.setItem(CLIENT_ID_KEY, clientId);
             hasPulledFromDrive = false;
-
-            if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-                showToast('Script Google OAuth non chargé. Vérifiez votre connexion.', 'error');
-                return;
-            }
-
+            if (!window.google?.accounts?.oauth2) { showToast('Script Google OAuth non chargé.', 'error'); return; }
             googleTokenClient = window.google.accounts.oauth2.initTokenClient({
-                client_id: clientId,
-                scope: DRIVE_SCOPE,
-                callback: async (tokenResponse) => {
-                    if (tokenResponse && tokenResponse.access_token) {
-                        googleAccessToken = tokenResponse.access_token;
+                client_id: clientId, scope: DRIVE_SCOPE,
+                callback: async (res) => {
+                    if (res?.access_token) {
+                        googleAccessToken = res.access_token;
                         updateDriveStatusUI();
                         await syncWithDrive(false, true);
                         closeSettingsModal();
-                    } else {
-                        showToast('Autorisation Google Drive non accordée', 'error');
                     }
                 }
             });
-
             googleTokenClient.requestAccessToken({ prompt: 'consent' });
         }
 
         function disconnectDrive() {
-            if (googleAccessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
-                window.google.accounts.oauth2.revoke(googleAccessToken, () => {});
-            }
-            googleAccessToken = null;
-            driveFileId = null;
-            hasPulledFromDrive = false;
-            pendingPushAfterPull = false;
-            updateDriveStatusUI();
-            showToast('Déconnecté de Google Drive', 'info');
+            if (googleAccessToken && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(googleAccessToken, () => {});
+            googleAccessToken = null; driveFileId = null; hasPulledFromDrive = false; pendingPushAfterPull = false;
+            updateDriveStatusUI(); showToast('Déconnecté de Google Drive', 'info');
         }
 
-        async function syncWithDrive(silent = false, forcePull = true) {
-            const savedClientId = localStorage.getItem(CLIENT_ID_KEY) || '';
-            if (!savedClientId) {
-                openSettingsModal();
-                return;
-            }
-
-            if (!googleAccessToken) {
-                if (!googleTokenClient) {
-                    initGoogleAuth(false);
-                }
-                if (googleTokenClient) {
-                    googleTokenClient.requestAccessToken({ prompt: '' });
-                }
-                return;
-            }
-
+        async function syncWithDrive(silent = false) {
+            if (!localStorage.getItem(CLIENT_ID_KEY)) { openSettingsModal(); return; }
+            if (!googleAccessToken) { initGoogleAuth(false); if (googleTokenClient) googleTokenClient.requestAccessToken({ prompt: '' }); return; }
             if (isSyncingDrive) return;
             isSyncingDrive = true;
-
             try {
                 updateDriveStatusUI('syncing');
-                const fileMeta = await findOrCreateDriveFileId();
-                driveFileId = fileMeta.id;
-
-                if (fileMeta.exists) {
+                const meta = await findOrCreateDriveFileId();
+                driveFileId = meta.id;
+                if (meta.exists) {
                     const remoteData = await downloadDriveFileContent(driveFileId);
                     db = normalizeDatabase(remoteData);
                     ensureMonthStructure(currentMonthKey);
                     ensureRentalMonthStructure(currentMonthKey);
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-                    hasPulledFromDrive = true;
-                    renderAll();
-
-                    if (!silent) {
-                        showToast('Base JSON chargée depuis Google Drive', 'success');
-                    }
-
-                    if (pendingPushAfterPull) {
-                        pendingPushAfterPull = false;
-                        await pushToDrive(true);
-                    }
+                    hasPulledFromDrive = true; renderAll();
+                    if (!silent) showToast('Base JSON chargée depuis Google Drive', 'success');
+                    if (pendingPushAfterPull) { pendingPushAfterPull = false; await pushToDrive(true); }
                 } else {
-                    hasPulledFromDrive = true;
-                    await pushToDrive(silent);
+                    hasPulledFromDrive = true; await pushToDrive(silent);
                 }
             } catch (err) {
-                console.error('Erreur sync Google Drive :', err);
-                if (!silent) {
-                    showToast('Erreur lors de la lecture/synchro Google Drive', 'error');
-                }
-            } finally {
-                isSyncingDrive = false;
-                updateDriveStatusUI();
-            }
+                console.error(err);
+                if (!silent) showToast('Erreur synchro Google Drive', 'error');
+            } finally { isSyncingDrive = false; updateDriveStatusUI(); }
         }
 
         async function pushToDrive(silent = true) {
             if (!googleAccessToken || !hasPulledFromDrive) return;
             try {
                 updateDriveStatusUI('syncing');
-                if (!driveFileId) {
-                    const meta = await findOrCreateDriveFileId();
-                    driveFileId = meta.id;
-                }
+                if (!driveFileId) driveFileId = (await findOrCreateDriveFileId()).id;
                 await uploadDriveFileContent(driveFileId, db);
-                if (!silent) {
-                    showToast('Sauvegardé sur Google Drive', 'success');
-                }
-            } catch (err) {
-                console.error('Erreur envoi Google Drive :', err);
-                if (!silent) {
-                    showToast('Erreur d\'envoi vers Google Drive', 'error');
-                }
-            } finally {
-                updateDriveStatusUI();
-            }
+                if (!silent) showToast('Sauvegardé sur Google Drive', 'success');
+            } catch (err) { console.error(err); } finally { updateDriveStatusUI(); }
         }
 
         async function findOrCreateDriveFileId() {
             const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
-            const listRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
-                headers: { Authorization: `Bearer ${googleAccessToken}` }
-            });
-            if (!listRes.ok) throw new Error('Échec recherche fichier Drive');
+            const listRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
             const listData = await listRes.json();
-
-            if (listData.files && listData.files.length > 0) {
-                return { id: listData.files[0].id, exists: true };
-            }
-
-            const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
-                method: 'POST',
-                headers: {
-                    Authorization: `Bearer ${googleAccessToken}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    name: DRIVE_FILE_NAME,
-                    mimeType: 'application/json'
-                })
-            });
-            if (!createRes.ok) throw new Error('Échec création fichier Drive');
-            const created = await createRes.json();
-            return { id: created.id, exists: false };
+            if (listData.files?.length > 0) return { id: listData.files[0].id, exists: true };
+            const createRes = await fetch('https://www.googleapis.com/drive/v3/files', { method: 'POST', headers: { Authorization: `Bearer ${googleAccessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: DRIVE_FILE_NAME, mimeType: 'application/json' }) });
+            return { id: (await createRes.json()).id, exists: false };
         }
 
         async function downloadDriveFileContent(fileId) {
-            const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
-                headers: { Authorization: `Bearer ${googleAccessToken}` }
-            });
-            if (!res.ok) throw new Error('Échec téléchargement contenu Drive');
+            const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
             return await res.json();
         }
 
         async function uploadDriveFileContent(fileId, payload) {
-            const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, {
-                method: 'PATCH',
-                headers: {
-                    Authorization: `Bearer ${googleAccessToken}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(payload, null, 2)
-            });
-            if (!res.ok) throw new Error('Échec envoi contenu Drive');
+            await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, { method: 'PATCH', headers: { Authorization: `Bearer ${googleAccessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload, null, 2) });
         }
 
         function updateDriveStatusUI(state = null) {
             const dot = document.getElementById('driveStatusDot');
             const txt = document.getElementById('driveStatusText');
             const badge = document.getElementById('modalDriveBadge');
-
             if (state === 'syncing') {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
                 if (txt) txt.textContent = 'Lecture JSON…';
-                if (badge) {
-                    badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
-                    badge.textContent = 'Synchronisation…';
-                }
+                if (badge) { badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800'; badge.textContent = 'Synchronisation…'; }
                 return;
             }
-
             if (googleAccessToken && hasPulledFromDrive) {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
                 if (txt) txt.textContent = 'JSON à jour';
-                if (badge) {
-                    badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
-                    badge.textContent = 'Connecté & Lu';
-                }
-            } else if (googleAccessToken) {
-                if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-                if (txt) txt.textContent = 'En attente JSON';
-                if (badge) {
-                    badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
-                    badge.textContent = 'Connecté';
-                }
+                if (badge) { badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800'; badge.textContent = 'Connecté & Lu'; }
             } else {
                 const hasClientId = Boolean(localStorage.getItem(CLIENT_ID_KEY));
                 if (dot) dot.className = `w-2 h-2 rounded-full ${hasClientId ? 'bg-sky-500' : 'bg-slate-400'}`;
                 if (txt) txt.textContent = hasClientId ? 'Charger JSON' : 'Drive';
-                if (badge) {
-                    badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700';
-                    badge.textContent = hasClientId ? 'Client ID enregistré' : 'Déconnecté';
-                }
+                if (badge) { badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700'; badge.textContent = hasClientId ? 'Client ID enregistré' : 'Déconnecté'; }
             }
         }
 
         // =====================================================================
-        // MODALE RÉGLAGES, EXPORT / IMPORT JSON & UTILITAIRES
+        // UTILITAIRES
         // =====================================================================
         function openSettingsModal() {
             const inputEl = document.getElementById('googleClientIdInput');
@@ -2422,115 +2059,42 @@
             updateDriveStatusUI();
             document.getElementById('settingsModal').classList.remove('hidden');
         }
-
-        function closeSettingsModal() {
-            document.getElementById('settingsModal').classList.add('hidden');
-        }
-
+        function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
         function downloadJsonBackup() {
             const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `budget_enveloppes_${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
+            const a = document.createElement('a'); a.href = url; a.download = `budget_enveloppes_${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url);
             showToast('Sauvegarde JSON exportée', 'success');
         }
-
         function importJsonBackup(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
+            const file = event.target.files?.[0]; if (!file) return;
             const reader = new FileReader();
             reader.onload = (e) => {
                 try {
-                    const parsed = JSON.parse(String(e.target?.result || '{}'));
-                    db = normalizeDatabase(parsed);
-                    hasPulledFromDrive = true;
-                    saveDatabase();
-                    closeSettingsModal();
-                    showToast('Sauvegarde JSON importée avec succès', 'success');
-                } catch (err) {
-                    console.error('Erreur import JSON :', err);
-                    showToast('Fichier JSON invalide', 'error');
-                }
+                    db = normalizeDatabase(JSON.parse(String(e.target?.result || '{}')));
+                    hasPulledFromDrive = true; saveDatabase(); closeSettingsModal();
+                    showToast('Sauvegarde JSON importée', 'success');
+                } catch (err) { showToast('Fichier JSON invalide', 'error'); }
             };
-            reader.readAsText(file);
-            event.target.value = '';
+            reader.readAsText(file); event.target.value = '';
         }
-
-        function resetDemoData() {
-            db = getDefaultDatabase();
-            currentMonthKey = getCurrentMonthKey();
-            saveDatabase();
-            closeSettingsModal();
-            showToast('Données de démonstration restaurées', 'info');
-        }
-
+        function resetDemoData() { db = getDefaultDatabase(); currentMonthKey = getCurrentMonthKey(); saveDatabase(); closeSettingsModal(); showToast('Données de démo restaurées', 'info'); }
         function copyTextFallback(text) {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-                document.execCommand('copy');
-            } catch (err) {
-                console.error('Erreur copie presse-papiers :', err);
-            }
-            document.body.removeChild(ta);
+            const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta);
         }
-
         let toastTimeout = null;
         function showToast(message, type = 'info') {
-            const banner = document.getElementById('toastBanner');
-            const inner = document.getElementById('toastInner');
-            const msgEl = document.getElementById('toastMessage');
-            if (!banner || !inner || !msgEl) return;
-
+            const banner = document.getElementById('toastBanner'), inner = document.getElementById('toastInner'), msgEl = document.getElementById('toastMessage');
             msgEl.textContent = message;
-            if (type === 'error') {
-                inner.className = 'rounded-2xl px-4 py-3 shadow-lg border text-sm font-medium flex items-center justify-between gap-3 bg-rose-950 text-rose-50 border-rose-800';
-            } else if (type === 'success') {
-                inner.className = 'rounded-2xl px-4 py-3 shadow-lg border text-sm font-medium flex items-center justify-between gap-3 bg-emerald-950 text-emerald-50 border-emerald-800';
-            } else {
-                inner.className = 'rounded-2xl px-4 py-3 shadow-lg border text-sm font-medium flex items-center justify-between gap-3 bg-slate-900 text-white border-slate-800';
-            }
-
-            banner.classList.remove('hidden');
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                banner.classList.add('hidden');
-            }, 3400);
+            inner.className = `rounded-2xl px-4 py-3 shadow-lg border text-sm font-medium flex items-center justify-between gap-3 ${type === 'error' ? 'bg-rose-950 text-rose-50 border-rose-800' : type === 'success' ? 'bg-emerald-950 text-emerald-50 border-emerald-800' : 'bg-slate-900 text-white border-slate-800'}`;
+            banner.classList.remove('hidden'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => banner.classList.add('hidden'), 3400);
         }
-
-        function hideToast() {
-            document.getElementById('toastBanner').classList.add('hidden');
-        }
-
-        function formatEuro(amount) {
-            const num = Number(amount) || 0;
-            return num.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-        }
-
-        function round2(val) {
-            return Math.round((Number(val) + Number.EPSILON) * 100) / 100;
-        }
-
-        function generateId() {
-            return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
-        }
-
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
+        function hideToast() { document.getElementById('toastBanner').classList.add('hidden'); }
+        function formatEuro(amount) { return (Number(amount) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+        function round2(val) { return Math.round((Number(val) + Number.EPSILON) * 100) / 100; }
+        function generateId() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
+        function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     </script>
 </body>
 </html>
-```[cite: 3, 5]
