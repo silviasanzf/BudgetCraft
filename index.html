@@ -7,34 +7,64 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
+        :root {
+            --surface-bg: #f4f6fb;
+            --surface-card: #ffffff;
+            --ink-primary: #0f172a;
+            --ink-secondary: #475569;
+        }
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #f8fafc;
-            color: #0f172a;
+            background:
+                radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.06), transparent 42%),
+                radial-gradient(circle at 100% 0%, rgba(16, 185, 129, 0.06), transparent 40%),
+                var(--surface-bg);
+            color: var(--ink-primary);
             -webkit-tap-highlight-color: transparent;
         }
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        .app-card {
+            background: var(--surface-card);
+            border: 1px solid rgba(226, 232, 240, 0.95);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -12px rgba(15, 23, 42, 0.07);
+        }
+        .app-card-hover {
+            transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+        }
+        .app-card-hover:hover {
+            transform: translateY(-1px);
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.04), 0 14px 28px -14px rgba(15, 23, 42, 0.1);
+        }
         .tab-active {
-            background-color: #0f172a;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
             color: #ffffff;
+            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.35);
         }
         .tab-inactive {
             background-color: transparent;
             color: #475569;
         }
         .tab-inactive:hover {
-            background-color: #f1f5f9;
+            background-color: #ffffff;
             color: #0f172a;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
         }
         input[type="number"]::-webkit-inner-spin-button,
         input[type="number"]::-webkit-outer-spin-button {
-            opacity: 0.6;
+            opacity: 0.65;
         }
         .env-card-dragging {
             opacity: 0.45;
-            transform: scale(0.99);
+            transform: scale(0.985);
             border-color: #6366f1 !important;
         }
         .env-drop-target {
@@ -49,26 +79,29 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-950">
 
     <!-- Barre de notification / alerte non bloquante -->
-    <div id="toastBanner" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 hidden transition-all duration-300">
-        <div id="toastInner" class="rounded-2xl px-4 py-3 shadow-lg border text-sm font-medium flex items-center justify-between gap-3 bg-slate-900 text-white border-slate-800">
-            <span id="toastMessage">Message</span>
-            <button type="button" onclick="hideToast()" class="text-slate-300 hover:text-white font-bold px-1">✕</button>
+    <div id="toastBanner" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-[410px] z-50 hidden transition-all duration-300">
+        <div id="toastInner" class="rounded-2xl px-4 py-3.5 shadow-xl border text-sm font-medium flex items-center justify-between gap-3 bg-slate-900 text-white border-slate-800">
+            <span id="toastMessage" class="leading-snug">Message</span>
+            <button type="button" onclick="hideToast()" class="text-slate-300 hover:text-white font-bold px-1.5 py-0.5 rounded-lg hover:bg-white/10 transition" aria-label="Fermer la notification">✕</button>
         </div>
     </div>
 
     <!-- En-tête principal -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-                <div class="flex items-center gap-2">
-                    <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-base shadow-sm">€</div>
-                    <span class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900">BudgetPilot</span>
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 sm:gap-4 flex-wrap">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white flex items-center justify-center font-extrabold text-base shadow-sm ring-1 ring-slate-900/10">€</div>
+                    <div>
+                        <span class="font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900 block leading-none">BudgetPilot</span>
+                        <span class="text-[10px] font-medium text-slate-400 hidden sm:block mt-0.5">Enveloppes & Immobilier</span>
+                    </div>
                 </div>
 
-                <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <div class="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
                     <button type="button" id="universeBudgetBtn" onclick="switchUniverse('budget')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition tab-active">
                         Budget Perso
                     </button>
@@ -79,18 +112,18 @@
             </div>
 
             <div class="flex items-center gap-1.5 sm:gap-2">
-                <div class="flex items-center bg-slate-100 rounded-xl border border-slate-200 px-1 py-1">
-                    <button type="button" onclick="changeMonth(-1)" class="p-1.5 sm:px-2.5 sm:py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition" title="Mois précédent">‹</button>
-                    <span id="currentMonthLabel" class="px-2 sm:px-3 text-xs sm:text-sm font-bold text-slate-800 min-w-[112px] sm:min-w-[135px] text-center capitalize">—</span>
-                    <button type="button" onclick="changeMonth(1)" class="p-1.5 sm:px-2.5 sm:py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition" title="Mois suivant">›</button>
+                <div class="flex items-center bg-slate-100/90 rounded-xl border border-slate-200/80 px-1 py-1">
+                    <button type="button" onclick="changeMonth(-1)" class="p-1.5 sm:px-2.5 sm:py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition shadow-2xs" title="Mois précédent">‹</button>
+                    <span id="currentMonthLabel" class="px-2 sm:px-3 text-xs sm:text-sm font-bold text-slate-800 min-w-[114px] sm:min-w-[138px] text-center capitalize tabular-nums">—</span>
+                    <button type="button" onclick="changeMonth(1)" class="p-1.5 sm:px-2.5 sm:py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition shadow-2xs" title="Mois suivant">›</button>
                 </div>
 
-                <button type="button" id="driveQuickSyncBtn" onclick="syncWithDrive(false, true)" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition" title="Recharger depuis Google Drive">
+                <button type="button" id="driveQuickSyncBtn" onclick="syncWithDrive(false, true)" class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 transition shadow-2xs" title="Recharger depuis Google Drive">
                     <span id="driveStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
                     <span id="driveStatusText">Drive</span>
                 </button>
 
-                <button type="button" onclick="openSettingsModal()" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition" title="Paramètres Google Drive & Sauvegarde">
+                <button type="button" onclick="openSettingsModal()" class="p-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 transition shadow-2xs" title="Paramètres Google Drive & Sauvegarde">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -101,7 +134,7 @@
     </header>
 
     <!-- Contenu principal -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 space-y-6">
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6 space-y-6">
 
         <!-- ========================================================= -->
         <!-- UNIVERS 1 : BUDGET PERSONNEL PAR ENVELOPPES               -->
@@ -109,52 +142,47 @@
         <section id="budgetUniverse" class="space-y-6">
 
             <!-- Tableau de bord Début de mois (Actions en 1 clic, claires & manuelles) -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="app-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div>
-                        <p class="text-sm font-extrabold text-slate-900">Actions de début de mois (en 1 clic)</p>
-                        <p class="text-xs text-slate-500">Créer ou modifier une enveloppe ne déduit <strong>jamais</strong> votre Reste à vivre automatiquement. Cliquez ci-dessous quand vous êtes prêt.</p>
+                        <p class="font-display text-sm font-extrabold text-slate-900">Actions de début de mois (en 1 clic)</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Créer ou modifier une enveloppe ne déduit <strong class="text-slate-700">jamais</strong> votre Reste à vivre automatiquement. Cliquez ci-dessous quand vous êtes prêt.</p>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
-                        <div class="flex items-center gap-2 flex-wrap">
                         <button type="button" onclick="copyPreviousMonthTemplates()" class="shrink-0 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition">
                             Reporter entrées & postes du mois préc.
                         </button>
-                        <button type="button" onclick="resetMonthData(currentMonthKey)" class="shrink-0 px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition" title="Effacer toutes les saisies du mois affiché">
-                            Réinitialiser ce mois
-                        </button>
-                    </div>
-                        <button type="button" onclick="resetMonthData(currentMonthKey)" class="shrink-0 px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition" title="Effacer toutes les saisies du mois affiché">
+                        <button type="button" onclick="resetMonthData(currentMonthKey)" class="shrink-0 px-3 py-1.5 rounded-xl border border-rose-200/90 bg-rose-50/80 hover:bg-rose-100 text-rose-700 text-xs font-bold transition" title="Effacer toutes les saisies du mois affiché">
                             Réinitialiser ce mois
                         </button>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-0.5">
                     <!-- Action 1 : Envoi vers Enveloppes -->
-                    <div id="envDispatchCard" class="rounded-xl p-3.5 border border-indigo-200 bg-indigo-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div id="envDispatchCard" class="rounded-xl p-3.5 border border-indigo-200/80 bg-gradient-to-br from-indigo-50/80 to-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <div class="flex items-center gap-2">
                                 <span class="text-xs font-extrabold text-indigo-950">Versements Enveloppes</span>
                                 <span id="envDispatchBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">À envoyer</span>
                             </div>
-                            <p id="envDispatchSub" class="text-[11px] text-indigo-800 mt-0.5">Prévu : 0,00 € • Envoyé ce mois : 0,00 €</p>
+                            <p id="envDispatchSub" class="text-[11px] text-indigo-800/90 mt-0.5 tabular-nums">Prévu : 0,00 € • Envoyé ce mois : 0,00 €</p>
                         </div>
-                        <button type="button" id="envDispatchBtn" onclick="dispatchEnvelopesForMonth()" class="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+                        <button type="button" id="envDispatchBtn" onclick="dispatchEnvelopesForMonth()" class="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs font-bold shadow-sm transition">
                             Envoyer en 1 clic
                         </button>
                     </div>
 
                     <!-- Action 2 : Envoi vers Enveloppe Charges Fixes -->
-                    <div id="fixedDispatchCard" class="rounded-xl p-3.5 border border-amber-200 bg-amber-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div id="fixedDispatchCard" class="rounded-xl p-3.5 border border-amber-200/80 bg-gradient-to-br from-amber-50/80 to-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <div class="flex items-center gap-2">
                                 <span class="text-xs font-extrabold text-amber-950">Enveloppe Charges Fixes</span>
                                 <span id="fixedDispatchBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">À envoyer</span>
                             </div>
-                            <p id="fixedDispatchSub" class="text-[11px] text-amber-900 mt-0.5">Total postes : 0,00 € • Envoyé ce mois : 0,00 €</p>
+                            <p id="fixedDispatchSub" class="text-[11px] text-amber-900/90 mt-0.5 tabular-nums">Total postes : 0,00 € • Envoyé ce mois : 0,00 €</p>
                         </div>
-                        <button type="button" id="fixedDispatchBtn" onclick="dispatchFixedChargesForMonth()" class="shrink-0 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition">
+                        <button type="button" id="fixedDispatchBtn" onclick="dispatchFixedChargesForMonth()" class="shrink-0 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white text-xs font-bold shadow-sm transition">
                             Envoyer en 1 clic
                         </button>
                     </div>
@@ -162,41 +190,41 @@
             </div>
 
             <!-- Cartes de synthèse en temps réel -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
-                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Reste à vivre dispo</div>
-                    <div id="kpiRemaining" class="text-2xl sm:text-3xl font-extrabold mt-1 text-emerald-600">0,00 €</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                <div class="app-card app-card-hover rounded-2xl p-4 sm:p-5 border-t-4 border-t-emerald-500">
+                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Reste à vivre dispo</div>
+                    <div id="kpiRemaining" class="font-display text-2xl sm:text-3xl font-extrabold mt-1.5 text-emerald-600 tabular-nums">0,00 €</div>
                     <div id="kpiRemainingSub" class="text-xs text-slate-500 mt-1">Courses, sorties & imprévus</div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
-                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Entrées du mois</div>
-                    <div id="kpiIncome" class="text-2xl sm:text-3xl font-extrabold mt-1 text-slate-900">0,00 €</div>
-                    <div id="kpiIncomeSub" class="text-xs text-slate-500 mt-1">Salaires, entrées & remboursements</div>
+                <div class="app-card app-card-hover rounded-2xl p-4 sm:p-5 border-t-4 border-t-slate-800">
+                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Entrées du mois</div>
+                    <div id="kpiIncome" class="font-display text-2xl sm:text-3xl font-extrabold mt-1.5 text-slate-900 tabular-nums">0,00 €</div>
+                    <div id="kpiIncomeSub" class="text-xs text-slate-500 mt-1 tabular-nums">Salaires, entrées & remboursements</div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
-                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Enveloppe Charges Fixes</div>
-                    <div id="kpiFixed" class="text-2xl sm:text-3xl font-extrabold mt-1 text-slate-900">0,00 €</div>
-                    <div id="kpiFixedSub" class="text-xs text-slate-500 mt-1">Payé : 0,00 € / Prévu : 0,00 €</div>
+                <div class="app-card app-card-hover rounded-2xl p-4 sm:p-5 border-t-4 border-t-amber-500">
+                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Enveloppe Charges Fixes</div>
+                    <div id="kpiFixed" class="font-display text-2xl sm:text-3xl font-extrabold mt-1.5 text-slate-900 tabular-nums">0,00 €</div>
+                    <div id="kpiFixedSub" class="text-xs text-slate-500 mt-1 tabular-nums">Payé : 0,00 € / Prévu : 0,00 €</div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-sm">
-                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Enveloppes & Épargne</div>
-                    <div id="kpiEnvelopesTotal" class="text-2xl sm:text-3xl font-extrabold mt-1 text-indigo-600">0,00 €</div>
-                    <div id="kpiEnvelopesAllocSub" class="text-xs text-slate-500 mt-1">Envoyé ce mois : 0,00 €</div>
+                <div class="app-card app-card-hover rounded-2xl p-4 sm:p-5 border-t-4 border-t-indigo-600">
+                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Enveloppes & Épargne</div>
+                    <div id="kpiEnvelopesTotal" class="font-display text-2xl sm:text-3xl font-extrabold mt-1.5 text-indigo-600 tabular-nums">0,00 €</div>
+                    <div id="kpiEnvelopesAllocSub" class="text-xs text-slate-500 mt-1 tabular-nums">Envoyé ce mois : 0,00 €</div>
                 </div>
             </div>
 
             <!-- Alerte si le reste à vivre est négatif -->
-            <div id="deficitAlert" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div id="deficitAlert" class="hidden bg-rose-50/90 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="text-xs sm:text-sm text-rose-900">
                     <span class="font-bold">Reste à vivre insuffisant :</span> vous avez dépassé le disponible courant. Vous pouvez piocher dans une enveloppe ou ajuster vos envois du mois.
                 </div>
             </div>
 
             <!-- Onglets internes du Budget Perso -->
-            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+            <div class="inline-flex items-center gap-1.5 bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 overflow-x-auto max-w-full">
                 <button type="button" id="bTabMovements" onclick="switchBudgetTab('movements')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition tab-active whitespace-nowrap">
                     Dépenses & Entrées
                 </button>
@@ -212,53 +240,56 @@
             <div id="budgetViewMovements" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <div class="lg:col-span-5 space-y-5">
                     <!-- Formulaire Nouvelle Dépense -->
-                    <form id="expenseForm" onsubmit="addExpense(event)" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
-                        <div class="flex items-center justify-between">
-                            <h2 class="text-base font-bold text-slate-900">Nouvelle dépense</h2>
-                            <span class="text-xs font-medium text-slate-400">Déduction immédiate</span>
+                    <form id="expenseForm" onsubmit="addExpense(event)" class="app-card rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                            <h2 class="font-display text-base font-extrabold text-slate-900">Nouvelle dépense</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">Déduction immédiate</span>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Libellé</label>
-                            <input type="text" id="expLabel" required placeholder="Ex: Courses Leclerc, Restaurant, Assurance auto…" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Libellé</label>
+                            <input type="text" id="expLabel" required placeholder="Ex: Courses Leclerc, Restaurant, Assurance auto…" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/40 focus:bg-white text-sm transition focus:outline-none focus:ring-2 focus:ring-slate-900" />
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
-                                <input type="number" id="expAmount" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Montant (€)</label>
+                                <input type="number" id="expAmount" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/40 focus:bg-white text-sm font-bold tabular-nums transition focus:outline-none focus:ring-2 focus:ring-slate-900" />
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
-                                <input type="date" id="expDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Date</label>
+                                <input type="date" id="expDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/40 focus:bg-white text-sm tabular-nums transition focus:outline-none focus:ring-2 focus:ring-slate-900" />
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Déduire depuis</label>
-                            <select id="expSource" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Déduire depuis</label>
+                            <select id="expSource" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white transition focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
                             <p id="expSourceHint" class="text-[11px] text-slate-500 mt-1">Par défaut : déduit de votre Reste à vivre (courses, aléas).</p>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Famille de dépense</label>
-                            <select id="expFamily" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-xs font-semibold text-slate-700">Famille de dépense</label>
+                                <button type="button" onclick="openFamilyManagerFromForm()" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 transition">+ Gérer / créer</button>
+                            </div>
+                            <select id="expFamily" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white transition focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
                         </div>
 
-                        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition">
+                        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-sm font-bold shadow-sm transition">
                             Enregistrer la dépense
                         </button>
                     </form>
 
                     <!-- Formulaire Nouvelle Entrée / Remboursement -->
-                    <form id="incomeForm" onsubmit="addIncomeEntry(event)" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
-                        <div class="flex items-center justify-between">
-                            <h2 class="text-base font-bold text-slate-900">Nouvelle entrée ou remboursement</h2>
-                            <span class="text-xs font-medium text-emerald-600">Crédit</span>
+                    <form id="incomeForm" onsubmit="addIncomeEntry(event)" class="app-card rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                            <h2 class="font-display text-base font-extrabold text-slate-900">Nouvelle entrée ou remboursement</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Crédit</span>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Type de mouvement</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Type de mouvement</label>
                             <div class="grid grid-cols-2 gap-2">
                                 <label class="cursor-pointer">
                                     <input type="radio" name="incKind" value="pure" checked onchange="toggleIncomeKindUI()" class="peer sr-only" />
@@ -276,28 +307,28 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Libellé</label>
-                            <input type="text" id="incLabel" required placeholder="Ex: Salaire, Prime, Remboursement santé / Vinted…" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Libellé</label>
+                            <input type="text" id="incLabel" required placeholder="Ex: Salaire, Prime, Remboursement santé / Vinted…" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/40 focus:bg-white text-sm transition focus:outline-none focus:ring-2 focus:ring-slate-900" />
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
-                                <input type="number" id="incAmount" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Montant (€)</label>
+                                <input type="number" id="incAmount" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/40 focus:bg-white text-sm font-bold tabular-nums transition focus:outline-none focus:ring-2 focus:ring-slate-900" />
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
-                                <input type="date" id="incDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Date</label>
+                                <input type="date" id="incDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/40 focus:bg-white text-sm tabular-nums transition focus:outline-none focus:ring-2 focus:ring-slate-900" />
                             </div>
                         </div>
 
                         <div id="incTargetWrapper">
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Affecter à</label>
-                            <select id="incTarget" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Affecter à</label>
+                            <select id="incTarget" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white transition focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
                             <p id="incTargetHint" class="text-[11px] text-slate-500 mt-1">Une entrée pure augmente votre budget disponible du mois.</p>
                         </div>
 
-                        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+                        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-bold shadow-sm transition">
                             Ajouter au mois
                         </button>
                     </form>
@@ -305,22 +336,22 @@
 
                 <div class="lg:col-span-7 space-y-5">
                     <!-- Synthèse par famille (Reste à vivre) & Paramétrage des familles -->
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <div id="familyTotalsCard" class="app-card rounded-2xl p-5 space-y-4">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div>
-                                <h3 class="text-base font-bold text-slate-900">Totaux par famille (Reste à vivre)</h3>
+                                <h3 class="font-display text-base font-extrabold text-slate-900">Totaux par famille (Reste à vivre)</h3>
                                 <p class="text-xs text-slate-500">Visualisez où part votre Reste à vivre et paramétrez vos familles de dépenses.</p>
                             </div>
-                            <button type="button" onclick="toggleFamilyManager()" class="shrink-0 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition">
+                            <button type="button" onclick="toggleFamilyManager()" class="shrink-0 px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition">
                                 Paramétrer les familles
                             </button>
                         </div>
 
                         <!-- Zone paramétrage des familles (masquée par défaut) -->
-                        <div id="familyManagerPanel" class="hidden bg-slate-50 border border-slate-200/90 rounded-xl p-4 space-y-3">
+                        <div id="familyManagerPanel" class="hidden bg-slate-50/90 border border-slate-200/90 rounded-xl p-4 space-y-3">
                             <form onsubmit="addExpenseFamily(event)" class="flex items-center gap-2">
-                                <input type="text" id="newFamilyName" required placeholder="Nouvelle famille (ex: Cadeaux, Maison, Bébé…)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm" />
-                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition">Ajouter</button>
+                                <input type="text" id="newFamilyName" required placeholder="Nouvelle famille (ex: Cadeaux, Maison, Bébé…)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">Ajouter</button>
                             </form>
                             <div id="expenseFamiliesManageList" class="flex flex-wrap gap-2"></div>
                         </div>
@@ -330,28 +361,28 @@
                     </div>
 
                     <!-- Liste des dépenses du mois -->
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="app-card rounded-2xl overflow-hidden">
                         <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
                             <div>
-                                <h3 class="text-base font-bold text-slate-900">Dépenses du mois</h3>
+                                <h3 class="font-display text-base font-extrabold text-slate-900">Dépenses du mois</h3>
                                 <p class="text-xs text-slate-500">Déduites du Reste à vivre ou d'une enveloppe</p>
                             </div>
                             <div class="flex items-center gap-2">
-                                <select id="filterExpenseFamily" onchange="renderBudget()" class="px-2.5 py-1 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700"></select>
-                                <span id="expensesCountBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0</span>
+                                <select id="filterExpenseFamily" onchange="renderBudget()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+                                <span id="expensesCountBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 tabular-nums">0</span>
                             </div>
                         </div>
                         <div id="expensesList" class="divide-y divide-slate-100"></div>
                     </div>
 
                     <!-- Liste des Entrées & Remboursements -->
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="app-card rounded-2xl overflow-hidden">
                         <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                <h3 class="text-base font-bold text-slate-900">Entrées & Remboursements du mois</h3>
+                                <h3 class="font-display text-base font-extrabold text-slate-900">Entrées & Remboursements du mois</h3>
                                 <p class="text-xs text-slate-500">Distinction claire entre entrées pures et remboursements</p>
                             </div>
-                            <div class="flex items-center gap-2 text-xs font-semibold">
+                            <div class="flex items-center gap-2 flex-wrap text-xs font-semibold tabular-nums">
                                 <span id="pureIncomeSummary" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Entrées pures : 0,00 €</span>
                                 <span id="refundSummary" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200">Remboursements : 0,00 €</span>
                             </div>
@@ -363,11 +394,11 @@
 
             <!-- VUE 1B : ENVELOPPES (AVEC DRAG & DROP ET ENVOI MANUEL 1 CLIC) -->
             <div id="budgetViewEnvelopes" class="hidden space-y-5">
-                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-5">
+                <div class="app-card rounded-2xl p-5 space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-base font-bold text-slate-900">Enveloppes & Épargne dédiée</h2>
-                            <p class="text-xs text-slate-500">Créer une enveloppe ne déduit <strong>rien</strong> du total. Attrapez la poignée <strong>⋮⋮</strong> pour réorganiser vos blocs par glisser-déposer.</p>
+                            <h2 class="font-display text-base font-extrabold text-slate-900">Enveloppes & Épargne dédiée</h2>
+                            <p class="text-xs text-slate-500">Créer une enveloppe ne déduit <strong class="text-slate-700">rien</strong> du total. Attrapez la poignée <strong>⋮⋮</strong> pour réorganiser vos blocs par glisser-déposer.</p>
                         </div>
                         <button type="button" onclick="dispatchEnvelopesForMonth()" class="shrink-0 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
                             Envoyer les versements du mois (1 clic)
@@ -375,7 +406,7 @@
                     </div>
 
                     <!-- Création d'une enveloppe -->
-                    <form onsubmit="addEnvelope(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                    <form onsubmit="addEnvelope(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50/90 p-4 rounded-xl border border-slate-200/80">
                         <div class="sm:col-span-4">
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nom de l'enveloppe</label>
                             <input type="text" id="envName" required placeholder="Ex: Colo, Vacances, Taxe foncière, PC…" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
@@ -389,11 +420,11 @@
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Versement / mois (€)</label>
-                            <input type="number" id="envMonthly" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
+                            <input type="number" id="envMonthly" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold tabular-nums" />
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Solde initial (€)</label>
-                            <input type="number" id="envBalance" step="0.01" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
+                            <input type="number" id="envBalance" step="0.01" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold tabular-nums" />
                         </div>
                         <div class="sm:col-span-1 flex items-end">
                             <button type="submit" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition" title="Ajouter">+</button>
@@ -401,13 +432,13 @@
                     </form>
 
                     <!-- Récapitulatif des totaux -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 tabular-nums">
                         <div class="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 space-y-1">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-bold uppercase tracking-wider text-indigo-800">Sous-total Épargne dédiée</span>
                                 <span id="envSavingsCount" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">0</span>
                             </div>
-                            <div id="envSavingsBalanceTotal" class="text-xl font-extrabold text-indigo-950">0,00 €</div>
+                            <div id="envSavingsBalanceTotal" class="font-display text-xl font-extrabold text-indigo-950">0,00 €</div>
                             <div id="envSavingsAllocTotal" class="text-xs font-semibold text-indigo-700">Versements / mois : 0,00 €</div>
                         </div>
 
@@ -416,16 +447,16 @@
                                 <span class="text-xs font-bold uppercase tracking-wider text-amber-900">Sous-total Provisions</span>
                                 <span id="envProvisionsCount" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900">0</span>
                             </div>
-                            <div id="envProvisionsBalanceTotal" class="text-xl font-extrabold text-amber-950">0,00 €</div>
+                            <div id="envProvisionsBalanceTotal" class="font-display text-xl font-extrabold text-amber-950">0,00 €</div>
                             <div id="envProvisionsAllocTotal" class="text-xs font-semibold text-amber-800">Versements / mois : 0,00 €</div>
                         </div>
 
-                        <div class="p-4 rounded-2xl bg-slate-900 text-white border border-slate-800 space-y-1">
+                        <div class="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white border border-slate-800 space-y-1">
                             <div class="flex items-center justify-between">
                                 <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Total Général Enveloppes</span>
                                 <span id="envAllCount" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200">0</span>
                             </div>
-                            <div id="envAllBalanceTotal" class="text-xl font-extrabold text-white">0,00 €</div>
+                            <div id="envAllBalanceTotal" class="font-display text-xl font-extrabold text-white">0,00 €</div>
                             <div id="envAllAllocTotal" class="text-xs font-semibold text-emerald-300">Versements / mois : 0,00 €</div>
                         </div>
                     </div>
@@ -437,9 +468,9 @@
                             <div class="flex items-center justify-between pb-2 border-b border-indigo-200/70">
                                 <div class="flex items-center gap-2">
                                     <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
-                                    <h3 class="text-sm font-extrabold text-indigo-950">Épargne dédiée</h3>
+                                    <h3 class="font-display text-sm font-extrabold text-indigo-950">Épargne dédiée</h3>
                                 </div>
-                                <span id="envSavingsHeaderSub" class="text-xs font-bold text-indigo-700">0,00 € • 0,00 €/m</span>
+                                <span id="envSavingsHeaderSub" class="text-xs font-bold text-indigo-700 tabular-nums">0,00 € • 0,00 €/m</span>
                             </div>
                             <div id="envelopesSavingsList" class="space-y-3 min-h-[60px]" ondragover="handleColumnDragOver(event)" ondrop="handleColumnDrop(event, 'savings')"></div>
                         </div>
@@ -449,9 +480,9 @@
                             <div class="flex items-center justify-between pb-2 border-b border-amber-200/70">
                                 <div class="flex items-center gap-2">
                                     <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                                    <h3 class="text-sm font-extrabold text-amber-950">Provisions (annuelles / trim.)</h3>
+                                    <h3 class="font-display text-sm font-extrabold text-amber-950">Provisions (annuelles / trim.)</h3>
                                 </div>
-                                <span id="envProvisionsHeaderSub" class="text-xs font-bold text-amber-800">0,00 € • 0,00 €/m</span>
+                                <span id="envProvisionsHeaderSub" class="text-xs font-bold text-amber-800 tabular-nums">0,00 € • 0,00 €/m</span>
                             </div>
                             <div id="envelopesProvisionsList" class="space-y-3 min-h-[60px]" ondragover="handleColumnDragOver(event)" ondrop="handleColumnDrop(event, 'provision')"></div>
                         </div>
@@ -461,14 +492,14 @@
 
             <!-- VUE 1C : BLOC / ENVELOPPE CHARGES FIXES DÉTAILLÉES -->
             <div id="budgetViewFixed" class="hidden space-y-5">
-                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-5">
+                <div class="app-card rounded-2xl p-5 space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
                         <div>
                             <div class="flex items-center gap-2 flex-wrap">
-                                <h2 class="text-base font-bold text-slate-900">Enveloppe Charges Fixes Mensuelles</h2>
+                                <h2 class="font-display text-base font-extrabold text-slate-900">Enveloppe Charges Fixes Mensuelles</h2>
                                 <span id="fixedEnvStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900">À envoyer ce mois</span>
                             </div>
-                            <p class="text-xs text-slate-500 mt-0.5">Détaillez chaque poste fixe ci-dessous. Le total n'est déduit de votre Reste à vivre qu'au clic sur <strong>Envoyer tout en 1 clic</strong>.</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Détaillez chaque poste fixe ci-dessous. Le total n'est déduit de votre Reste à vivre qu'au clic sur <strong class="text-slate-700">Envoyer tout en 1 clic</strong>.</p>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap shrink-0">
                             <button type="button" id="fixedReconcileBtn" onclick="dispatchFixedChargesForMonth()" class="hidden px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition">
@@ -481,23 +512,23 @@
                     </div>
 
                     <!-- Mini synthèse de l'enveloppe Charges Fixes -->
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
                         <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
                             <div class="text-[11px] font-bold uppercase text-amber-900">Total des postes détaillés</div>
-                            <div id="fixedTotalPlanned" class="text-xl font-extrabold text-amber-950 mt-0.5">0,00 €</div>
+                            <div id="fixedTotalPlanned" class="font-display text-xl font-extrabold text-amber-950 mt-0.5">0,00 €</div>
                         </div>
                         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                             <div class="text-[11px] font-bold uppercase text-slate-600">Envoyé ce mois (déduit)</div>
-                            <div id="fixedTotalSent" class="text-xl font-extrabold text-slate-900 mt-0.5">0,00 €</div>
+                            <div id="fixedTotalSent" class="font-display text-xl font-extrabold text-slate-900 mt-0.5">0,00 €</div>
                         </div>
                         <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
                             <div class="text-[11px] font-bold uppercase text-emerald-800">Postes cochés payés</div>
-                            <div id="fixedTotalPaid" class="text-xl font-extrabold text-emerald-950 mt-0.5">0,00 €</div>
+                            <div id="fixedTotalPaid" class="font-display text-xl font-extrabold text-emerald-950 mt-0.5">0,00 €</div>
                         </div>
                     </div>
 
                     <!-- Ajout d'un poste fixe / variable -->
-                    <form onsubmit="addFixedCharge(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                    <form onsubmit="addFixedCharge(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50/90 p-4 rounded-xl border border-slate-200/80">
                         <div class="sm:col-span-4">
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Intitulé du poste</label>
                             <input type="text" id="fixedName" required placeholder="Ex: Loyer, EDF (au réel), Fibre…" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
@@ -511,7 +542,7 @@
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Montant (€)</label>
-                            <input type="number" id="fixedAmount" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
+                            <input type="number" id="fixedAmount" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold tabular-nums" />
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Note / Économie</label>
@@ -525,7 +556,7 @@
                     </form>
 
                     <!-- Barre d'info révision & écart vs mois précédent -->
-                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 px-1">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 px-1 tabular-nums">
                         <span id="fixedCompareSummary">Évolution vs mois précédent : —</span>
                         <span class="text-slate-400">Astuce : modifiez directement un montant au réel (ex: EDF) ou sa note pour suivre vos économies.</span>
                     </div>
@@ -540,16 +571,16 @@
         <!-- UNIVERS 2 : BIEN LOCATIF (MENSUEL & RÉGIME RÉEL ANNUEL)  -->
         <!-- ========================================================= -->
         <section id="rentalUniverse" class="hidden space-y-6">
-            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="app-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <div class="flex items-center gap-2 flex-wrap">
-                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Suivi Bien Locatif</h2>
+                        <h2 class="font-display text-base sm:text-lg font-extrabold text-slate-900">Suivi Bien Locatif</h2>
                         <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Mensuel & Régime Réel</span>
                     </div>
                     <p class="text-xs text-slate-500 mt-0.5">Entrées (loyer + charges), crédit (intérêts + capital), frais, travaux et préparation fiscale annuelle.</p>
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
                     <button type="button" id="rTabMonthly" onclick="switchRentalTab('monthly')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition tab-active">
                         Saisie Mensuelle
                     </button>
@@ -560,33 +591,33 @@
             </div>
 
             <div id="rentalViewMonthly" class="space-y-5">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-                        <div class="text-xs font-semibold text-slate-500 uppercase">Encaissements totaux</div>
-                        <div id="rKpiIncome" class="text-2xl font-extrabold text-emerald-600 mt-1">0,00 €</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 tabular-nums">
+                    <div class="app-card app-card-hover rounded-2xl p-4 sm:p-5 border-t-4 border-t-emerald-500">
+                        <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Encaissements totaux</div>
+                        <div id="rKpiIncome" class="font-display text-2xl font-extrabold text-emerald-600 mt-1.5">0,00 €</div>
                         <div id="rKpiIncomeSub" class="text-xs text-slate-500 mt-1">Loyer HC + Charges</div>
                     </div>
-                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-                        <div class="text-xs font-semibold text-slate-500 uppercase">Sorties totales du mois</div>
-                        <div id="rKpiOutflow" class="text-2xl font-extrabold text-slate-900 mt-1">0,00 €</div>
+                    <div class="app-card app-card-hover rounded-2xl p-4 sm:p-5 border-t-4 border-t-slate-800">
+                        <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Sorties totales du mois</div>
+                        <div id="rKpiOutflow" class="font-display text-2xl font-extrabold text-slate-900 mt-1.5">0,00 €</div>
                         <div id="rKpiOutflowSub" class="text-xs text-slate-500 mt-1">Crédit + Frais + Travaux</div>
                     </div>
-                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-                        <div class="text-xs font-semibold text-slate-500 uppercase">Cashflow net du mois</div>
-                        <div id="rKpiCashflow" class="text-2xl font-extrabold mt-1">0,00 €</div>
+                    <div class="app-card app-card-hover rounded-2xl p-4 sm:p-5 border-t-4 border-t-sky-500">
+                        <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Cashflow net du mois</div>
+                        <div id="rKpiCashflow" class="font-display text-2xl font-extrabold mt-1.5">0,00 €</div>
                         <div class="text-xs text-slate-500 mt-1">Trésorerie réelle (capital inclus)</div>
                     </div>
-                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-                        <div class="text-xs font-semibold text-slate-500 uppercase">Résultat fiscal estimé</div>
-                        <div id="rKpiTaxable" class="text-2xl font-extrabold mt-1">0,00 €</div>
+                    <div class="app-card app-card-hover rounded-2xl p-4 sm:p-5 border-t-4 border-t-indigo-600">
+                        <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Résultat fiscal estimé</div>
+                        <div id="rKpiTaxable" class="font-display text-2xl font-extrabold mt-1.5">0,00 €</div>
                         <div class="text-xs text-slate-500 mt-1">Loyer HC − Charges déductibles</div>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-6">
+                <div class="app-card rounded-2xl p-5 space-y-6">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
                         <div>
-                            <h3 class="text-base font-bold text-slate-900">Données du mois locatif</h3>
+                            <h3 class="font-display text-base font-extrabold text-slate-900">Données du mois locatif</h3>
                             <p class="text-xs text-slate-500">Modifiez les montants : tout est enregistré automatiquement pour le mois sélectionné.</p>
                         </div>
                         <button type="button" onclick="copyPreviousRentalMonth()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
@@ -594,9 +625,9 @@
                         </button>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 tabular-nums">
                         <div class="bg-emerald-50/50 border border-emerald-100 rounded-2xl p-4 space-y-3">
-                            <h4 class="text-sm font-bold text-emerald-900">1. Entrées (Loyer & Charges)</h4>
+                            <h4 class="font-display text-sm font-extrabold text-emerald-900">1. Entrées (Loyer & Charges)</h4>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Loyer hors charges (€)</label>
                                 <input type="number" step="0.01" id="rRentHc" onchange="updateRentalField('rentHc', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
@@ -608,7 +639,7 @@
                         </div>
 
                         <div class="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-4 space-y-3">
-                            <h4 class="text-sm font-bold text-indigo-900">2. Crédit Immobilier</h4>
+                            <h4 class="font-display text-sm font-extrabold text-indigo-900">2. Crédit Immobilier</h4>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Intérêts + Assurance emprunteur (€)</label>
                                 <input type="number" step="0.01" id="rLoanInterest" onchange="updateRentalField('loanInterest', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
@@ -621,8 +652,8 @@
                             </div>
                         </div>
 
-                        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-3">
-                            <h4 class="text-sm font-bold text-slate-900">3. Frais, Assurance & Impôts</h4>
+                        <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-4 space-y-3">
+                            <h4 class="font-display text-sm font-extrabold text-slate-900">3. Frais, Assurance & Impôts</h4>
                             <div class="grid grid-cols-2 gap-2.5">
                                 <div>
                                     <label class="block text-xs font-semibold text-slate-700 mb-1">Assurance (€)</label>
@@ -646,11 +677,11 @@
 
                     <div class="border-t border-slate-100 pt-5 space-y-4">
                         <div>
-                            <h4 class="text-sm font-bold text-slate-900">4. Travaux, entretien & petit matériel du mois</h4>
+                            <h4 class="font-display text-sm font-extrabold text-slate-900">4. Travaux, entretien & petit matériel du mois</h4>
                             <p class="text-xs text-slate-500">Détaillez chaque facture ou achat matériel pour votre comptabilité au réel.</p>
                         </div>
 
-                        <form onsubmit="addRentalWork(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+                        <form onsubmit="addRentalWork(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/80">
                             <div class="sm:col-span-5">
                                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Description (travaux / matériel)</label>
                                 <input type="text" id="rWorkLabel" required placeholder="Ex: Plombier siphon, Ampoules LED, Peinture…" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
@@ -665,7 +696,7 @@
                             </div>
                             <div class="sm:col-span-2">
                                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Montant (€)</label>
-                                <input type="number" step="0.01" min="0.01" id="rWorkAmount" required placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
+                                <input type="number" step="0.01" min="0.01" id="rWorkAmount" required placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold tabular-nums" />
                             </div>
                             <div class="sm:col-span-2 flex items-end">
                                 <button type="submit" class="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">Ajouter</button>
@@ -678,10 +709,10 @@
             </div>
 
             <div id="rentalViewAnnual" class="hidden space-y-5">
-                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-5">
+                <div class="app-card rounded-2xl p-5 space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h3 id="annualReportTitle" class="text-base sm:text-lg font-extrabold text-slate-900">Bilan Annuel & Préparation Régime Réel</h3>
+                            <h3 id="annualReportTitle" class="font-display text-base sm:text-lg font-extrabold text-slate-900">Bilan Annuel & Préparation Régime Réel</h3>
                             <p class="text-xs text-slate-500">Synthèse consolidée sur l'année du mois en cours pour préparer votre déclaration (2044 / LMNP réel).</p>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
@@ -690,30 +721,30 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
                         <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/70">
                             <div class="text-xs font-semibold text-emerald-800">Recettes annuelles (Loyers HC)</div>
-                            <div id="annRentHc" class="text-xl font-extrabold text-emerald-950 mt-1">0,00 €</div>
+                            <div id="annRentHc" class="font-display text-xl font-extrabold text-emerald-950 mt-1">0,00 €</div>
                             <div id="annChargesIn" class="text-xs text-emerald-700 mt-0.5">+ Charges locatives : 0,00 €</div>
                         </div>
                         <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70">
                             <div class="text-xs font-semibold text-amber-900">Charges déductibles (hors capital)</div>
-                            <div id="annDeductible" class="text-xl font-extrabold text-amber-950 mt-1">0,00 €</div>
+                            <div id="annDeductible" class="font-display text-xl font-extrabold text-amber-950 mt-1">0,00 €</div>
                             <div class="text-xs text-amber-800 mt-0.5">Intérêts, ass., agence, impôts, travaux</div>
                         </div>
                         <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/70">
                             <div class="text-xs font-semibold text-indigo-900">Résultat fiscal annuel estimé</div>
-                            <div id="annTaxableResult" class="text-xl font-extrabold text-indigo-950 mt-1">0,00 €</div>
+                            <div id="annTaxableResult" class="font-display text-xl font-extrabold text-indigo-950 mt-1">0,00 €</div>
                             <div class="text-xs text-indigo-700 mt-0.5">Base avant amortissements éventuels</div>
                         </div>
-                        <div class="p-4 rounded-2xl bg-slate-100 border border-slate-200">
+                        <div class="p-4 rounded-2xl bg-slate-100/90 border border-slate-200">
                             <div class="text-xs font-semibold text-slate-700">Cashflow annuel net</div>
-                            <div id="annCashflow" class="text-xl font-extrabold text-slate-900 mt-1">0,00 €</div>
+                            <div id="annCashflow" class="font-display text-xl font-extrabold text-slate-900 mt-1">0,00 €</div>
                             <div id="annPrincipal" class="text-xs text-slate-600 mt-0.5">Dont capital crédit : 0,00 €</div>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-xs">
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80 text-xs tabular-nums">
                         <div><span class="text-slate-500 block">Intérêts & ass. prêt</span><span id="postInterest" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
                         <div><span class="text-slate-500 block">Assurances (PNO/GLI)</span><span id="postInsurance" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
                         <div><span class="text-slate-500 block">Frais de gestion / agence</span><span id="postAgency" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
@@ -721,7 +752,7 @@
                         <div><span class="text-slate-500 block">Travaux, répar. & matériel</span><span id="postWorks" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
                     </div>
 
-                    <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                    <div class="overflow-x-auto border border-slate-200 rounded-2xl tabular-nums">
                         <table class="w-full text-left border-collapse text-xs sm:text-sm">
                             <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
                                 <tr>
@@ -746,9 +777,9 @@
 
     <!-- MODALE MODIFICATION DÉPENSE -->
     <div id="editExpenseModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <form onsubmit="saveEditedExpense(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+        <form onsubmit="saveEditedExpense(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
             <div class="flex items-center justify-between">
-                <h3 class="text-lg font-extrabold text-slate-900">Modifier la dépense</h3>
+                <h3 class="font-display text-lg font-extrabold text-slate-900">Modifier la dépense</h3>
                 <button type="button" onclick="closeEditExpenseModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 font-bold">✕</button>
             </div>
             <input type="hidden" id="editExpId" />
@@ -759,11 +790,11 @@
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
-                    <input type="number" id="editExpAmount" step="0.01" min="0.01" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                    <input type="number" id="editExpAmount" step="0.01" min="0.01" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900" />
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
-                    <input type="date" id="editExpDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                    <input type="date" id="editExpDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900" />
                 </div>
             </div>
             <div>
@@ -783,9 +814,9 @@
 
     <!-- MODALE MODIFICATION ENTRÉE / REMBOURSEMENT -->
     <div id="editIncomeModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <form onsubmit="saveEditedIncome(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+        <form onsubmit="saveEditedIncome(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
             <div class="flex items-center justify-between">
-                <h3 class="text-lg font-extrabold text-slate-900">Modifier l'entrée / le remboursement</h3>
+                <h3 class="font-display text-lg font-extrabold text-slate-900">Modifier l'entrée / le remboursement</h3>
                 <button type="button" onclick="closeEditIncomeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 font-bold">✕</button>
             </div>
             <input type="hidden" id="editIncId" />
@@ -809,11 +840,11 @@
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Montant (€)</label>
-                    <input type="number" id="editIncAmount" step="0.01" min="0.01" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                    <input type="number" id="editIncAmount" step="0.01" min="0.01" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900" />
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
-                    <input type="date" id="editIncDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                    <input type="date" id="editIncDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-slate-900" />
                 </div>
             </div>
             <div>
@@ -829,9 +860,9 @@
 
     <!-- MODALE PARAMÈTRES GOOGLE DRIVE & SAUVEGARDE JSON -->
     <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between">
-                <h3 class="text-lg font-extrabold text-slate-900">Synchronisation Google Drive & Données</h3>
+                <h3 class="font-display text-lg font-extrabold text-slate-900">Synchronisation Google Drive & Données</h3>
                 <button type="button" onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 font-bold">✕</button>
             </div>
             <div class="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
@@ -1052,7 +1083,6 @@
                 return;
             }
 
-            // On crédite chaque enveloppe et on enregistre le montant réellement envoyé ce mois
             db.envelopes.forEach(env => {
                 const alloc = Number(env.monthlyAllocation) || 0;
                 if (alloc > 0) {
@@ -1104,39 +1134,6 @@
                 return;
             }
 
-            // Si des versements d'enveloppes avaient été envoyés ce mois-ci, on les retire des soldes d'enveloppes
-            const sentEnv = Number(month.envelopesSentTotal) || 0;
-            if (sentEnv > 0 && Array.isArray(db.envelopes)) {
-                const totalPlanned = db.envelopes.reduce((s, e) => s + (Number(e.monthlyAllocation) || 0), 0);
-                if (totalPlanned > 0) {
-                    db.envelopes.forEach(env => {
-                        const alloc = Number(env.monthlyAllocation) || 0;
-                        if (alloc > 0) {
-                            const share = round2(sentEnv * (alloc / totalPlanned));
-                            env.balance = round2((Number(env.balance) || 0) - share);
-                        }
-                    });
-                }
-            }
-
-            delete db.months[targetKey];
-            if (db.rentalMonths && db.rentalMonths[targetKey]) {
-                delete db.rentalMonths[targetKey];
-            }
-
-            saveDatabase();
-            showToast(`Données de ${formatMonthLabel(targetKey)} effacées (retour à zéro)`, 'info');
-        }
-
-        function resetMonthData(monthKey = currentMonthKey) {
-            const targetKey = monthKey || currentMonthKey;
-            const month = db.months[targetKey];
-            if (!month) {
-                showToast(`Aucune donnée enregistrée pour ${formatMonthLabel(targetKey)}`, 'info');
-                return;
-            }
-
-            // Si des versements d'enveloppes avaient été envoyés ce mois-ci, on les retire des soldes d'enveloppes
             const sentEnv = Number(month.envelopesSentTotal) || 0;
             if (sentEnv > 0 && Array.isArray(db.envelopes)) {
                 const totalPlanned = db.envelopes.reduce((s, e) => s + (Number(e.monthlyAllocation) || 0), 0);
@@ -1237,7 +1234,6 @@
 
             const totalExpenses = round2(month.expenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0));
 
-            // RÈGLE D'OR : Le Reste à vivre ne déduit QUE fixedSentTotal et envelopesSentTotal (jamais les montants "prévus")
             const remaining = round2(
                 (pureIncomeResidual + refundResidual) - fixedSentTotal - envelopesSentTotal - residualExpenses
             );
@@ -1269,7 +1265,7 @@
             if (card) card.classList.add('env-card-dragging');
         }
 
-        function handleEnvDragEnd(event) {
+        function handleEnvDragEnd() {
             document.querySelectorAll('.env-card-dragging').forEach(el => el.classList.remove('env-card-dragging'));
             document.querySelectorAll('.env-drop-target').forEach(el => el.classList.remove('env-drop-target'));
             draggedEnvelopeId = null;
@@ -1296,7 +1292,6 @@
             if (srcIdx === -1 || tgtIdx === -1) return;
 
             const [moved] = db.envelopes.splice(srcIdx, 1);
-            // Si déposé dans l'autre colonne, on adapte automatiquement le type
             moved.type = db.envelopes[tgtIdx > srcIdx ? tgtIdx - 1 : tgtIdx].type;
             db.envelopes.splice(tgtIdx, 0, moved);
 
@@ -1828,7 +1823,7 @@
                      ondragend="handleEnvDragEnd(event)"
                      ondragover="handleEnvDragOver(event)"
                      ondrop="handleEnvDrop(event, '${env.id}')"
-                     class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-2xs transition">
+                     class="p-4 rounded-2xl border border-slate-200/90 bg-white space-y-3 shadow-2xs transition">
                     <div class="flex items-start justify-between gap-2">
                         <div class="flex items-start gap-2.5 min-w-0">
                             <span class="drag-handle text-slate-400 hover:text-indigo-600 select-none text-base leading-none pt-0.5 px-0.5" title="Glisser pour réorganiser">⋮⋮</span>
@@ -1837,10 +1832,10 @@
                                 <div class="mt-1">${typeBadge}</div>
                             </div>
                         </div>
-                        <button type="button" onclick="deleteEnvelope('${env.id}')" class="text-slate-300 hover:text-rose-600 text-xs font-bold p-1" title="Supprimer">✕</button>
+                        <button type="button" onclick="deleteEnvelope('${env.id}')" class="text-slate-300 hover:text-rose-600 text-xs font-bold p-1 rounded-lg hover:bg-rose-50 transition" title="Supprimer">✕</button>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div class="grid grid-cols-2 gap-3 pt-1 tabular-nums">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Solde actuel (€)</label>
                             <input type="number" step="0.01" value="${Number(env.balance) || 0}" onchange="updateEnvelopeBalance('${env.id}', this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-sm font-extrabold text-slate-900" />
@@ -1858,7 +1853,6 @@
             const month = ensureMonthStructure(currentMonthKey);
             const summary = computeBudgetSummary(currentMonthKey);
 
-            // Mise à jour du panneau Actions 1 clic
             const envBadge = document.getElementById('envDispatchBadge');
             const envSub = document.getElementById('envDispatchSub');
             envSub.textContent = `Prévu : ${formatEuro(summary.monthlyEnvelopesPlanned)} • Envoyé ce mois : ${formatEuro(summary.envelopesSentTotal)}`;
@@ -1901,10 +1895,9 @@
                 fxEnvBadge.textContent = 'À envoyer ce mois';
             }
 
-            // KPIs
             const remEl = document.getElementById('kpiRemaining');
             remEl.textContent = formatEuro(summary.remaining);
-            remEl.className = `text-2xl sm:text-3xl font-extrabold mt-1 ${summary.remaining >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+            remEl.className = `font-display text-2xl sm:text-3xl font-extrabold mt-1.5 tabular-nums ${summary.remaining >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
 
             document.getElementById('kpiIncome').textContent = formatEuro(summary.totalIncome);
             document.getElementById('kpiIncomeSub').textContent = `Entrées pures : ${formatEuro(summary.totalPureIncome)} • Remb. : ${formatEuro(summary.totalRefunds)}`;
@@ -1919,7 +1912,6 @@
 
             populateAccountSelects();
 
-            // Totaux par famille pour les dépenses du Reste à vivre
             const residualExpList = month.expenses.filter(exp => !exp.source || exp.source === 'residual');
             const totalResidualSpent = round2(residualExpList.reduce((s, e) => s + (Number(e.amount) || 0), 0));
             const famTotalsMap = {};
@@ -1935,13 +1927,13 @@
                     const amt = famTotalsMap[f.id] || 0;
                     const pct = totalResidualSpent > 0 ? Math.min(100, Math.round((amt / totalResidualSpent) * 100)) : 0;
                     return `
-                        <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/60 space-y-1.5">
+                        <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 space-y-1.5 tabular-nums">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(f.name)}</span>
                                 <span class="text-xs font-extrabold text-slate-900 shrink-0">${formatEuro(amt)}</span>
                             </div>
-                            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
-                                <div class="h-full bg-slate-900 rounded-full" style="width:${pct}%"></div>
+                            <div class="w-full h-1.5 bg-slate-200/90 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-slate-800 to-indigo-600 rounded-full transition-all duration-300" style="width:${pct}%"></div>
                             </div>
                             <div class="flex items-center justify-between text-[10px] text-slate-500">
                                 <span>Part du reste à vivre dépensé</span>
@@ -1960,7 +1952,6 @@
                     </div>`).join('');
             }
 
-            // Liste dépenses (avec filtre optionnel par famille)
             const selectedFilterFam = document.getElementById('filterExpenseFamily')?.value || 'all';
             const filteredExpenses = selectedFilterFam === 'all'
                 ? month.expenses
@@ -1975,9 +1966,9 @@
                     const isEnv = exp.source && exp.source !== 'residual';
                     const famLabel = isEnv ? '' : getFamilyName(exp.familyId);
                     return `
-                        <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+                        <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
                             <div class="flex items-center gap-3 min-w-0">
-                                <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg shrink-0">${escapeHtml(exp.date ? exp.date.slice(5) : '')}</span>
+                                <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg shrink-0 tabular-nums">${escapeHtml(exp.date ? exp.date.slice(5) : '')}</span>
                                 <div class="min-w-0">
                                     <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(exp.label)}</div>
                                     <div class="flex items-center gap-1.5 flex-wrap mt-1">
@@ -1986,15 +1977,14 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="flex items-center gap-1.5 shrink-0 tabular-nums">
                                 <span class="text-sm font-extrabold mr-1 text-slate-900">-${formatEuro(exp.amount)}</span>
-                                <button type="button" onclick="openEditExpenseModal('${exp.id}')" class="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg transition" title="Modifier">✎</button>
-                                <button type="button" onclick="deleteExpense('${exp.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg transition" title="Supprimer">✕</button>
+                                <button type="button" onclick="openEditExpenseModal('${exp.id}')" class="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition" title="Modifier">✎</button>
+                                <button type="button" onclick="deleteExpense('${exp.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition" title="Supprimer">✕</button>
                             </div>
                         </div>`;
                 }).join('');
 
-            // Liste entrées
             document.getElementById('pureIncomeSummary').textContent = `Entrées pures : ${formatEuro(summary.totalPureIncome)}`;
             document.getElementById('refundSummary').textContent = `Remboursements : ${formatEuro(summary.totalRefunds)}`;
             const incListEl = document.getElementById('incomesList');
@@ -2003,9 +1993,9 @@
                 : month.incomes.map(inc => {
                     const isRefund = inc.kind === 'refund';
                     return `
-                        <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+                        <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
                             <div class="flex items-center gap-3 min-w-0">
-                                <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg shrink-0">${escapeHtml(inc.date ? inc.date.slice(5) : '')}</span>
+                                <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg shrink-0 tabular-nums">${escapeHtml(inc.date ? inc.date.slice(5) : '')}</span>
                                 <div class="min-w-0">
                                     <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(inc.label)}</div>
                                     <div class="flex items-center gap-2 flex-wrap mt-1">
@@ -2014,15 +2004,14 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="flex items-center gap-1.5 shrink-0 tabular-nums">
                                 <span class="text-sm font-extrabold mr-1 ${isRefund ? 'text-sky-600' : 'text-emerald-600'}">+${formatEuro(inc.amount)}</span>
-                                <button type="button" onclick="openEditIncomeModal('${inc.id}')" class="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg transition" title="Modifier">✎</button>
-                                <button type="button" onclick="deleteIncomeEntry('${inc.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg transition" title="Supprimer">✕</button>
+                                <button type="button" onclick="openEditIncomeModal('${inc.id}')" class="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition" title="Modifier">✎</button>
+                                <button type="button" onclick="deleteIncomeEntry('${inc.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition" title="Supprimer">✕</button>
                             </div>
                         </div>`;
                 }).join('');
 
-            // Enveloppes
             const savingsEnvs = db.envelopes.filter(e => e.type === 'savings');
             const provisionEnvs = db.envelopes.filter(e => e.type !== 'savings');
             const savingsBal = round2(savingsEnvs.reduce((s, e) => s + (Number(e.balance) || 0), 0));
@@ -2052,7 +2041,6 @@
                 ? `<div class="p-6 text-center text-xs text-slate-400 bg-white/70 rounded-xl border border-dashed border-amber-200">Déposez une provision ici ou créez-en une.</div>`
                 : provisionEnvs.map(renderEnvelopeCard).join('');
 
-            // Charges Fixes (détail ligne par ligne, badge Fixe / Au réel, écart vs mois précédent, note d'économie)
             document.getElementById('fixedTotalPlanned').textContent = formatEuro(summary.totalFixedPlanned);
             document.getElementById('fixedTotalSent').textContent = formatEuro(summary.fixedSentTotal);
             document.getElementById('fixedTotalPaid').textContent = formatEuro(summary.totalPaidFixed);
@@ -2082,7 +2070,6 @@
                         ? `<button type="button" onclick="toggleFixedChargeKind('${fx.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition" title="Cliquer pour passer en Fixe">Au réel</button>`
                         : `<button type="button" onclick="toggleFixedChargeKind('${fx.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition" title="Cliquer pour passer en Au réel (variable)">Fixe</button>`;
 
-                    // Recherche du même poste le mois précédent (insensible à la casse)
                     const prevItem = prevCharges.find(p => (p.name || '').trim().toLowerCase() === (fx.name || '').trim().toLowerCase());
                     let deltaHtml = '';
                     if (prevItem) {
@@ -2094,7 +2081,7 @@
                     }
 
                     return `
-                    <div class="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-slate-50/70 transition">
+                    <div class="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-slate-50/80 transition">
                         <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                             <input type="checkbox" ${fx.paid ? 'checked' : ''} onchange="toggleFixedChargePaid('${fx.id}')" class="mt-1 sm:mt-0 w-4 h-4 rounded text-slate-900 focus:ring-slate-900 shrink-0" title="Marquer comme payé" />
                             <div class="min-w-0 flex-1 space-y-1">
@@ -2106,7 +2093,7 @@
                                 <input type="text" value="${escapeHtml(fx.note || '')}" onchange="updateFixedChargeField('${fx.id}', 'note', this.value)" placeholder="+ Ajouter une note (ex: contrat EDF, à renégocier…)" class="w-full sm:w-80 text-[11px] text-slate-600 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-slate-400 focus:outline-none py-0.5" />
                             </div>
                         </div>
-                        <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                        <div class="flex items-center gap-2 shrink-0 self-end sm:self-center tabular-nums">
                             <input type="number" step="0.01" min="0" value="${Number(fx.amount) || 0}" onchange="updateFixedChargeAmount('${fx.id}', this.value)" class="w-24 px-2.5 py-1.5 rounded-xl border border-slate-200 text-sm font-bold text-right" />
                             <span class="text-xs font-semibold text-slate-500">€</span>
                             <button type="button" onclick="deleteFixedCharge('${fx.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg" title="Supprimer">✕</button>
@@ -2125,9 +2112,25 @@
             return found ? found.name : (db.expenseFamilies[0]?.name || 'Divers / Imprévus');
         }
 
-        function toggleFamilyManager() {
+        function toggleFamilyManager(forceOpen = false) {
             const panel = document.getElementById('familyManagerPanel');
-            if (panel) panel.classList.toggle('hidden');
+            if (!panel) return;
+            if (forceOpen) {
+                panel.classList.remove('hidden');
+            } else {
+                panel.classList.toggle('hidden');
+            }
+            if (!panel.classList.contains('hidden')) {
+                setTimeout(() => document.getElementById('newFamilyName')?.focus(), 50);
+            }
+        }
+
+        function openFamilyManagerFromForm() {
+            toggleFamilyManager(true);
+            const card = document.getElementById('familyTotalsCard');
+            if (card) {
+                card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
         }
 
         function addExpenseFamily(event) {
@@ -2141,9 +2144,12 @@
                 showToast('Cette famille existe déjà', 'info');
                 return;
             }
-            db.expenseFamilies.push({ id: 'fam_' + generateId(), name });
+            const newFam = { id: 'fam_' + generateId(), name };
+            db.expenseFamilies.push(newFam);
             input.value = '';
             saveDatabase();
+            const expFamSelect = document.getElementById('expFamily');
+            if (expFamSelect) expFamSelect.value = newFam.id;
             showToast(`Famille "${name}" ajoutée`, 'success');
         }
 
@@ -2228,21 +2234,21 @@
             document.getElementById('rKpiOutflowSub').textContent = `Déductible ${formatEuro(metrics.deductibleExpenses)} + Capital ${formatEuro(metrics.principal)}`;
             const cfEl = document.getElementById('rKpiCashflow');
             cfEl.textContent = formatEuro(metrics.cashflow);
-            cfEl.className = `text-2xl font-extrabold mt-1 ${metrics.cashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+            cfEl.className = `font-display text-2xl font-extrabold mt-1.5 tabular-nums ${metrics.cashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
             const taxEl = document.getElementById('rKpiTaxable');
             taxEl.textContent = formatEuro(metrics.taxableResult);
-            taxEl.className = `text-2xl font-extrabold mt-1 ${metrics.taxableResult >= 0 ? 'text-indigo-600' : 'text-amber-600'}`;
+            taxEl.className = `font-display text-2xl font-extrabold mt-1.5 tabular-nums ${metrics.taxableResult >= 0 ? 'text-indigo-600' : 'text-amber-600'}`;
 
             const catLabels = { repair: 'Réparation / Entretien', equipment: 'Petit matériel / Mobilier', improvement: 'Amélioration / Travaux' };
             document.getElementById('rentalWorksList').innerHTML = rm.works.length === 0
                 ? `<div class="p-4 text-center text-xs text-slate-400 bg-white">Aucun travaux ou petit matériel saisi ce mois-ci.</div>`
                 : rm.works.map(w => `
-                    <div class="p-3.5 px-4 flex items-center justify-between gap-3 bg-white hover:bg-slate-50/70">
+                    <div class="p-3.5 px-4 flex items-center justify-between gap-3 bg-white hover:bg-slate-50/80 transition">
                         <div>
                             <div class="text-sm font-semibold text-slate-900">${escapeHtml(w.label)}</div>
                             <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">${escapeHtml(catLabels[w.category] || w.category)}</span>
                         </div>
-                        <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-3 tabular-nums">
                             <span class="text-sm font-bold text-slate-900">${formatEuro(w.amount)}</span>
                             <button type="button" onclick="deleteRentalWork('${w.id}')" class="text-slate-300 hover:text-rose-600 font-bold text-xs p-1">✕</button>
                         </div>
@@ -2451,7 +2457,7 @@
         function showToast(message, type = 'info') {
             const banner = document.getElementById('toastBanner'), inner = document.getElementById('toastInner'), msgEl = document.getElementById('toastMessage');
             msgEl.textContent = message;
-            inner.className = `rounded-2xl px-4 py-3 shadow-lg border text-sm font-medium flex items-center justify-between gap-3 ${type === 'error' ? 'bg-rose-950 text-rose-50 border-rose-800' : type === 'success' ? 'bg-emerald-950 text-emerald-50 border-emerald-800' : 'bg-slate-900 text-white border-slate-800'}`;
+            inner.className = `rounded-2xl px-4 py-3.5 shadow-xl border text-sm font-medium flex items-center justify-between gap-3 ${type === 'error' ? 'bg-rose-950 text-rose-50 border-rose-800' : type === 'success' ? 'bg-emerald-950 text-emerald-50 border-emerald-800' : 'bg-slate-900 text-white border-slate-800'}`;
             banner.classList.remove('hidden'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => banner.classList.add('hidden'), 3400);
         }
         function hideToast() { document.getElementById('toastBanner').classList.add('hidden'); }
