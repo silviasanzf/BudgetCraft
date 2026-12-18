@@ -412,7 +412,7 @@
                 <form onsubmit="addEnvelope(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50/90 p-4 rounded-xl border border-slate-200/80">
                     <div class="sm:col-span-4">
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nom de l'enveloppe</label>
-                        <input type="text" id="envName" required placeholder="Ex: Colo, Vacances, Taxe foncière, PC…" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
+                        <input type="text" id="envName" required placeholder="Ex: Colo, Vacances, Frais agence (trim.)…" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
                     </div>
                     <div class="sm:col-span-3">
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Type</label>
@@ -466,7 +466,6 @@
 
                 <!-- Deux colonnes avec Drag & Drop -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-1">
-                    <!-- Colonne gauche : Épargne dédiée -->
                     <div class="space-y-3 bg-indigo-50/30 p-4 rounded-2xl border border-indigo-100">
                         <div class="flex items-center justify-between pb-2 border-b border-indigo-200/70">
                             <div class="flex items-center gap-2">
@@ -478,7 +477,6 @@
                         <div id="envelopesSavingsList" class="space-y-3 min-h-[60px]" ondragover="handleColumnDragOver(event)" ondrop="handleColumnDrop(event, 'savings')"></div>
                     </div>
 
-                    <!-- Colonne droite : Provisions -->
                     <div class="space-y-3 bg-amber-50/30 p-4 rounded-2xl border border-amber-100">
                         <div class="flex items-center justify-between pb-2 border-b border-amber-200/70">
                             <div class="flex items-center gap-2">
@@ -514,7 +512,6 @@
                     </div>
                 </div>
 
-                <!-- Mini synthèse de l'enveloppe Charges Fixes -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
                     <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
                         <div class="text-[11px] font-bold uppercase text-amber-900">Total des postes détaillés</div>
@@ -530,7 +527,6 @@
                     </div>
                 </div>
 
-                <!-- Ajout d'un poste fixe / variable -->
                 <form onsubmit="addFixedCharge(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50/90 p-4 rounded-xl border border-slate-200/80">
                     <div class="sm:col-span-4">
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Intitulé du poste</label>
@@ -558,18 +554,16 @@
                     </div>
                 </form>
 
-                <!-- Barre d'info révision & écart vs mois précédent -->
                 <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 px-1 tabular-nums">
                     <span id="fixedCompareSummary">Évolution vs mois précédent : —</span>
                     <span class="text-slate-400">Astuce : modifiez directement un montant au réel (ex: EDF) ou sa note pour suivre vos économies.</span>
                 </div>
 
-                <!-- Liste des postes -->
                 <div id="fixedChargesList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
             </div>
         </div>
 
-        <!-- VUE 1D : SYNTHÈSE ANNÉE (NOUVEL ONGLET) -->
+        <!-- VUE 1D : SYNTHÈSE ANNÉE -->
         <div id="budgetViewAnnual" class="hidden space-y-5">
             <div class="app-card rounded-2xl p-5 space-y-5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
@@ -589,7 +583,6 @@
                     </div>
                 </div>
 
-                <!-- KPI Annuels -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 tabular-nums">
                     <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
                         <div class="text-[11px] font-bold uppercase text-emerald-800">Total Entrées</div>
@@ -609,7 +602,7 @@
                     <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/80">
                         <div class="text-[11px] font-bold uppercase text-indigo-900">Enveloppes & Épargne</div>
                         <div id="annBudgetEnvelopes" class="font-display text-xl font-extrabold text-indigo-950 mt-1">0,00 €</div>
-                        <div class="text-[11px] text-indigo-700 mt-0.5">Versements envoyés</div>
+                        <div id="annBudgetEnvelopesSub" class="text-[11px] text-indigo-700 mt-0.5">Versements envoyés</div>
                     </div>
                     <div class="p-4 rounded-2xl bg-slate-900 text-white border border-slate-800">
                         <div class="text-[11px] font-bold uppercase text-slate-300">Solde Net Annuel</div>
@@ -618,7 +611,6 @@
                     </div>
                 </div>
 
-                <!-- Mini-synthèse annuelle fiche de paie (affichée si renseignée) -->
                 <div id="annPayslipSummaryBar" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 tabular-nums">
                     <div class="p-3.5 rounded-xl bg-rose-50/60 border border-rose-200/80 flex items-center justify-between gap-3">
                         <div>
@@ -636,7 +628,6 @@
                     </div>
                 </div>
 
-                <!-- Graphiques interactifs Chart.js -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-1">
                     <div class="lg:col-span-7 bg-slate-50/60 border border-slate-200/80 rounded-2xl p-4 space-y-3">
                         <div class="flex items-center justify-between">
@@ -668,7 +659,6 @@
                     </div>
                 </div>
 
-                <!-- Tableau récapitulatif annuel dépliable par Grande Famille / Étiquette -->
                 <div class="space-y-2.5">
                     <div class="flex items-center justify-between flex-wrap gap-2">
                         <h3 class="font-display text-sm font-extrabold text-slate-900">Détail annuel par Grande Famille & Étiquette (12 mois)</h3>
@@ -779,7 +769,7 @@
                                 <span>Activer pour l'année</span>
                             </label>
                         </div>
-                        <p id="rSyncBudgetStatus" class="text-[11px] text-slate-500">Reporte les encaissements (loyer + charges) dans les entrées et les sorties locatives dans l'enveloppe Charges Fixes sans doublon.</p>
+                        <p id="rSyncBudgetStatus" class="text-[11px] text-slate-500">Reporte les encaissements dans les entrées et les sorties <strong>hors frais d'agence</strong> (gérés via votre enveloppe provision trimestrielle) dans Charges Fixes.</p>
                     </div>
                     <button type="button" onclick="syncRentalYearToBudget(true)" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-2xs">
                         Reporter l'année maintenant
@@ -828,7 +818,7 @@
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Frais agence (€)</label>
                                 <input type="number" step="0.01" id="rAgencyFee" onchange="updateRentalField('agencyFee', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
-                                <p class="text-[10px] text-slate-400 mt-0.5">Jamais propagé par les reports annuels</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">Exclu du report auto (provision)</p>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Impôts & taxes (€)</label>
@@ -914,7 +904,6 @@
                         </div>
                     </div>
 
-                    <!-- Zone de collage rapide d'un tableau d'amortissement (12 lignes : intérêts ; assurance ; capital) -->
                     <div id="loanSchedulePastePanel" class="hidden bg-white border border-indigo-200 rounded-xl p-3.5 space-y-2.5">
                         <p class="text-[11px] text-slate-600">
                             Collez 12 lignes (une par mois, de Janvier à Décembre) séparées par tabulation, point-virgule ou espace :
@@ -1159,9 +1148,6 @@
 </div>
 
 <script>
-    // =====================================================================
-    // CONFIGURATION & CONSTANTES
-    // =====================================================================
     const STORAGE_KEY = 'budget_enveloppes_db_v1';
     const CLIENT_ID_KEY = 'budget_enveloppes_google_client_id';
     const DRIVE_FILE_NAME = 'budget_enveloppes_db.json';
@@ -1212,9 +1198,6 @@
         if (incDate && !incDate.value) incDate.value = todayIso;
     }
 
-    // =====================================================================
-    // BASE DE DONNÉES & MIGRATION AUTOMATIQUE GROUPES / FAMILLES
-    // =====================================================================
     function getDefaultExpenseGroups() {
         return [
             { id: 'grp_sante', name: 'Santé & Soins', color: '#10b981' },
@@ -1390,9 +1373,6 @@
         }
     }
 
-    // =====================================================================
-    // ACTIONS DE DÉBUT DE MOIS (1 CLIC)
-    // =====================================================================
     function dispatchEnvelopesForMonth() {
         const month = ensureMonthStructure(currentMonthKey);
         const totalPlanned = round2(db.envelopes.reduce((sum, env) => sum + (Number(env.monthlyAllocation) || 0), 0));
@@ -1491,9 +1471,6 @@
         showToast(copied > 0 ? `Données reportées depuis ${formatMonthLabel(prevKey)}` : 'Rien à reporter (ce mois a déjà ses entrées/postes)', copied > 0 ? 'success' : 'info');
     }
 
-    // =====================================================================
-    // CALCULS DU BUDGET PERSO
-    // =====================================================================
     function computeBudgetSummary(monthKey) {
         const month = ensureMonthStructure(monthKey);
         let pureIncomeResidual = 0, refundResidual = 0, totalPureIncome = 0, totalRefunds = 0;
@@ -1525,9 +1502,6 @@
         };
     }
 
-    // =====================================================================
-    // DRAG & DROP DES ENVELOPPES
-    // =====================================================================
     function handleEnvDragStart(event, envId) {
         draggedEnvelopeId = envId;
         event.dataTransfer.effectAllowed = 'move';
@@ -1576,9 +1550,6 @@
         saveDatabase();
     }
 
-    // =====================================================================
-    // NAVIGATION
-    // =====================================================================
     function changeMonth(delta) {
         const [yStr, mStr] = currentMonthKey.split('-');
         const date = new Date(Number(yStr), Number(mStr) - 1 + delta, 1);
@@ -1645,9 +1616,6 @@
         renderRental();
     }
 
-    // =====================================================================
-    // ACTIONS : DÉPENSES, ENTRÉES, ENVELOPPES, CHARGES FIXES
-    // =====================================================================
     function addExpense(event) {
         event.preventDefault();
         const label = document.getElementById('expLabel').value.trim();
@@ -1797,11 +1765,7 @@
         const tax = parseFloat(document.getElementById(`${prefix}TaxWithheld`)?.value) || 0;
         const transport = parseFloat(document.getElementById(`${prefix}TransportAllowance`)?.value) || 0;
         if (gross <= 0 && tax <= 0 && transport <= 0) return null;
-        return {
-            grossNet: round2(gross),
-            taxWithheld: round2(tax),
-            transportAllowance: round2(transport)
-        };
+        return { grossNet: round2(gross), taxWithheld: round2(tax), transportAllowance: round2(transport) };
     }
 
     function addIncomeEntry(event) {
@@ -2038,24 +2002,11 @@
         showToast('Poste fixe supprimé', 'info');
     }
 
-    // =====================================================================
-    // GESTION DES GRANDES FAMILLES (GROUPES) & ÉTIQUETTES (SOUS-FAMILLES)
-    // =====================================================================
-    function getDefaultGroupId() {
-        return (Array.isArray(db.expenseGroups) && db.expenseGroups[0]) ? db.expenseGroups[0].id : 'grp_divers';
-    }
-    function getDefaultFamilyId() {
-        return (Array.isArray(db.expenseFamilies) && db.expenseFamilies[0]) ? db.expenseFamilies[0].id : 'fam_divers';
-    }
-    function getGroupById(groupId) {
-        return (Array.isArray(db.expenseGroups) ? db.expenseGroups.find(g => g.id === groupId) : null) || { id: 'grp_divers', name: 'Divers', color: '#64748b' };
-    }
-    function getFamilyById(familyId) {
-        return (Array.isArray(db.expenseFamilies) ? db.expenseFamilies.find(f => f.id === familyId) : null) || (db.expenseFamilies[0] || { id: 'fam_divers', name: 'Divers', groupId: getDefaultGroupId() });
-    }
-    function getFamilyName(familyId) {
-        return getFamilyById(familyId).name;
-    }
+    function getDefaultGroupId() { return (Array.isArray(db.expenseGroups) && db.expenseGroups[0]) ? db.expenseGroups[0].id : 'grp_divers'; }
+    function getDefaultFamilyId() { return (Array.isArray(db.expenseFamilies) && db.expenseFamilies[0]) ? db.expenseFamilies[0].id : 'fam_divers'; }
+    function getGroupById(groupId) { return (Array.isArray(db.expenseGroups) ? db.expenseGroups.find(g => g.id === groupId) : null) || { id: 'grp_divers', name: 'Divers', color: '#64748b' }; }
+    function getFamilyById(familyId) { return (Array.isArray(db.expenseFamilies) ? db.expenseFamilies.find(f => f.id === familyId) : null) || (db.expenseFamilies[0] || { id: 'fam_divers', name: 'Divers', groupId: getDefaultGroupId() }); }
+    function getFamilyName(familyId) { return getFamilyById(familyId).name; }
     function buildFamilyOptgroupOptionsHtml() {
         return db.expenseGroups.map(grp => {
             const children = db.expenseFamilies.filter(f => f.groupId === grp.id);
@@ -2084,10 +2035,7 @@
         const name = nameInput ? nameInput.value.trim() : '';
         const color = colorInput ? colorInput.value : '#6366f1';
         if (!name) return;
-        if (db.expenseGroups.some(g => g.name.toLowerCase() === name.toLowerCase())) {
-            showToast('Ce groupe existe déjà', 'info');
-            return;
-        }
+        if (db.expenseGroups.some(g => g.name.toLowerCase() === name.toLowerCase())) { showToast('Ce groupe existe déjà', 'info'); return; }
         db.expenseGroups.push({ id: 'grp_' + generateId(), name, color });
         nameInput.value = '';
         saveDatabase();
@@ -2112,15 +2060,10 @@
     }
 
     function deleteExpenseGroup(groupId) {
-        if (db.expenseGroups.length <= 1) {
-            showToast('Gardez au moins une grande famille', 'info');
-            return;
-        }
+        if (db.expenseGroups.length <= 1) { showToast('Gardez au moins une grande famille', 'info'); return; }
         db.expenseGroups = db.expenseGroups.filter(g => g.id !== groupId);
         const fallbackGroupId = getDefaultGroupId();
-        db.expenseFamilies.forEach(f => {
-            if (f.groupId === groupId) f.groupId = fallbackGroupId;
-        });
+        db.expenseFamilies.forEach(f => { if (f.groupId === groupId) f.groupId = fallbackGroupId; });
         saveDatabase();
         showToast('Groupe supprimé (étiquettes déplacées)', 'info');
     }
@@ -2132,10 +2075,7 @@
         const name = input ? input.value.trim() : '';
         const groupId = groupSelect ? groupSelect.value : getDefaultGroupId();
         if (!name) return;
-        if (db.expenseFamilies.some(f => f.name.toLowerCase() === name.toLowerCase())) {
-            showToast('Cette étiquette existe déjà', 'info');
-            return;
-        }
+        if (db.expenseFamilies.some(f => f.name.toLowerCase() === name.toLowerCase())) { showToast('Cette étiquette existe déjà', 'info'); return; }
         const newFam = { id: 'fam_' + generateId(), name, groupId };
         db.expenseFamilies.push(newFam);
         input.value = '';
@@ -2164,26 +2104,16 @@
     }
 
     function deleteExpenseFamily(famId) {
-        if (db.expenseFamilies.length <= 1) {
-            showToast('Gardez au moins une étiquette de dépenses', 'info');
-            return;
-        }
+        if (db.expenseFamilies.length <= 1) { showToast('Gardez au moins une étiquette de dépenses', 'info'); return; }
         db.expenseFamilies = db.expenseFamilies.filter(f => f.id !== famId);
         const fallbackId = getDefaultFamilyId();
         Object.values(db.months || {}).forEach(m => {
-            if (Array.isArray(m.expenses)) {
-                m.expenses.forEach(exp => {
-                    if (exp.familyId === famId) exp.familyId = fallbackId;
-                });
-            }
+            if (Array.isArray(m.expenses)) m.expenses.forEach(exp => { if (exp.familyId === famId) exp.familyId = fallbackId; });
         });
         saveDatabase();
         showToast('Étiquette supprimée (dépenses reclassées)', 'info');
     }
 
-    // =====================================================================
-    // SYNTHÈSE ANNUELLE BUDGET PERSO (CHART.JS + TABLEAU + CSV)
-    // =====================================================================
     function toggleAnnualGroupExpand(groupId) {
         if (expandedAnnualGroups.has(groupId)) expandedAnnualGroups.delete(groupId);
         else expandedAnnualGroups.add(groupId);
@@ -2205,10 +2135,7 @@
         const familyMonthly = {};
         const familyRefundsAnnual = {};
         db.expenseGroups.forEach(g => { groupMonthly[g.id] = new Array(12).fill(0); });
-        db.expenseFamilies.forEach(f => {
-            familyMonthly[f.id] = new Array(12).fill(0);
-            familyRefundsAnnual[f.id] = 0;
-        });
+        db.expenseFamilies.forEach(f => { familyMonthly[f.id] = new Array(12).fill(0); familyRefundsAnnual[f.id] = 0; });
 
         for (let m = 0; m < 12; m++) {
             const mk = `${yearStr}-${String(m + 1).padStart(2, '0')}`;
@@ -2244,7 +2171,6 @@
                 const fam = getFamilyById(exp.familyId);
                 if (!familyMonthly[fam.id]) familyMonthly[fam.id] = new Array(12).fill(0);
                 familyMonthly[fam.id][m] = round2(familyMonthly[fam.id][m] + amt);
-
                 const gid = fam.groupId || getDefaultGroupId();
                 if (!groupMonthly[gid]) groupMonthly[gid] = new Array(12).fill(0);
                 groupMonthly[gid][m] = round2(groupMonthly[gid][m] + amt);
@@ -2260,11 +2186,9 @@
         const netBalance = round2(totalIncome - totalResidual - totalFixed - totalEnvelopes);
 
         return {
-            yearStr,
-            monthlyIncomes, monthlyResidualExpenses, monthlyFixedSent, monthlyEnvelopesSent,
+            yearStr, monthlyIncomes, monthlyResidualExpenses, monthlyFixedSent, monthlyEnvelopesSent,
             totalIncome, totalPureIncome, totalRefunds, totalResidual, totalFixed, totalEnvelopes, netBalance,
-            totalTaxWithheld, totalTransportAllowance,
-            groupMonthly, familyMonthly, familyRefundsAnnual
+            totalTaxWithheld, totalTransportAllowance, groupMonthly, familyMonthly, familyRefundsAnnual
         };
     }
 
@@ -2284,7 +2208,6 @@
         netEl.textContent = formatEuro(report.netBalance);
         netEl.className = `font-display text-xl font-extrabold mt-1 ${report.netBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
 
-        // Mini-synthèse annuelle fiche de paie (Impôts PAS & Transport employeur)
         const payslipBar = document.getElementById('annPayslipSummaryBar');
         if (payslipBar) {
             const hasPayslipData = report.totalTaxWithheld > 0 || report.totalTransportAllowance > 0;
@@ -2295,7 +2218,6 @@
             }
         }
 
-        // Rendu du tableau annuel dépliable
         const tbody = document.getElementById('budgetAnnualTableBody');
         if (tbody) {
             const rowsHtml = [];
@@ -2357,7 +2279,6 @@
         if (typeof Chart === 'undefined') return;
         const monthLabels = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
 
-        // 1. Évolution mensuelle
         const ctxEvo = document.getElementById('chartMonthlyEvolution');
         if (ctxEvo) {
             if (chartMonthlyEvolutionInstance) chartMonthlyEvolutionInstance.destroy();
@@ -2372,22 +2293,18 @@
                     ]
                 },
                 options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
+                    responsive: true, maintainAspectRatio: false,
                     plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
                     scales: { y: { beginAtZero: true, ticks: { callback: v => v + ' €' } } }
                 }
             });
         }
 
-        // 2. Anneau par Grande Famille
         const ctxDoughnut = document.getElementById('chartGroupDoughnut');
         if (ctxDoughnut) {
             if (chartGroupDoughnutInstance) chartGroupDoughnutInstance.destroy();
             const groupData = db.expenseGroups.map(g => ({
-                name: g.name,
-                color: g.color,
-                total: round2((report.groupMonthly[g.id] || []).reduce((a, b) => a + b, 0))
+                name: g.name, color: g.color, total: round2((report.groupMonthly[g.id] || []).reduce((a, b) => a + b, 0))
             })).filter(g => g.total > 0);
 
             chartGroupDoughnutInstance = new Chart(ctxDoughnut, {
@@ -2397,34 +2314,24 @@
                     datasets: [{
                         data: groupData.length ? groupData.map(g => g.total) : [1],
                         backgroundColor: groupData.length ? groupData.map(g => g.color) : ['#e2e8f0'],
-                        borderWidth: 2,
-                        borderColor: '#ffffff'
+                        borderWidth: 2, borderColor: '#ffffff'
                     }]
                 },
                 options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '62%',
+                    responsive: true, maintainAspectRatio: false, cutout: '62%',
                     plugins: {
                         legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
-                        tooltip: {
-                            callbacks: {
-                                label: (ctx) => groupData.length ? ` ${ctx.label} : ${formatEuro(ctx.raw)}` : ' Aucune donnée'
-                            }
-                        }
+                        tooltip: { callbacks: { label: (ctx) => groupData.length ? ` ${ctx.label} : ${formatEuro(ctx.raw)}` : ' Aucune donnée' } }
                     }
                 }
             });
         }
 
-        // 3. Top dépenses par étiquette
         const ctxTop = document.getElementById('chartTopLabels');
         if (ctxTop) {
             if (chartTopLabelsInstance) chartTopLabelsInstance.destroy();
             const famTotals = db.expenseFamilies.map(f => ({
-                name: f.name,
-                color: getGroupById(f.groupId).color,
-                total: round2((report.familyMonthly[f.id] || []).reduce((a, b) => a + b, 0))
+                name: f.name, color: getGroupById(f.groupId).color, total: round2((report.familyMonthly[f.id] || []).reduce((a, b) => a + b, 0))
             })).filter(f => f.total > 0).sort((a, b) => b.total - a.total).slice(0, 10);
 
             chartTopLabelsInstance = new Chart(ctxTop, {
@@ -2439,9 +2346,7 @@
                     }]
                 },
                 options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: { x: { beginAtZero: true, ticks: { callback: v => v + ' €' } } }
                 }
@@ -2454,8 +2359,7 @@
         const header = ['Grande Famille', 'Étiquette', 'Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc', 'Total', 'Moyenne'].join(';');
         const lines = [header];
         db.expenseGroups.forEach(grp => {
-            const children = db.expenseFamilies.filter(f => f.groupId === grp.id);
-            children.forEach(fam => {
+            db.expenseFamilies.filter(f => f.groupId === grp.id).forEach(fam => {
                 const arr = report.familyMonthly[fam.id] || new Array(12).fill(0);
                 const total = round2(arr.reduce((a, b) => a + b, 0));
                 const fmt = v => v.toFixed(2).replace('.', ',');
@@ -2468,18 +2372,14 @@
         showToast(`Export CSV ${report.yearStr} téléchargé`, 'success');
     }
 
-    // =====================================================================
-    // MODULE BIEN LOCATIF
-    // =====================================================================
     function updateRentalField(field, value) {
         const rm = ensureRentalMonthStructure(currentMonthKey);
         const num = parseFloat(value);
         rm[field] = isNaN(num) ? 0 : round2(num);
-        if (db.rentalAutoSyncBudget) {
-            syncRentalMonthToBudget(currentMonthKey);
-        }
+        if (db.rentalAutoSyncBudget) syncRentalMonthToBudget(currentMonthKey);
         saveDatabase();
     }
+
     function copyPreviousRentalMonth() {
         const prevKey = getPreviousMonthKey(currentMonthKey);
         const prevRm = db.rentalMonths[prevKey];
@@ -2491,12 +2391,6 @@
         showToast(`Données de ${formatMonthLabel(prevKey)} reportées`, 'success');
     }
 
-    // =====================================================================
-    // REPORT ANNUEL — VERSION CORRIGÉE
-    // Propage uniquement le récurrent (loyer, charges, crédit, assurances,
-    // copro). Les frais d'agence, impôts et travaux — ponctuels — ne sont
-    // JAMAIS ni propagés ni écrasés dans les mois cibles.
-    // =====================================================================
     function fillRentalYearFromCurrent(overwriteAll = false) {
         const yearStr = currentMonthKey.slice(0, 4);
         const sourceRm = ensureRentalMonthStructure(currentMonthKey);
@@ -2533,9 +2427,7 @@
             }
         }
 
-        if (db.rentalAutoSyncBudget) {
-            syncRentalYearToBudget(false);
-        }
+        if (db.rentalAutoSyncBudget) syncRentalYearToBudget(false);
         saveDatabase();
         showToast(
             updatedCount > 0
@@ -2544,14 +2436,14 @@
             updatedCount > 0 ? 'success' : 'info'
         );
     }
+
     function toggleRentalAutoSyncBudget(enabled) {
         db.rentalAutoSyncBudget = Boolean(enabled);
-        if (db.rentalAutoSyncBudget) {
-            syncRentalYearToBudget(false);
-        }
+        if (db.rentalAutoSyncBudget) syncRentalYearToBudget(false);
         saveDatabase();
         showToast(db.rentalAutoSyncBudget ? 'Report automatique vers le Budget Perso activé' : 'Report automatique désactivé', 'info');
     }
+
     function syncRentalMonthToBudget(monthKey) {
         const rm = ensureRentalMonthStructure(monthKey);
         const month = ensureMonthStructure(monthKey);
@@ -2576,18 +2468,21 @@
             });
         }
 
-        if (metrics.totalOutflow > 0) {
+        // Exclusion volontaire des frais d'agence (gérés via l'enveloppe Provision trimestrielle)
+        const outflowWithoutAgency = Math.max(0, round2(metrics.totalOutflow - (Number(rm.agencyFee) || 0)));
+        if (outflowWithoutAgency > 0) {
             month.fixedCharges.push({
                 id: `fx_rent_${monthKey}`,
-                name: 'Crédit, assurance & frais bien locatif (report auto)',
+                name: 'Crédit, assurance & frais bien locatif (hors agence, report auto)',
                 kind: 'fixed',
-                amount: metrics.totalOutflow,
-                note: 'Report automatique depuis Bien Locatif',
+                amount: outflowWithoutAgency,
+                note: "Report automatique depuis Bien Locatif (frais d'agence exclus : gérés via enveloppe provision)",
                 paid: wasPaid,
                 syncSource: 'rental_auto'
             });
         }
     }
+
     function syncRentalYearToBudget(notify = true) {
         const yearStr = currentMonthKey.slice(0, 4);
         for (let m = 1; m <= 12; m++) {
@@ -2595,10 +2490,9 @@
             syncRentalMonthToBudget(mk);
         }
         saveDatabase();
-        if (notify) {
-            showToast(`Année ${yearStr} du bien locatif reportée dans le Budget Perso`, 'success');
-        }
+        if (notify) showToast(`Année ${yearStr} du bien locatif reportée dans le Budget Perso (hors frais d'agence)`, 'success');
     }
+
     function addRentalWork(event) {
         event.preventDefault();
         const label = document.getElementById('rWorkLabel').value.trim();
@@ -2612,6 +2506,7 @@
         saveDatabase();
         showToast('Ligne travaux / matériel ajoutée', 'success');
     }
+
     function deleteRentalWork(workId) {
         const rm = ensureRentalMonthStructure(currentMonthKey);
         rm.works = rm.works.filter(w => w.id !== workId);
@@ -2619,6 +2514,7 @@
         saveDatabase();
         showToast('Ligne supprimée', 'info');
     }
+
     function computeRentalMonthMetrics(rm) {
         const worksTotal = Array.isArray(rm.works) ? rm.works.reduce((s, w) => s + (Number(w.amount) || 0), 0) : 0;
         const totalIncome = round2((Number(rm.rentHc) || 0) + (Number(rm.chargesIn) || 0));
@@ -2627,6 +2523,7 @@
         const totalOutflow = round2(deductibleExpenses + principal);
         return { worksTotal: round2(worksTotal), totalIncome, deductibleExpenses, principal, totalOutflow, cashflow: round2(totalIncome - totalOutflow), taxableResult: round2((Number(rm.rentHc) || 0) - deductibleExpenses) };
     }
+
     function computeRentalYearReport(yearStr) {
         const rows = [];
         const totals = { rentHc: 0, chargesIn: 0, loanInterest: 0, borrowerInsurance: 0, insurance: 0, agencyFee: 0, taxes: 0, otherFees: 0, works: 0, principal: 0, deductible: 0, taxable: 0, cashflow: 0 };
@@ -2656,12 +2553,14 @@
         }
         return { rows, totals };
     }
+
     function updateRentalLoanMonthField(monthKey, field, value) {
         const rm = ensureRentalMonthStructure(monthKey);
         const num = parseFloat(value);
         rm[field] = isNaN(num) ? 0 : round2(num);
         saveDatabase();
     }
+
     function toggleLoanSchedulePastePanel(forceOpen = null) {
         const panel = document.getElementById('loanSchedulePastePanel');
         if (!panel) return;
@@ -2690,9 +2589,7 @@
     function extractLoanLineValues(line) {
         let l = String(line).replace(/€/g, ' ');
         l = l.replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g, ' ');
-        if (/[\t;|]/.test(l)) {
-            return l.split(/[\t;|]+/).map(parseLoanAmount).filter(n => !isNaN(n));
-        }
+        if (/[\t;|]/.test(l)) return l.split(/[\t;|]+/).map(parseLoanAmount).filter(n => !isNaN(n));
         const matches = l.match(/\d{1,3}(?:[\s\u00A0\u202F]\d{3})+(?:[.,]\d+)?|\d+[.,]\d+|\d+/g) || [];
         return matches.map(parseLoanAmount).filter(n => !isNaN(n));
     }
@@ -2713,14 +2610,8 @@
     function applyLoanSchedulePaste() {
         const raw = document.getElementById('loanSchedulePasteInput')?.value || '';
         const allLines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        const dataLines = allLines
-            .map(line => extractLoanLineValues(line))
-            .filter(vals => vals.length > 0);
-
-        if (dataLines.length === 0) {
-            showToast('Aucune ligne exploitable détectée dans le collage', 'info');
-            return;
-        }
+        const dataLines = allLines.map(line => extractLoanLineValues(line)).filter(vals => vals.length > 0);
+        if (dataLines.length === 0) { showToast('Aucune ligne exploitable détectée dans le collage', 'info'); return; }
 
         const yearStr = String(selectedRentalAnnualYear);
         const count = Math.min(12, dataLines.length);
@@ -2743,18 +2634,18 @@
             dataLines.length > 12 ? 'info' : 'success'
         );
     }
+
     function clearRentalLoanYear() {
         const yearStr = String(selectedRentalAnnualYear);
         for (let m = 1; m <= 12; m++) {
             const mk = `${yearStr}-${String(m).padStart(2, '0')}`;
             const rm = ensureRentalMonthStructure(mk);
-            rm.loanInterest = 0;
-            rm.borrowerInsurance = 0;
-            rm.loanPrincipal = 0;
+            rm.loanInterest = 0; rm.borrowerInsurance = 0; rm.loanPrincipal = 0;
         }
         saveDatabase();
         showToast(`Crédit ${yearStr} remis à zéro`, 'info');
     }
+
     function copyTaxSummaryToClipboard() {
         const yearStr = String(selectedRentalAnnualYear);
         const { totals } = computeRentalYearReport(yearStr);
@@ -2777,6 +2668,7 @@
         copyTextFallback(text);
         showToast(`Résumé fiscal ${yearStr} copié`, 'success');
     }
+
     function exportRentalYearCsv() {
         const yearStr = currentMonthKey.slice(0, 4);
         const { rows, totals } = computeRentalYearReport(yearStr);
@@ -2789,9 +2681,6 @@
         showToast(`Export CSV ${yearStr} téléchargé`, 'success');
     }
 
-    // =====================================================================
-    // RENDU GLOBAL
-    // =====================================================================
     function renderAll() {
         document.getElementById('currentMonthLabel').textContent = formatMonthLabel(currentMonthKey);
         renderBudget();
@@ -2807,8 +2696,7 @@
             : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">Provision</span>';
 
         return `
-            <div data-env-id="${env.id}"
-                 draggable="true"
+            <div data-env-id="${env.id}" draggable="true"
                  ondragstart="handleEnvDragStart(event, '${env.id}')"
                  ondragend="handleEnvDragEnd(event)"
                  ondragover="handleEnvDragOver(event)"
@@ -3250,7 +3138,6 @@
         document.getElementById('annualReportTitle').textContent = `Bilan Annuel ${yearStr} & Préparation Régime Réel`;
         const { rows, totals } = computeRentalYearReport(yearStr);
 
-        // Éditeur annuel crédit immo sur un seul écran (3 lignes x 12 mois)
         const loanEditorBody = document.getElementById('rentalLoanAnnualEditorBody');
         if (loanEditorBody) {
             const specs = [
@@ -3300,9 +3187,6 @@
             </tr>`).join('');
     }
 
-    // =====================================================================
-    // GOOGLE DRIVE OAUTH
-    // =====================================================================
     function initGoogleAuth(autoPullOnStartup = false) {
         const savedClientId = localStorage.getItem(CLIENT_ID_KEY) || '';
         const inputEl = document.getElementById('googleClientIdInput');
@@ -3334,6 +3218,7 @@
         };
         trySetup();
     }
+
     function connectAndSyncDrive() {
         const clientId = document.getElementById('googleClientIdInput').value.trim();
         if (!clientId) { showToast('Veuillez saisir votre Google OAuth Client ID', 'error'); return; }
@@ -3353,11 +3238,13 @@
         });
         googleTokenClient.requestAccessToken({ prompt: 'consent' });
     }
+
     function disconnectDrive() {
         if (googleAccessToken && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(googleAccessToken, () => {});
         googleAccessToken = null; driveFileId = null; hasPulledFromDrive = false; pendingPushAfterPull = false;
         updateDriveStatusUI(); showToast('Déconnecté de Google Drive', 'info');
     }
+
     async function syncWithDrive(silent = false) {
         if (!localStorage.getItem(CLIENT_ID_KEY)) { openSettingsModal(); return; }
         if (!googleAccessToken) { initGoogleAuth(false); if (googleTokenClient) googleTokenClient.requestAccessToken({ prompt: '' }); return; }
@@ -3384,6 +3271,7 @@
             if (!silent) showToast('Erreur synchro Google Drive', 'error');
         } finally { isSyncingDrive = false; updateDriveStatusUI(); }
     }
+
     async function pushToDrive(silent = true) {
         if (!googleAccessToken || !hasPulledFromDrive) return;
         try {
@@ -3393,6 +3281,7 @@
             if (!silent) showToast('Sauvegardé sur Google Drive', 'success');
         } catch (err) { console.error(err); } finally { updateDriveStatusUI(); }
     }
+
     async function findOrCreateDriveFileId() {
         const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
         const listRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
@@ -3401,13 +3290,16 @@
         const createRes = await fetch('https://www.googleapis.com/drive/v3/files', { method: 'POST', headers: { Authorization: `Bearer ${googleAccessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: DRIVE_FILE_NAME, mimeType: 'application/json' }) });
         return { id: (await createRes.json()).id, exists: false };
     }
+
     async function downloadDriveFileContent(fileId) {
         const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
         return await res.json();
     }
+
     async function uploadDriveFileContent(fileId, payload) {
         await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, { method: 'PATCH', headers: { Authorization: `Bearer ${googleAccessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload, null, 2) });
     }
+
     function updateDriveStatusUI(state = null) {
         const dot = document.getElementById('driveStatusDot');
         const txt = document.getElementById('driveStatusText');
@@ -3430,9 +3322,6 @@
         }
     }
 
-    // =====================================================================
-    // UTILITAIRES
-    // =====================================================================
     function openSettingsModal() {
         const inputEl = document.getElementById('googleClientIdInput');
         if (inputEl) inputEl.value = localStorage.getItem(CLIENT_ID_KEY) || '';
