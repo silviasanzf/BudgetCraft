@@ -760,10 +760,10 @@
                         <button type="button" onclick="copyPreviousRentalMonth()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
                             Reporter le mois précédent
                         </button>
-                        <button type="button" onclick="fillRentalYearFromCurrent(false)" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-2xs" title="Remplit les autres mois de l'année non encore saisis">
+                        <button type="button" onclick="fillRentalYearFromCurrent(false)" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-2xs" title="Remplit les autres mois de l'année non encore saisis (frais d'agence, impôts et travaux des mois cibles sont préservés)">
                             Appliquer à l'année (vides)
                         </button>
-                        <button type="button" onclick="fillRentalYearFromCurrent(true)" class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-bold transition" title="Écrase les 12 mois de l'année avec ce modèle">
+                        <button type="button" onclick="fillRentalYearFromCurrent(true)" class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-bold transition" title="Écrase les 12 mois de l'année avec ce modèle (frais d'agence, impôts et travaux des mois cibles sont préservés)">
                             Écraser les 12 mois
                         </button>
                     </div>
@@ -828,10 +828,12 @@
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Frais agence (€)</label>
                                 <input type="number" step="0.01" id="rAgencyFee" onchange="updateRentalField('agencyFee', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
+                                <p class="text-[10px] text-slate-400 mt-0.5">Jamais propagé par les reports annuels</p>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Impôts & taxes (€)</label>
                                 <input type="number" step="0.01" id="rTaxes" onchange="updateRentalField('taxes', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
+                                <p class="text-[10px] text-slate-400 mt-0.5">Jamais propagé par les reports annuels</p>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Copro / Autres (€)</label>
@@ -2488,6 +2490,13 @@
         saveDatabase();
         showToast(`Données de ${formatMonthLabel(prevKey)} reportées`, 'success');
     }
+
+    // =====================================================================
+    // REPORT ANNUEL — VERSION CORRIGÉE
+    // Propage uniquement le récurrent (loyer, charges, crédit, assurances,
+    // copro). Les frais d'agence, impôts et travaux — ponctuels — ne sont
+    // JAMAIS ni propagés ni écrasés dans les mois cibles.
+    // =====================================================================
     function fillRentalYearFromCurrent(overwriteAll = false) {
         const yearStr = currentMonthKey.slice(0, 4);
         const sourceRm = ensureRentalMonthStructure(currentMonthKey);
@@ -2497,26 +2506,35 @@
             const mk = `${yearStr}-${String(m).padStart(2, '0')}`;
             if (mk === currentMonthKey) continue;
             const targetRm = ensureRentalMonthStructure(mk);
-            const isEmpty = (
+
+            // Un mois est considéré "vide" sur la base des seules données
+            // récurrentes. Les frais d'agence, impôts et travaux — ponctuels —
+            // ne comptent pas dans ce test.
+            const isRecurringEmpty = (
                 (Number(targetRm.rentHc) || 0) === 0 &&
                 (Number(targetRm.chargesIn) || 0) === 0 &&
                 (Number(targetRm.loanInterest) || 0) === 0 &&
                 (Number(targetRm.borrowerInsurance) || 0) === 0 &&
                 (Number(targetRm.loanPrincipal) || 0) === 0 &&
                 (Number(targetRm.insurance) || 0) === 0 &&
-                (Number(targetRm.agencyFee) || 0) === 0 &&
-                (Number(targetRm.taxes) || 0) === 0 &&
-                (Number(targetRm.otherFees) || 0) === 0 &&
-                (!Array.isArray(targetRm.works) || targetRm.works.length === 0)
+                (Number(targetRm.otherFees) || 0) === 0
             );
 
-            if (overwriteAll || isEmpty) {
+            if (overwriteAll || isRecurringEmpty) {
+                // Sauvegarde des données ponctuelles du mois cible :
+                // elles ne doivent jamais être ni écrasées ni propagées.
+                const keptAgencyFee = Number(targetRm.agencyFee) || 0;
+                const keptTaxes = Number(targetRm.taxes) || 0;
+                const keptWorks = Array.isArray(targetRm.works) ? targetRm.works : [];
+
                 ['rentHc', 'chargesIn', 'loanInterest', 'borrowerInsurance', 'loanPrincipal', 'insurance', 'agencyFee', 'taxes', 'otherFees'].forEach(k => {
                     targetRm[k] = Number(sourceRm[k]) || 0;
                 });
-                targetRm.works = Array.isArray(sourceRm.works)
-                    ? sourceRm.works.map(w => ({ ...w, id: 'wrk_' + generateId() }))
-                    : [];
+
+                // Restauration des données ponctuelles préservées
+                targetRm.agencyFee = round2(keptAgencyFee);
+                targetRm.taxes = round2(keptTaxes);
+                targetRm.works = keptWorks;
                 updatedCount++;
             }
         }
@@ -2527,7 +2545,7 @@
         saveDatabase();
         showToast(
             updatedCount > 0
-                ? `${updatedCount} mois de ${yearStr} mis à jour depuis ${formatMonthLabel(currentMonthKey)}`
+                ? `${updatedCount} mois de ${yearStr} mis à jour (frais d'agence, impôts & travaux préservés)`
                 : `Tous les autres mois de ${yearStr} sont déjà remplis (utilisez "Écraser les 12 mois" si besoin)`,
             updatedCount > 0 ? 'success' : 'info'
         );
