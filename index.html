@@ -1,89 +1,3 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>BudgetPilot — Enveloppes & Immobilier</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <style>
-        body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; }
-        .font-display { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -0.01em; }
-        .app-card { background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
-        .app-card-hover { transition: transform .15s ease, box-shadow .15s ease; }
-        .app-card-hover:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08); }
-        .tab-active { background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.10); }
-        .tab-inactive { color: #64748b; }
-        .tab-inactive:hover { color: #0f172a; }
-        .drag-handle { cursor: grab; }
-        .env-card-dragging { opacity: .45; border-style: dashed !important; }
-        .env-drop-target { outline: 2px dashed #6366f1; outline-offset: 2px; }
-        ::-webkit-scrollbar { height: 8px; width: 8px; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
-    </style>
-</head>
-<body class="min-h-screen flex flex-col">
-
-<!-- Barre de notification / alerte non bloquante -->
-<div id="toastBanner" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-[410px] z-50 hidden transition-all duration-300">
-    <div id="toastInner" class="rounded-2xl px-4 py-3.5 shadow-xl border text-sm font-medium flex items-center justify-between gap-3 bg-slate-900 text-white border-slate-800">
-        <span id="toastMessage" class="leading-snug">Message</span>
-        <button type="button" onclick="hideToast()" class="text-slate-300 hover:text-white font-bold px-1.5 py-0.5 rounded-lg hover:bg-white/10 transition" aria-label="Fermer la notification">✕</button>
-    </div>
-</div>
-
-<!-- En-tête principal -->
-<header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
-    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
-        <div class="flex items-center gap-2.5 sm:gap-4 flex-wrap">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white flex items-center justify-center font-extrabold text-base shadow-sm ring-1 ring-slate-900/10">€</div>
-                <div>
-                    <span class="font-display font-extrabold text-base sm:text-lg tracking-tight text-slate-900 block leading-none">BudgetPilot</span>
-                    <span class="text-[10px] font-medium text-slate-400 hidden sm:block mt-0.5">Enveloppes & Immobilier</span>
-                </div>
-            </div>
-
-            <div class="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
-                <button type="button" id="universeBudgetBtn" onclick="switchUniverse('budget')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition tab-active">
-                    Budget Perso
-                </button>
-                <button type="button" id="universeRentalBtn" onclick="switchUniverse('rental')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition tab-inactive">
-                    Bien Locatif
-                </button>
-            </div>
-        </div>
-
-        <div class="flex items-center gap-1.5 sm:gap-2">
-            <div class="flex items-center bg-slate-100/90 rounded-xl border border-slate-200/80 px-1 py-1">
-                <button type="button" onclick="changeMonth(-1)" class="p-1.5 sm:px-2.5 sm:py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition shadow-2xs" title="Mois précédent">‹</button>
-                <span id="currentMonthLabel" class="px-2 sm:px-3 text-xs sm:text-sm font-bold text-slate-800 min-w-[114px] sm:min-w-[138px] text-center capitalize tabular-nums">—</span>
-                <button type="button" onclick="changeMonth(1)" class="p-1.5 sm:px-2.5 sm:py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition shadow-2xs" title="Mois suivant">›</button>
-            </div>
-
-            <button type="button" id="driveQuickSyncBtn" onclick="syncWithDrive(false, true)" class="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 transition shadow-2xs" title="Recharger depuis Google Drive">
-                <span id="driveStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                <span id="driveStatusText">Drive</span>
-            </button>
-
-            <button type="button" onclick="openSettingsModal()" class="p-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 transition shadow-2xs" title="Paramètres Google Drive & Sauvegarde">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-            </button>
-        </div>
-    </div>
-</header>
-
-<!-- Contenu principal -->
-<main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-6 space-y-6">
-
-    <!-- ========================================================= -->
-    <!-- UNIVERS 1 : BUDGET PERSONNEL PAR ENVELOPPES               -->
-    <!-- ========================================================= -->
-    <section id="budgetUniverse" class="space-y-6">
 
         <!-- Tableau de bord Début de mois (Actions en 1 clic, claires & manuelles) -->
         <div class="app-card rounded-2xl p-4 sm:p-5 space-y-3.5">
@@ -779,7 +693,7 @@
                                 <span>Activer pour l'année</span>
                             </label>
                         </div>
-                        <p id="rSyncBudgetStatus" class="text-[11px] text-slate-500">Reporte les encaissements (loyer + charges) et sorties locatives sur chaque mois du Budget Perso sans doublon.</p>
+                        <p id="rSyncBudgetStatus" class="text-[11px] text-slate-500">Reporte les encaissements (loyer + charges) dans les entrées et les sorties locatives dans l'enveloppe Charges Fixes sans doublon.</p>
                     </div>
                     <button type="button" onclick="syncRentalYearToBudget(true)" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-2xs">
                         Reporter l'année maintenant
@@ -2556,10 +2470,13 @@
         const rm = ensureRentalMonthStructure(monthKey);
         const month = ensureMonthStructure(monthKey);
         const metrics = computeRentalMonthMetrics(rm);
-        const famId = getDefaultFamilyId();
 
         month.incomes = month.incomes.filter(inc => inc.syncSource !== 'rental_auto');
         month.expenses = month.expenses.filter(exp => exp.syncSource !== 'rental_auto');
+
+        const existingFixed = month.fixedCharges.find(fc => fc.syncSource === 'rental_auto');
+        const wasPaid = existingFixed ? Boolean(existingFixed.paid) : false;
+        month.fixedCharges = month.fixedCharges.filter(fc => fc.syncSource !== 'rental_auto');
 
         if (metrics.totalIncome > 0) {
             month.incomes.unshift({
@@ -2574,13 +2491,13 @@
         }
 
         if (metrics.totalOutflow > 0) {
-            month.expenses.unshift({
-                id: `exp_rent_${monthKey}`,
-                label: 'Crédit, assurance & frais bien locatif (report auto)',
+            month.fixedCharges.push({
+                id: `fx_rent_${monthKey}`,
+                name: 'Crédit, assurance & frais bien locatif (report auto)',
+                kind: 'fixed',
                 amount: metrics.totalOutflow,
-                date: `${monthKey}-05`,
-                source: 'residual',
-                familyId: famId,
+                note: 'Report automatique depuis Bien Locatif',
+                paid: wasPaid,
                 syncSource: 'rental_auto'
             });
         }
