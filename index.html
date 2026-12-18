@@ -332,6 +332,40 @@
                             <p id="incTargetHint" class="text-[11px] text-slate-500 mt-1">Une entrée pure augmente votre budget disponible du mois.</p>
                         </div>
 
+                        <!-- Option dépliable : Détail fiche de paie (Entrée pure uniquement) -->
+                        <div id="incPayslipWrapper" class="space-y-2">
+                            <button type="button" onclick="togglePayslipPanel('inc')" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition">
+                                <span id="incPayslipArrow">▸</span> Détail fiche de paie (optionnel : Net avant impôt, Impôt, Transport)
+                            </button>
+                            <div id="incPayslipPanel" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    <div>
+                                        <label class="block text-[10px] font-semibold text-slate-600 mb-1">Net avant impôt (€)</label>
+                                        <input type="number" step="0.01" min="0" id="incGrossNet" oninput="recalcPayslipTotal('inc')" placeholder="0.00" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold tabular-nums" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-semibold text-rose-600 mb-1">Impôt / PAS (- €)</label>
+                                        <input type="number" step="0.01" min="0" id="incTaxWithheld" oninput="recalcPayslipTotal('inc')" placeholder="0.00" class="w-full px-2.5 py-1.5 rounded-lg border border-rose-200 bg-white text-xs font-semibold tabular-nums text-rose-700" />
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-semibold text-emerald-700 mb-1">Transport (+ €)</label>
+                                        <input type="number" step="0.01" min="0" id="incTransportAllowance" oninput="recalcPayslipTotal('inc')" placeholder="0.00" class="w-full px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-white text-xs font-semibold tabular-nums text-emerald-700" />
+                                    </div>
+                                </div>
+                                <div id="incPayslipPreview" class="text-[11px] font-semibold text-slate-600 flex items-center justify-between pt-1 border-t border-slate-200/70 tabular-nums">
+                                    <span>Net crédité calculé :</span>
+                                    <span id="incPayslipComputed" class="font-extrabold text-emerald-700">0,00 €</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Option : Lier un remboursement à une étiquette de dépense -->
+                        <div id="incRefundFamilyWrapper" class="hidden space-y-1.5">
+                            <label class="block text-xs font-semibold text-slate-700">Lier à une famille de dépense (optionnel)</label>
+                            <select id="incRefundFamily" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white transition focus:outline-none focus:ring-2 focus:ring-sky-600"></select>
+                            <p class="text-[11px] text-slate-500">Permet de calculer le coût net réel de l'étiquette (Dépenses − Remboursements liés).</p>
+                        </div>
+
                         <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm font-bold shadow-sm transition">
                             Ajouter au mois
                         </button>
@@ -638,6 +672,24 @@
                             <div class="text-[11px] font-bold uppercase text-slate-300">Solde Net Annuel</div>
                             <div id="annBudgetNet" class="font-display text-xl font-extrabold text-white mt-1">0,00 €</div>
                             <div class="text-[11px] text-emerald-300 mt-0.5">Entrées − Sorties totales</div>
+                        </div>
+                    </div>
+
+                    <!-- Mini-synthèse annuelle fiche de paie (affichée si renseignée) -->
+                    <div id="annPayslipSummaryBar" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 tabular-nums">
+                        <div class="p-3.5 rounded-xl bg-rose-50/60 border border-rose-200/80 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-[11px] font-bold uppercase text-rose-800">Impôts prélevés à la source (année)</div>
+                                <div class="text-[11px] text-rose-700/90 mt-0.5">Cumul des prélèvements (PAS) saisis sur vos fiches de paie</div>
+                            </div>
+                            <div id="annBudgetTaxWithheld" class="font-display text-lg font-extrabold text-rose-900 shrink-0">0,00 €</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-sky-50/60 border border-sky-200/80 flex items-center justify-between gap-3">
+                            <div>
+                                <div class="text-[11px] font-bold uppercase text-sky-800">Prise en charge transport (année)</div>
+                                <div class="text-[11px] text-sky-700/90 mt-0.5">Cumul des versements transport employeur saisis</div>
+                            </div>
+                            <div id="annBudgetTransportAllowance" class="font-display text-lg font-extrabold text-sky-900 shrink-0">0,00 €</div>
                         </div>
                     </div>
 
@@ -965,11 +1017,11 @@
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Type de mouvement</label>
                 <div class="grid grid-cols-2 gap-2">
                     <label class="cursor-pointer">
-                        <input type="radio" name="editIncKind" value="pure" class="peer sr-only" />
+                        <input type="radio" name="editIncKind" value="pure" onchange="toggleEditIncomeKindUI()" class="peer sr-only" />
                         <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">Entrée pure</div>
                     </label>
                     <label class="cursor-pointer">
-                        <input type="radio" name="editIncKind" value="refund" class="peer sr-only" />
+                        <input type="radio" name="editIncKind" value="refund" onchange="toggleEditIncomeKindUI()" class="peer sr-only" />
                         <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-sky-600 peer-checked:text-white peer-checked:border-sky-600 transition">Remboursement</div>
                     </label>
                 </div>
@@ -991,6 +1043,35 @@
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Affecter à</label>
                 <select id="editIncTarget" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+            </div>
+            <div id="editIncPayslipWrapper" class="space-y-2">
+                <button type="button" onclick="togglePayslipPanel('editInc')" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition">
+                    <span id="editIncPayslipArrow">▸</span> Détail fiche de paie (optionnel)
+                </button>
+                <div id="editIncPayslipPanel" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-600 mb-1">Net av. impôt</label>
+                            <input type="number" step="0.01" min="0" id="editIncGrossNet" oninput="recalcPayslipTotal('editInc')" placeholder="0.00" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold tabular-nums" />
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-rose-600 mb-1">Impôt (- €)</label>
+                            <input type="number" step="0.01" min="0" id="editIncTaxWithheld" oninput="recalcPayslipTotal('editInc')" placeholder="0.00" class="w-full px-2 py-1.5 rounded-lg border border-rose-200 bg-white text-xs font-semibold tabular-nums text-rose-700" />
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-emerald-700 mb-1">Transport (+ €)</label>
+                            <input type="number" step="0.01" min="0" id="editIncTransportAllowance" oninput="recalcPayslipTotal('editInc')" placeholder="0.00" class="w-full px-2 py-1.5 rounded-lg border border-emerald-200 bg-white text-xs font-semibold tabular-nums text-emerald-700" />
+                        </div>
+                    </div>
+                    <div class="text-[11px] font-semibold text-slate-600 flex items-center justify-between pt-1 border-t border-slate-200/70 tabular-nums">
+                        <span>Net crédité calculé :</span>
+                        <span id="editIncPayslipComputed" class="font-extrabold text-emerald-700">0,00 €</span>
+                    </div>
+                </div>
+            </div>
+            <div id="editIncRefundFamilyWrapper" class="hidden space-y-1">
+                <label class="block text-xs font-semibold text-slate-600">Lier à une famille de dépense (optionnel)</label>
+                <select id="editIncRefundFamily" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-sky-600"></select>
             </div>
             <div class="flex items-center justify-end gap-2 pt-2">
                 <button type="button" onclick="closeEditIncomeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">Annuler</button>
@@ -1630,6 +1711,48 @@
             if (hint) hint.textContent = kind === 'refund'
                 ? 'Un remboursement peut créditer votre Reste à vivre ou directement une enveloppe.'
                 : 'Une entrée pure (salaire, revenu…) augmente votre disponible du mois.';
+            document.getElementById('incPayslipWrapper')?.classList.toggle('hidden', kind !== 'pure');
+            document.getElementById('incRefundFamilyWrapper')?.classList.toggle('hidden', kind !== 'refund');
+        }
+
+        function toggleEditIncomeKindUI() {
+            const kind = document.querySelector('input[name="editIncKind"]:checked')?.value || 'pure';
+            document.getElementById('editIncPayslipWrapper')?.classList.toggle('hidden', kind !== 'pure');
+            document.getElementById('editIncRefundFamilyWrapper')?.classList.toggle('hidden', kind !== 'refund');
+        }
+
+        function togglePayslipPanel(prefix, forceOpen = null) {
+            const panel = document.getElementById(`${prefix}PayslipPanel`);
+            const arrow = document.getElementById(`${prefix}PayslipArrow`);
+            if (!panel) return;
+            const shouldOpen = forceOpen !== null ? forceOpen : panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !shouldOpen);
+            if (arrow) arrow.textContent = shouldOpen ? '▾' : '▸';
+        }
+
+        function recalcPayslipTotal(prefix) {
+            const gross = parseFloat(document.getElementById(`${prefix}GrossNet`)?.value) || 0;
+            const tax = parseFloat(document.getElementById(`${prefix}TaxWithheld`)?.value) || 0;
+            const transport = parseFloat(document.getElementById(`${prefix}TransportAllowance`)?.value) || 0;
+            const net = round2(gross - tax + transport);
+            const computedEl = document.getElementById(`${prefix}PayslipComputed`);
+            if (computedEl) computedEl.textContent = formatEuro(net);
+            const amountEl = document.getElementById(prefix === 'inc' ? 'incAmount' : 'editIncAmount');
+            if (amountEl && (gross > 0 || tax > 0 || transport > 0) && net > 0) {
+                amountEl.value = String(net);
+            }
+        }
+
+        function readPayslipFromForm(prefix) {
+            const gross = parseFloat(document.getElementById(`${prefix}GrossNet`)?.value) || 0;
+            const tax = parseFloat(document.getElementById(`${prefix}TaxWithheld`)?.value) || 0;
+            const transport = parseFloat(document.getElementById(`${prefix}TransportAllowance`)?.value) || 0;
+            if (gross <= 0 && tax <= 0 && transport <= 0) return null;
+            return {
+                grossNet: round2(gross),
+                taxWithheld: round2(tax),
+                transportAllowance: round2(transport)
+            };
         }
 
         function addIncomeEntry(event) {
@@ -1647,9 +1770,27 @@
                 const env = db.envelopes.find(e => e.id === target);
                 if (env) env.balance = round2((Number(env.balance) || 0) + amount);
             }
-            month.incomes.unshift({ id: 'inc_' + generateId(), kind, label, amount: round2(amount), date: date || `${currentMonthKey}-01`, target });
+            const entry = {
+                id: 'inc_' + generateId(),
+                kind, label, amount: round2(amount),
+                date: date || `${currentMonthKey}-01`, target
+            };
+            if (kind === 'pure') {
+                const payslip = readPayslipFromForm('inc');
+                if (payslip) entry.payslip = payslip;
+            } else {
+                const linkedFam = document.getElementById('incRefundFamily')?.value || '';
+                if (linkedFam) entry.linkedFamilyId = linkedFam;
+            }
+            month.incomes.unshift(entry);
             document.getElementById('incLabel').value = '';
             document.getElementById('incAmount').value = '';
+            ['incGrossNet', 'incTaxWithheld', 'incTransportAllowance'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            if (document.getElementById('incPayslipComputed')) document.getElementById('incPayslipComputed').textContent = '0,00 €';
+            togglePayslipPanel('inc', false);
             if (monthKey !== currentMonthKey) currentMonthKey = monthKey;
             saveDatabase();
             showToast(kind === 'refund' ? 'Remboursement ajouté' : 'Entrée pure ajoutée', 'success');
@@ -1665,12 +1806,29 @@
                 ...db.envelopes.map(env => `<option value="${env.id}">Enveloppe : ${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`)
             ].join('');
             targetSelect.value = inc.target || 'residual';
+
+            const refFamSelect = document.getElementById('editIncRefundFamily');
+            if (refFamSelect) {
+                refFamSelect.innerHTML = `<option value="">— Aucune étiquette liée —</option>` + buildFamilyOptgroupOptionsHtml();
+                refFamSelect.value = inc.linkedFamilyId || '';
+            }
+
             document.getElementById('editIncId').value = inc.id;
             document.getElementById('editIncLabel').value = inc.label || '';
             document.getElementById('editIncAmount').value = String(Number(inc.amount) || 0);
             document.getElementById('editIncDate').value = inc.date || `${currentMonthKey}-01`;
+
+            const p = inc.payslip || null;
+            document.getElementById('editIncGrossNet').value = p && p.grossNet ? String(p.grossNet) : '';
+            document.getElementById('editIncTaxWithheld').value = p && p.taxWithheld ? String(p.taxWithheld) : '';
+            document.getElementById('editIncTransportAllowance').value = p && p.transportAllowance ? String(p.transportAllowance) : '';
+            const computedEl = document.getElementById('editIncPayslipComputed');
+            if (computedEl) computedEl.textContent = p ? formatEuro(round2((p.grossNet || 0) - (p.taxWithheld || 0) + (p.transportAllowance || 0))) : '0,00 €';
+            togglePayslipPanel('editInc', Boolean(p));
+
             const radio = document.querySelector(`input[name="editIncKind"][value="${inc.kind === 'refund' ? 'refund' : 'pure'}"]`);
             if (radio) radio.checked = true;
+            toggleEditIncomeKindUI();
             document.getElementById('editIncomeModal').classList.remove('hidden');
         }
 
@@ -1701,6 +1859,16 @@
             }
 
             const updated = { ...oldInc, kind, label, amount: round2(amount), date, target: newTarget };
+            delete updated.payslip;
+            delete updated.linkedFamilyId;
+            if (kind === 'pure') {
+                const payslip = readPayslipFromForm('editInc');
+                if (payslip) updated.payslip = payslip;
+            } else {
+                const linkedFam = document.getElementById('editIncRefundFamily')?.value || '';
+                if (linkedFam) updated.linkedFamilyId = linkedFam;
+            }
+
             const targetMonthKey = /^\d{4}-\d{2}/.test(date) ? date.slice(0, 7) : currentMonthKey;
             if (targetMonthKey === currentMonthKey) {
                 oldMonth.incomes[idx] = updated;
@@ -1981,11 +2149,17 @@
             const monthlyResidualExpenses = new Array(12).fill(0);
             const monthlyFixedSent = new Array(12).fill(0);
             const monthlyEnvelopesSent = new Array(12).fill(0);
+            let totalTaxWithheld = 0;
+            let totalTransportAllowance = 0;
 
             const groupMonthly = {};
             const familyMonthly = {};
+            const familyRefundsAnnual = {};
             db.expenseGroups.forEach(g => { groupMonthly[g.id] = new Array(12).fill(0); });
-            db.expenseFamilies.forEach(f => { familyMonthly[f.id] = new Array(12).fill(0); });
+            db.expenseFamilies.forEach(f => {
+                familyMonthly[f.id] = new Array(12).fill(0);
+                familyRefundsAnnual[f.id] = 0;
+            });
 
             for (let m = 0; m < 12; m++) {
                 const mk = `${yearStr}-${String(m + 1).padStart(2, '0')}`;
@@ -1996,8 +2170,18 @@
                 incList.forEach(i => {
                     const amt = Number(i.amount) || 0;
                     monthlyIncomes[m] = round2(monthlyIncomes[m] + amt);
-                    if (i.kind === 'refund') monthlyRefunds[m] = round2(monthlyRefunds[m] + amt);
-                    else monthlyPureIncomes[m] = round2(monthlyPureIncomes[m] + amt);
+                    if (i.kind === 'refund') {
+                        monthlyRefunds[m] = round2(monthlyRefunds[m] + amt);
+                        if (i.linkedFamilyId && familyRefundsAnnual.hasOwnProperty(i.linkedFamilyId)) {
+                            familyRefundsAnnual[i.linkedFamilyId] = round2(familyRefundsAnnual[i.linkedFamilyId] + amt);
+                        }
+                    } else {
+                        monthlyPureIncomes[m] = round2(monthlyPureIncomes[m] + amt);
+                        if (i.payslip) {
+                            totalTaxWithheld = round2(totalTaxWithheld + (Number(i.payslip.taxWithheld) || 0));
+                            totalTransportAllowance = round2(totalTransportAllowance + (Number(i.payslip.transportAllowance) || 0));
+                        }
+                    }
                 });
 
                 if (month.fixedSent) monthlyFixedSent[m] = round2(Number(month.fixedSentTotal) || 0);
@@ -2030,7 +2214,8 @@
                 yearStr,
                 monthlyIncomes, monthlyResidualExpenses, monthlyFixedSent, monthlyEnvelopesSent,
                 totalIncome, totalPureIncome, totalRefunds, totalResidual, totalFixed, totalEnvelopes, netBalance,
-                groupMonthly, familyMonthly
+                totalTaxWithheld, totalTransportAllowance,
+                groupMonthly, familyMonthly, familyRefundsAnnual
             };
         }
 
@@ -2049,6 +2234,17 @@
             const netEl = document.getElementById('annBudgetNet');
             netEl.textContent = formatEuro(report.netBalance);
             netEl.className = `font-display text-xl font-extrabold mt-1 ${report.netBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            // Mini-synthèse annuelle fiche de paie (Impôts PAS & Transport employeur)
+            const payslipBar = document.getElementById('annPayslipSummaryBar');
+            if (payslipBar) {
+                const hasPayslipData = report.totalTaxWithheld > 0 || report.totalTransportAllowance > 0;
+                payslipBar.classList.toggle('hidden', !hasPayslipData);
+                if (hasPayslipData) {
+                    document.getElementById('annBudgetTaxWithheld').textContent = `-${formatEuro(report.totalTaxWithheld)}`;
+                    document.getElementById('annBudgetTransportAllowance').textContent = `+${formatEuro(report.totalTransportAllowance)}`;
+                }
+            }
 
             // Rendu du tableau annuel dépliable
             const tbody = document.getElementById('budgetAnnualTableBody');
@@ -2077,9 +2273,14 @@
                         children.forEach(fam => {
                             const fMonths = report.familyMonthly[fam.id] || new Array(12).fill(0);
                             const fTotal = round2(fMonths.reduce((a, b) => a + b, 0));
+                            const fRefund = report.familyRefundsAnnual[fam.id] || 0;
+                            const fNet = round2(fTotal - fRefund);
                             rowsHtml.push(`
                                 <tr class="hover:bg-indigo-50/30 transition text-slate-600">
-                                    <td class="py-2 px-3 pl-9 sticky left-0 bg-white z-10 truncate font-medium">${escapeHtml(fam.name)}</td>
+                                    <td class="py-2 px-3 pl-9 sticky left-0 bg-white z-10 font-medium">
+                                        <div class="truncate">${escapeHtml(fam.name)}</div>
+                                        ${fRefund > 0 ? `<div class="text-[10px] text-sky-700 font-semibold">Remb. -${formatEuroShort(fRefund)} • Net ${formatEuroShort(fNet)}</div>` : ''}
+                                    </td>
                                     ${fMonths.map(v => `<td class="py-2 px-2 text-right ${v > 0 ? 'text-slate-700' : 'text-slate-300'}">${v > 0 ? formatEuroShort(v) : '—'}</td>`).join('')}
                                     <td class="py-2 px-3 text-right bg-slate-50/80 font-bold text-slate-800">${formatEuro(fTotal)}</td>
                                     <td class="py-2 px-3 text-right bg-slate-50/80 text-slate-500">${formatEuro(fTotal / 12)}</td>
@@ -2089,7 +2290,6 @@
                     }
                 });
 
-                // Ligne Total général Reste à vivre
                 rowsHtml.push(`
                     <tr class="bg-slate-900 text-white font-extrabold">
                         <td class="py-3 px-3 sticky left-0 bg-slate-900 z-10">TOTAL Dépenses (Reste à vivre)</td>
@@ -2419,32 +2619,44 @@
             const remEl = document.getElementById('kpiRemaining');
             remEl.textContent = formatEuro(summary.remaining);
             remEl.className = `font-display text-2xl sm:text-3xl font-extrabold mt-1.5 tabular-nums ${summary.remaining >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
             document.getElementById('kpiIncome').textContent = formatEuro(summary.totalIncome);
             document.getElementById('kpiIncomeSub').textContent = `Entrées pures : ${formatEuro(summary.totalPureIncome)} • Remb. : ${formatEuro(summary.totalRefunds)}`;
+
             document.getElementById('kpiFixed').textContent = formatEuro(summary.fixedSentTotal);
             document.getElementById('kpiFixedSub').textContent = `Payé : ${formatEuro(summary.totalPaidFixed)} / Postes : ${formatEuro(summary.totalFixedPlanned)}`;
+
             document.getElementById('kpiEnvelopesTotal').textContent = formatEuro(summary.totalEnvelopesBalance);
             document.getElementById('kpiEnvelopesAllocSub').textContent = `Envoyé ce mois : ${formatEuro(summary.envelopesSentTotal)}`;
+
             document.getElementById('deficitAlert').classList.toggle('hidden', summary.remaining >= 0);
 
             populateAccountSelects();
 
-            // Calcul totaux par étiquette & par grande famille (Reste à vivre)
+            // Calcul totaux par étiquette & remboursements liés (Reste à vivre)
             const residualExpList = month.expenses.filter(exp => !exp.source || exp.source === 'residual');
             const totalResidualSpent = round2(residualExpList.reduce((s, e) => s + (Number(e.amount) || 0), 0));
             const famTotalsMap = {};
-            db.expenseFamilies.forEach(f => { famTotalsMap[f.id] = 0; });
+            const famRefundsMap = {};
+            db.expenseFamilies.forEach(f => { famTotalsMap[f.id] = 0; famRefundsMap[f.id] = 0; });
             residualExpList.forEach(exp => {
                 const fid = (exp.familyId && famTotalsMap.hasOwnProperty(exp.familyId)) ? exp.familyId : getDefaultFamilyId();
                 famTotalsMap[fid] = round2(famTotalsMap[fid] + (Number(exp.amount) || 0));
             });
+            month.incomes.forEach(inc => {
+                if (inc.kind === 'refund' && inc.linkedFamilyId && famRefundsMap.hasOwnProperty(inc.linkedFamilyId)) {
+                    famRefundsMap[inc.linkedFamilyId] = round2(famRefundsMap[inc.linkedFamilyId] + (Number(inc.amount) || 0));
+                }
+            });
 
-            // Rendu groupé : Grandes Familles -> Détail par Étiquette
+            // Rendu groupé : Grandes Familles -> Détail par Étiquette (avec coût net réel si remboursement)
             const famGridEl = document.getElementById('expenseFamilyTotalsGrid');
             if (famGridEl) {
                 famGridEl.innerHTML = db.expenseGroups.map(grp => {
                     const children = db.expenseFamilies.filter(f => f.groupId === grp.id);
                     const grpTotal = round2(children.reduce((s, f) => s + (famTotalsMap[f.id] || 0), 0));
+                    const grpRefund = round2(children.reduce((s, f) => s + (famRefundsMap[f.id] || 0), 0));
+                    const grpNet = round2(grpTotal - grpRefund);
                     const grpPct = totalResidualSpent > 0 ? Math.min(100, Math.round((grpTotal / totalResidualSpent) * 100)) : 0;
 
                     return `
@@ -2456,6 +2668,7 @@
                                         <span class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(grp.name)}</span>
                                     </div>
                                     <div class="flex items-center gap-2 shrink-0">
+                                        ${grpRefund > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">Net : ${formatEuro(grpNet)}</span>` : ''}
                                         <span class="text-[11px] font-bold text-slate-500">${grpPct}%</span>
                                         <span class="text-xs sm:text-sm font-extrabold text-slate-900">${formatEuro(grpTotal)}</span>
                                     </div>
@@ -2469,11 +2682,20 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
                                 ${children.map(f => {
                                     const amt = famTotalsMap[f.id] || 0;
+                                    const refAmt = famRefundsMap[f.id] || 0;
+                                    const netAmt = round2(amt - refAmt);
                                     const pct = grpTotal > 0 ? Math.round((amt / grpTotal) * 100) : 0;
                                     return `
-                                        <div class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200/70 flex items-center justify-between gap-2 text-xs">
-                                            <span class="font-medium text-slate-700 truncate">${escapeHtml(f.name)}</span>
-                                            <span class="font-bold text-slate-900 shrink-0">${formatEuro(amt)} <span class="text-[10px] font-semibold text-slate-400">(${pct}%)</span></span>
+                                        <div class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200/70 space-y-0.5 text-xs">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="font-medium text-slate-700 truncate">${escapeHtml(f.name)}</span>
+                                                <span class="font-bold text-slate-900 shrink-0">${formatEuro(amt)} <span class="text-[10px] font-semibold text-slate-400">(${pct}%)</span></span>
+                                            </div>
+                                            ${refAmt > 0 ? `
+                                            <div class="flex items-center justify-between text-[10px] font-semibold text-sky-700 pt-0.5 border-t border-slate-100">
+                                                <span>Remb. : +${formatEuro(refAmt)}</span>
+                                                <span class="font-extrabold ${netAmt <= 0 ? 'text-emerald-700' : 'text-slate-800'}">Coût net : ${formatEuro(netAmt)}</span>
+                                            </div>` : ''}
                                         </div>`;
                                 }).join('')}
                             </div>` : `<div class="text-[11px] text-slate-400 italic">Aucune étiquette dans ce groupe.</div>`}
@@ -2549,16 +2771,31 @@
                 ? `<div class="p-6 text-center text-xs sm:text-sm text-slate-400">Aucune entrée ou remboursement enregistré ce mois-ci.</div>`
                 : month.incomes.map(inc => {
                     const isRefund = inc.kind === 'refund';
+                    let payslipBadge = '';
+                    if (!isRefund && inc.payslip) {
+                        const parts = [];
+                        if (inc.payslip.grossNet > 0) parts.push(`Net av. impôt ${formatEuro(inc.payslip.grossNet)}`);
+                        if (inc.payslip.taxWithheld > 0) parts.push(`Impôt -${formatEuro(inc.payslip.taxWithheld)}`);
+                        if (inc.payslip.transportAllowance > 0) parts.push(`Transport +${formatEuro(inc.payslip.transportAllowance)}`);
+                        if (parts.length > 0) {
+                            payslipBadge = `<div class="mt-1 text-[10px] font-semibold text-indigo-800 bg-indigo-50/80 border border-indigo-100 rounded-lg px-2 py-0.5 inline-block">${escapeHtml(parts.join(' • '))}</div>`;
+                        }
+                    }
+                    const linkedFamBadge = (isRefund && inc.linkedFamilyId)
+                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white text-slate-700 border border-slate-200">↳ ${escapeHtml(getFamilyName(inc.linkedFamilyId))}</span>`
+                        : '';
                     return `
                         <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
                             <div class="flex items-center gap-3 min-w-0">
                                 <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg shrink-0 tabular-nums">${escapeHtml(inc.date ? inc.date.slice(5) : '')}</span>
                                 <div class="min-w-0">
                                     <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(inc.label)}</div>
-                                    <div class="flex items-center gap-2 flex-wrap mt-1">
+                                    <div class="flex items-center gap-1.5 flex-wrap mt-1">
                                         <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${isRefund ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">${isRefund ? 'Remboursement' : 'Entrée pure'}</span>
                                         <span class="text-[11px] text-slate-500 font-medium">→ ${escapeHtml(getAccountName(inc.target))}</span>
+                                        ${linkedFamBadge}
                                     </div>
+                                    ${payslipBadge}
                                 </div>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0 tabular-nums">
@@ -2681,6 +2918,13 @@
                 const prevFam = famSelect.value;
                 famSelect.innerHTML = buildFamilyOptgroupOptionsHtml();
                 if (prevFam && [...famSelect.options].some(o => o.value === prevFam)) famSelect.value = prevFam;
+            }
+
+            const refundFamSelect = document.getElementById('incRefundFamily');
+            if (refundFamSelect) {
+                const prevRefFam = refundFamSelect.value;
+                refundFamSelect.innerHTML = `<option value="">— Aucune étiquette liée —</option>` + buildFamilyOptgroupOptionsHtml();
+                if (prevRefFam && [...refundFamSelect.options].some(o => o.value === prevRefFam)) refundFamSelect.value = prevRefFam;
             }
 
             const filterSelect = document.getElementById('filterExpenseFamily');
