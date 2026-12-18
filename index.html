@@ -813,8 +813,33 @@
                             <h3 class="font-display text-base font-extrabold text-slate-900">Données du mois locatif</h3>
                             <p class="text-xs text-slate-500">Modifiez les montants : tout est enregistré automatiquement pour le mois sélectionné.</p>
                         </div>
-                        <button type="button" onclick="copyPreviousRentalMonth()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
-                            Reporter le mois précédent
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button type="button" onclick="copyPreviousRentalMonth()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+                                Reporter le mois précédent
+                            </button>
+                            <button type="button" onclick="fillRentalYearFromCurrent(false)" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-2xs" title="Remplit les autres mois de l'année non encore saisis">
+                                Appliquer à l'année (vides)
+                            </button>
+                            <button type="button" onclick="fillRentalYearFromCurrent(true)" class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-bold transition" title="Écrase les 12 mois de l'année avec ce modèle">
+                                Écraser les 12 mois
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Barre de report automatique vers Budget Perso -->
+                    <div class="rounded-xl p-3.5 bg-slate-50 border border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-0.5">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-extrabold text-slate-900">Report automatique vers Budget Perso</span>
+                                <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                                    <input type="checkbox" id="rAutoSyncBudget" onchange="toggleRentalAutoSyncBudget(this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500" />
+                                    <span>Activer pour l'année</span>
+                                </label>
+                            </div>
+                            <p id="rSyncBudgetStatus" class="text-[11px] text-slate-500">Reporte les encaissements (loyer + charges) et sorties locatives sur chaque mois du Budget Perso sans doublon.</p>
+                        </div>
+                        <button type="button" onclick="syncRentalYearToBudget(true)" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-2xs">
+                            Reporter l'année maintenant
                         </button>
                     </div>
 
@@ -834,9 +859,14 @@
                         <div class="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-4 space-y-3">
                             <h4 class="font-display text-sm font-extrabold text-indigo-900">2. Crédit Immobilier</h4>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Intérêts + Assurance emprunteur (€)</label>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Intérêts d'emprunt (€)</label>
                                 <input type="number" step="0.01" id="rLoanInterest" onchange="updateRentalField('loanInterest', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
                                 <p class="text-[11px] text-indigo-700 mt-0.5">Déductible au régime réel</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Assurance emprunteur (€)</label>
+                                <input type="number" step="0.01" id="rBorrowerInsurance" onchange="updateRentalField('borrowerInsurance', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold" />
+                                <p class="text-[11px] text-indigo-700 mt-0.5">Case dédiée • Déductible au réel</p>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">Capital remboursé (€)</label>
@@ -909,8 +939,71 @@
                             <p class="text-xs text-slate-500">Synthèse consolidée sur l'année du mois en cours pour préparer votre déclaration (2044 / LMNP réel).</p>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
+                            <div class="flex items-center bg-slate-100/90 rounded-xl border border-slate-200/80 px-1 py-1">
+                                <button type="button" onclick="changeRentalAnnualYear(-1)" class="px-2 py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition" title="Année précédente">‹</button>
+                                <span id="rentalAnnualYearLabel" class="px-3 text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">2026</span>
+                                <button type="button" onclick="changeRentalAnnualYear(1)" class="px-2 py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition" title="Année suivante">›</button>
+                            </div>
                             <button type="button" onclick="copyTaxSummaryToClipboard()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Copier le résumé fiscal</button>
                             <button type="button" onclick="exportRentalYearCsv()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold transition">Export CSV</button>
+                        </div>
+                    </div>
+
+                    <!-- Saisie annuelle du crédit immobilier sur un seul écran -->
+                    <div class="bg-indigo-50/50 border border-indigo-200/80 rounded-2xl p-4 space-y-3.5">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h4 class="font-display text-sm font-extrabold text-indigo-950">Saisie annuelle du crédit immobilier (12 mois sur 1 écran)</h4>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">Édition directe</span>
+                                </div>
+                                <p class="text-xs text-indigo-900/80 mt-0.5">Renseignez chaque mois vos montants exacts d'<strong>Intérêts</strong>, <strong>Assurance emprunteur</strong> (déductibles) et <strong>Capital</strong> (trésorerie).</p>
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <button type="button" onclick="toggleLoanSchedulePastePanel()" class="px-3 py-1.5 rounded-xl border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-900 text-xs font-bold transition">
+                                    Coller tableau banque
+                                </button>
+                                <button type="button" onclick="clearRentalLoanYear()" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold transition">
+                                    Vider l'année crédit
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Zone de collage rapide d'un tableau d'amortissement (12 lignes : intérêts ; assurance ; capital) -->
+                        <div id="loanSchedulePastePanel" class="hidden bg-white border border-indigo-200 rounded-xl p-3.5 space-y-2.5">
+                            <p class="text-[11px] text-slate-600">
+                                Collez 12 lignes (une par mois, de Janvier à Décembre) séparées par tabulation, point-virgule ou espace :
+                                <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">intérêts assurance capital</code> (ou <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">intérêts capital</code>).
+                            </p>
+                            <textarea id="loanSchedulePasteInput" rows="4" placeholder="165 18 340&#10;164 18 341&#10;..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                            <div class="flex items-center justify-end gap-2">
+                                <button type="button" onclick="toggleLoanSchedulePastePanel(false)" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Annuler</button>
+                                <button type="button" onclick="applyLoanSchedulePaste()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Appliquer aux 12 mois</button>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto border border-indigo-200/80 rounded-xl bg-white tabular-nums">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-indigo-950 text-white font-bold">
+                                    <tr>
+                                        <th class="py-2.5 px-3">Poste crédit</th>
+                                        <th class="py-2 px-1.5 text-center">Jan</th>
+                                        <th class="py-2 px-1.5 text-center">Fév</th>
+                                        <th class="py-2 px-1.5 text-center">Mar</th>
+                                        <th class="py-2 px-1.5 text-center">Avr</th>
+                                        <th class="py-2 px-1.5 text-center">Mai</th>
+                                        <th class="py-2 px-1.5 text-center">Juin</th>
+                                        <th class="py-2 px-1.5 text-center">Juil</th>
+                                        <th class="py-2 px-1.5 text-center">Août</th>
+                                        <th class="py-2 px-1.5 text-center">Sep</th>
+                                        <th class="py-2 px-1.5 text-center">Oct</th>
+                                        <th class="py-2 px-1.5 text-center">Nov</th>
+                                        <th class="py-2 px-1.5 text-center">Déc</th>
+                                        <th class="py-2.5 px-3 text-right bg-indigo-900">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rentalLoanAnnualEditorBody" class="divide-y divide-slate-100"></tbody>
+                            </table>
                         </div>
                     </div>
 
@@ -937,8 +1030,9 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80 text-xs tabular-nums">
-                        <div><span class="text-slate-500 block">Intérêts & ass. prêt</span><span id="postInterest" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
+                    <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80 text-xs tabular-nums">
+                        <div><span class="text-slate-500 block">Intérêts prêt</span><span id="postInterest" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
+                        <div><span class="text-slate-500 block">Assurance emprunteur</span><span id="postBorrowerInsurance" class="font-bold text-indigo-700 text-sm">0,00 €</span></div>
                         <div><span class="text-slate-500 block">Assurances (PNO/GLI)</span><span id="postInsurance" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
                         <div><span class="text-slate-500 block">Frais de gestion / agence</span><span id="postAgency" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
                         <div><span class="text-slate-500 block">Impôts & taxes</span><span id="postTaxes" class="font-bold text-slate-900 text-sm">0,00 €</span></div>
@@ -953,6 +1047,7 @@
                                     <th class="py-3 px-3 text-right">Loyer HC</th>
                                     <th class="py-3 px-3 text-right">Charges in</th>
                                     <th class="py-3 px-3 text-right">Intérêts</th>
+                                    <th class="py-3 px-3 text-right">Ass. empr.</th>
                                     <th class="py-3 px-3 text-right">Frais & Taxes</th>
                                     <th class="py-3 px-3 text-right">Travaux</th>
                                     <th class="py-3 px-3 text-right">Capital</th>
@@ -1131,7 +1226,7 @@
         let currentRentalTab = 'monthly';
         let currentMonthKey = getCurrentMonthKey();
         let selectedAnnualYear = new Date().getFullYear();
-
+        let selectedRentalAnnualYear = new Date().getFullYear();
         let expandedAnnualGroups = new Set();
 
         let chartMonthlyEvolutionInstance = null;
@@ -1284,6 +1379,7 @@
 
             return {
                 updatedAt: raw.updatedAt || new Date().toISOString(),
+                rentalAutoSyncBudget: Boolean(raw.rentalAutoSyncBudget),
                 expenseGroups: groups,
                 expenseFamilies,
                 envelopes: Array.isArray(raw.envelopes) ? raw.envelopes : base.envelopes,
@@ -1318,12 +1414,12 @@
         function ensureRentalMonthStructure(monthKey) {
             if (!db.rentalMonths[monthKey]) {
                 db.rentalMonths[monthKey] = {
-                    rentHc: 0, chargesIn: 0, loanInterest: 0, loanPrincipal: 0,
+                    rentHc: 0, chargesIn: 0, loanInterest: 0, borrowerInsurance: 0, loanPrincipal: 0,
                     insurance: 0, agencyFee: 0, taxes: 0, otherFees: 0, works: []
                 };
             }
             const rm = db.rentalMonths[monthKey];
-            ['rentHc', 'chargesIn', 'loanInterest', 'loanPrincipal', 'insurance', 'agencyFee', 'taxes', 'otherFees'].forEach(k => {
+            ['rentHc', 'chargesIn', 'loanInterest', 'borrowerInsurance', 'loanPrincipal', 'insurance', 'agencyFee', 'taxes', 'otherFees'].forEach(k => {
                 rm[k] = Number(rm[k]) || 0;
             });
             if (!Array.isArray(rm.works)) rm.works = [];
@@ -1542,14 +1638,10 @@
             const date = new Date(Number(yStr), Number(mStr) - 1 + delta, 1);
             currentMonthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
             selectedAnnualYear = date.getFullYear();
+            selectedRentalAnnualYear = date.getFullYear();
             ensureMonthStructure(currentMonthKey);
             ensureRentalMonthStructure(currentMonthKey);
             renderAll();
-        }
-
-        function changeAnnualYear(delta) {
-            selectedAnnualYear += delta;
-            renderBudgetAnnual();
         }
 
         function getPreviousMonthKey(monthKey) {
@@ -1583,8 +1675,14 @@
                 document.getElementById(btnId).className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap ${key === tab ? 'tab-active' : 'tab-inactive'}`;
             });
             if (tab === 'annual') {
+                selectedAnnualYear = Number(currentMonthKey.slice(0, 4));
                 renderBudgetAnnual();
             }
+        }
+
+        function changeAnnualYear(delta) {
+            selectedAnnualYear += delta;
+            renderBudgetAnnual();
         }
 
         function switchRentalTab(tab) {
@@ -1593,6 +1691,11 @@
             document.getElementById('rentalViewAnnual').classList.toggle('hidden', tab !== 'annual');
             document.getElementById('rTabMonthly').className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${tab === 'monthly' ? 'tab-active' : 'tab-inactive'}`;
             document.getElementById('rTabAnnual').className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${tab === 'annual' ? 'tab-active' : 'tab-inactive'}`;
+            renderRental();
+        }
+
+        function changeRentalAnnualYear(delta) {
+            selectedRentalAnnualYear += delta;
             renderRental();
         }
 
@@ -2426,6 +2529,9 @@
             const rm = ensureRentalMonthStructure(currentMonthKey);
             const num = parseFloat(value);
             rm[field] = isNaN(num) ? 0 : round2(num);
+            if (db.rentalAutoSyncBudget) {
+                syncRentalMonthToBudget(currentMonthKey);
+            }
             saveDatabase();
         }
         function copyPreviousRentalMonth() {
@@ -2433,9 +2539,107 @@
             const prevRm = db.rentalMonths[prevKey];
             if (!prevRm) { showToast('Aucune donnée enregistrée le mois précédent', 'info'); return; }
             const target = ensureRentalMonthStructure(currentMonthKey);
-            ['rentHc', 'chargesIn', 'loanInterest', 'loanPrincipal', 'insurance', 'agencyFee', 'taxes', 'otherFees'].forEach(k => { target[k] = Number(prevRm[k]) || 0; });
+            ['rentHc', 'chargesIn', 'loanInterest', 'borrowerInsurance', 'loanPrincipal', 'insurance', 'agencyFee', 'taxes', 'otherFees'].forEach(k => { target[k] = Number(prevRm[k]) || 0; });
+            if (db.rentalAutoSyncBudget) syncRentalMonthToBudget(currentMonthKey);
             saveDatabase();
             showToast(`Données de ${formatMonthLabel(prevKey)} reportées`, 'success');
+        }
+        function fillRentalYearFromCurrent(overwriteAll = false) {
+            const yearStr = currentMonthKey.slice(0, 4);
+            const sourceRm = ensureRentalMonthStructure(currentMonthKey);
+            let updatedCount = 0;
+
+            for (let m = 1; m <= 12; m++) {
+                const mk = `${yearStr}-${String(m).padStart(2, '0')}`;
+                if (mk === currentMonthKey) continue;
+                const targetRm = ensureRentalMonthStructure(mk);
+                const isEmpty = (
+                    (Number(targetRm.rentHc) || 0) === 0 &&
+                    (Number(targetRm.chargesIn) || 0) === 0 &&
+                    (Number(targetRm.loanInterest) || 0) === 0 &&
+                    (Number(targetRm.borrowerInsurance) || 0) === 0 &&
+                    (Number(targetRm.loanPrincipal) || 0) === 0 &&
+                    (Number(targetRm.insurance) || 0) === 0 &&
+                    (Number(targetRm.agencyFee) || 0) === 0 &&
+                    (Number(targetRm.taxes) || 0) === 0 &&
+                    (Number(targetRm.otherFees) || 0) === 0 &&
+                    (!Array.isArray(targetRm.works) || targetRm.works.length === 0)
+                );
+
+                if (overwriteAll || isEmpty) {
+                    ['rentHc', 'chargesIn', 'loanInterest', 'borrowerInsurance', 'loanPrincipal', 'insurance', 'agencyFee', 'taxes', 'otherFees'].forEach(k => {
+                        targetRm[k] = Number(sourceRm[k]) || 0;
+                    });
+                    targetRm.works = Array.isArray(sourceRm.works)
+                        ? sourceRm.works.map(w => ({ ...w, id: 'wrk_' + generateId() }))
+                        : [];
+                    updatedCount++;
+                }
+            }
+
+            if (db.rentalAutoSyncBudget) {
+                syncRentalYearToBudget(false);
+            }
+            saveDatabase();
+            showToast(
+                updatedCount > 0
+                    ? `${updatedCount} mois de ${yearStr} mis à jour depuis ${formatMonthLabel(currentMonthKey)}`
+                    : `Tous les autres mois de ${yearStr} sont déjà remplis (utilisez "Écraser les 12 mois" si besoin)`,
+                updatedCount > 0 ? 'success' : 'info'
+            );
+        }
+        function toggleRentalAutoSyncBudget(enabled) {
+            db.rentalAutoSyncBudget = Boolean(enabled);
+            if (db.rentalAutoSyncBudget) {
+                syncRentalYearToBudget(false);
+            }
+            saveDatabase();
+            showToast(db.rentalAutoSyncBudget ? 'Report automatique vers le Budget Perso activé' : 'Report automatique désactivé', 'info');
+        }
+        function syncRentalMonthToBudget(monthKey) {
+            const rm = ensureRentalMonthStructure(monthKey);
+            const month = ensureMonthStructure(monthKey);
+            const metrics = computeRentalMonthMetrics(rm);
+            const famId = getDefaultFamilyId();
+
+            // Supprime les anciens reports locatifs de ce mois pour éviter tout doublon
+            month.incomes = month.incomes.filter(inc => inc.syncSource !== 'rental_auto');
+            month.expenses = month.expenses.filter(exp => exp.syncSource !== 'rental_auto');
+
+            if (metrics.totalIncome > 0) {
+                month.incomes.unshift({
+                    id: `inc_rent_${monthKey}`,
+                    kind: 'pure',
+                    label: 'Loyer & charges locatives (report auto)',
+                    amount: metrics.totalIncome,
+                    date: `${monthKey}-05`,
+                    target: 'residual',
+                    syncSource: 'rental_auto'
+                });
+            }
+
+            if (metrics.totalOutflow > 0) {
+                month.expenses.unshift({
+                    id: `exp_rent_${monthKey}`,
+                    label: 'Crédit, assurance & frais bien locatif (report auto)',
+                    amount: metrics.totalOutflow,
+                    date: `${monthKey}-05`,
+                    source: 'residual',
+                    familyId: famId,
+                    syncSource: 'rental_auto'
+                });
+            }
+        }
+        function syncRentalYearToBudget(notify = true) {
+            const yearStr = currentMonthKey.slice(0, 4);
+            for (let m = 1; m <= 12; m++) {
+                const mk = `${yearStr}-${String(m).padStart(2, '0')}`;
+                syncRentalMonthToBudget(mk);
+            }
+            saveDatabase();
+            if (notify) {
+                showToast(`Année ${yearStr} du bien locatif reportée dans le Budget Perso`, 'success');
+            }
         }
         function addRentalWork(event) {
             event.preventDefault();
@@ -2446,26 +2650,28 @@
             ensureRentalMonthStructure(currentMonthKey).works.push({ id: 'wrk_' + generateId(), label, category, amount: round2(amount) });
             document.getElementById('rWorkLabel').value = '';
             document.getElementById('rWorkAmount').value = '';
+            if (db.rentalAutoSyncBudget) syncRentalMonthToBudget(currentMonthKey);
             saveDatabase();
             showToast('Ligne travaux / matériel ajoutée', 'success');
         }
         function deleteRentalWork(workId) {
             const rm = ensureRentalMonthStructure(currentMonthKey);
             rm.works = rm.works.filter(w => w.id !== workId);
+            if (db.rentalAutoSyncBudget) syncRentalMonthToBudget(currentMonthKey);
             saveDatabase();
             showToast('Ligne supprimée', 'info');
         }
         function computeRentalMonthMetrics(rm) {
             const worksTotal = Array.isArray(rm.works) ? rm.works.reduce((s, w) => s + (Number(w.amount) || 0), 0) : 0;
             const totalIncome = round2((Number(rm.rentHc) || 0) + (Number(rm.chargesIn) || 0));
-            const deductibleExpenses = round2((Number(rm.loanInterest) || 0) + (Number(rm.insurance) || 0) + (Number(rm.agencyFee) || 0) + (Number(rm.taxes) || 0) + (Number(rm.otherFees) || 0) + worksTotal);
+            const deductibleExpenses = round2((Number(rm.loanInterest) || 0) + (Number(rm.borrowerInsurance) || 0) + (Number(rm.insurance) || 0) + (Number(rm.agencyFee) || 0) + (Number(rm.taxes) || 0) + (Number(rm.otherFees) || 0) + worksTotal);
             const principal = round2(Number(rm.loanPrincipal) || 0);
             const totalOutflow = round2(deductibleExpenses + principal);
             return { worksTotal: round2(worksTotal), totalIncome, deductibleExpenses, principal, totalOutflow, cashflow: round2(totalIncome - totalOutflow), taxableResult: round2((Number(rm.rentHc) || 0) - deductibleExpenses) };
         }
         function computeRentalYearReport(yearStr) {
             const rows = [];
-            const totals = { rentHc: 0, chargesIn: 0, loanInterest: 0, insurance: 0, agencyFee: 0, taxes: 0, otherFees: 0, works: 0, principal: 0, deductible: 0, taxable: 0, cashflow: 0 };
+            const totals = { rentHc: 0, chargesIn: 0, loanInterest: 0, borrowerInsurance: 0, insurance: 0, agencyFee: 0, taxes: 0, otherFees: 0, works: 0, principal: 0, deductible: 0, taxable: 0, cashflow: 0 };
             for (let m = 1; m <= 12; m++) {
                 const mk = `${yearStr}-${String(m).padStart(2, '0')}`;
                 const rm = ensureRentalMonthStructure(mk);
@@ -2473,12 +2679,13 @@
                 const feesAndTaxes = round2((Number(rm.insurance) || 0) + (Number(rm.agencyFee) || 0) + (Number(rm.taxes) || 0) + (Number(rm.otherFees) || 0));
                 rows.push({
                     monthKey: mk, label: new Date(Number(yearStr), m - 1, 1).toLocaleDateString('fr-FR', { month: 'short' }),
-                    rentHc: round2(rm.rentHc), chargesIn: round2(rm.chargesIn), loanInterest: round2(rm.loanInterest),
+                    rentHc: round2(rm.rentHc), chargesIn: round2(rm.chargesIn), loanInterest: round2(rm.loanInterest), borrowerInsurance: round2(rm.borrowerInsurance),
                     feesAndTaxes, works: metrics.worksTotal, principal: metrics.principal, taxable: metrics.taxableResult, cashflow: metrics.cashflow
                 });
                 totals.rentHc = round2(totals.rentHc + rm.rentHc);
                 totals.chargesIn = round2(totals.chargesIn + rm.chargesIn);
                 totals.loanInterest = round2(totals.loanInterest + rm.loanInterest);
+                totals.borrowerInsurance = round2(totals.borrowerInsurance + rm.borrowerInsurance);
                 totals.insurance = round2(totals.insurance + rm.insurance);
                 totals.agencyFee = round2(totals.agencyFee + rm.agencyFee);
                 totals.taxes = round2(totals.taxes + rm.taxes);
@@ -2491,14 +2698,69 @@
             }
             return { rows, totals };
         }
+        function updateRentalLoanMonthField(monthKey, field, value) {
+            const rm = ensureRentalMonthStructure(monthKey);
+            const num = parseFloat(value);
+            rm[field] = isNaN(num) ? 0 : round2(num);
+            saveDatabase();
+        }
+        function toggleLoanSchedulePastePanel(forceOpen = null) {
+            const panel = document.getElementById('loanSchedulePastePanel');
+            if (!panel) return;
+            const shouldOpen = forceOpen !== null ? forceOpen : panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !shouldOpen);
+        }
+        function applyLoanSchedulePaste() {
+            const raw = document.getElementById('loanSchedulePasteInput')?.value || '';
+            const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (lines.length === 0) {
+                showToast('Collez au moins une ligne de crédit', 'info');
+                return;
+            }
+            const yearStr = String(selectedRentalAnnualYear);
+            const count = Math.min(12, lines.length);
+            for (let i = 0; i < count; i++) {
+                const parts = lines[i].replace(/€/g, '').replace(/,/g, '.').split(/[\s;\t|]+/).map(Number).filter(n => !isNaN(n));
+                if (parts.length === 0) continue;
+                const mk = `${yearStr}-${String(i + 1).padStart(2, '0')}`;
+                const rm = ensureRentalMonthStructure(mk);
+                if (parts.length >= 3) {
+                    rm.loanInterest = round2(parts[0]);
+                    rm.borrowerInsurance = round2(parts[1]);
+                    rm.loanPrincipal = round2(parts[2]);
+                } else if (parts.length === 2) {
+                    rm.loanInterest = round2(parts[0]);
+                    rm.loanPrincipal = round2(parts[1]);
+                } else {
+                    rm.loanInterest = round2(parts[0]);
+                }
+            }
+            document.getElementById('loanSchedulePasteInput').value = '';
+            toggleLoanSchedulePastePanel(false);
+            saveDatabase();
+            showToast(`Tableau crédit appliqué sur ${count} mois (${yearStr})`, 'success');
+        }
+        function clearRentalLoanYear() {
+            const yearStr = String(selectedRentalAnnualYear);
+            for (let m = 1; m <= 12; m++) {
+                const mk = `${yearStr}-${String(m).padStart(2, '0')}`;
+                const rm = ensureRentalMonthStructure(mk);
+                rm.loanInterest = 0;
+                rm.borrowerInsurance = 0;
+                rm.loanPrincipal = 0;
+            }
+            saveDatabase();
+            showToast(`Crédit ${yearStr} remis à zéro`, 'info');
+        }
         function copyTaxSummaryToClipboard() {
-            const yearStr = currentMonthKey.slice(0, 4);
+            const yearStr = String(selectedRentalAnnualYear);
             const { totals } = computeRentalYearReport(yearStr);
             const text = [
                 `BILAN LOCATIF RÉGIME RÉEL — ANNÉE ${yearStr}`,
                 `Loyers hors charges : ${formatEuro(totals.rentHc)}`,
                 `Charges locatives encaissées : ${formatEuro(totals.chargesIn)}`,
-                `Intérêts & assurance emprunt : ${formatEuro(totals.loanInterest)}`,
+                `Intérêts d'emprunt : ${formatEuro(totals.loanInterest)}`,
+                `Assurance emprunteur : ${formatEuro(totals.borrowerInsurance)}`,
                 `Assurances (PNO/GLI) : ${formatEuro(totals.insurance)}`,
                 `Frais agence / gestion : ${formatEuro(totals.agencyFee)}`,
                 `Impôts & taxes : ${formatEuro(totals.taxes)}`,
@@ -2515,9 +2777,9 @@
         function exportRentalYearCsv() {
             const yearStr = currentMonthKey.slice(0, 4);
             const { rows, totals } = computeRentalYearReport(yearStr);
-            const lines = [['Mois', 'Loyer HC', 'Charges locatives', 'Intérêts crédit', 'Frais & Taxes', 'Travaux & Matériel', 'Capital crédit', 'Résultat fiscal', 'Cashflow'].join(';')];
-            rows.forEach(r => lines.push([r.monthKey, r.rentHc, r.chargesIn, r.loanInterest, r.feesAndTaxes, r.works, r.principal, r.taxable, r.cashflow].map(v => typeof v === 'number' ? v.toFixed(2).replace('.', ',') : v).join(';')));
-            lines.push([`TOTAL ${yearStr}`, totals.rentHc, totals.chargesIn, totals.loanInterest, round2(totals.insurance + totals.agencyFee + totals.taxes + totals.otherFees), totals.works, totals.principal, totals.taxable, totals.cashflow].map(v => typeof v === 'number' ? v.toFixed(2).replace('.', ',') : v).join(';'));
+            const lines = [['Mois', 'Loyer HC', 'Charges locatives', 'Intérêts crédit', 'Assurance emprunteur', 'Frais & Taxes', 'Travaux & Matériel', 'Capital crédit', 'Résultat fiscal', 'Cashflow'].join(';')];
+            rows.forEach(r => lines.push([r.monthKey, r.rentHc, r.chargesIn, r.loanInterest, r.borrowerInsurance, r.feesAndTaxes, r.works, r.principal, r.taxable, r.cashflow].map(v => typeof v === 'number' ? v.toFixed(2).replace('.', ',') : v).join(';')));
+            lines.push([`TOTAL ${yearStr}`, totals.rentHc, totals.chargesIn, totals.loanInterest, totals.borrowerInsurance, round2(totals.insurance + totals.agencyFee + totals.taxes + totals.otherFees), totals.works, totals.principal, totals.taxable, totals.cashflow].map(v => typeof v === 'number' ? v.toFixed(2).replace('.', ',') : v).join(';'));
             const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a'); a.href = url; a.download = `bilan_locatif_${yearStr}.csv`; a.click(); URL.revokeObjectURL(url);
@@ -2949,7 +3211,10 @@
         function renderRental() {
             const rm = ensureRentalMonthStructure(currentMonthKey);
             const metrics = computeRentalMonthMetrics(rm);
-            const fieldMap = { rRentHc: rm.rentHc, rChargesIn: rm.chargesIn, rLoanInterest: rm.loanInterest, rLoanPrincipal: rm.loanPrincipal, rInsurance: rm.insurance, rAgencyFee: rm.agencyFee, rTaxes: rm.taxes, rOtherFees: rm.otherFees };
+            const autoSyncEl = document.getElementById('rAutoSyncBudget');
+            if (autoSyncEl) autoSyncEl.checked = Boolean(db.rentalAutoSyncBudget);
+
+            const fieldMap = { rRentHc: rm.rentHc, rChargesIn: rm.chargesIn, rLoanInterest: rm.loanInterest, rBorrowerInsurance: rm.borrowerInsurance, rLoanPrincipal: rm.loanPrincipal, rInsurance: rm.insurance, rAgencyFee: rm.agencyFee, rTaxes: rm.taxes, rOtherFees: rm.otherFees };
             Object.entries(fieldMap).forEach(([elId, val]) => {
                 const el = document.getElementById(elId);
                 if (el && document.activeElement !== el) el.value = String(val);
@@ -2958,9 +3223,11 @@
             document.getElementById('rKpiIncomeSub').textContent = `Loyer HC ${formatEuro(rm.rentHc)} + Charges ${formatEuro(rm.chargesIn)}`;
             document.getElementById('rKpiOutflow').textContent = formatEuro(metrics.totalOutflow);
             document.getElementById('rKpiOutflowSub').textContent = `Déductible ${formatEuro(metrics.deductibleExpenses)} + Capital ${formatEuro(metrics.principal)}`;
+
             const cfEl = document.getElementById('rKpiCashflow');
             cfEl.textContent = formatEuro(metrics.cashflow);
             cfEl.className = `font-display text-2xl font-extrabold mt-1.5 tabular-nums ${metrics.cashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
             const taxEl = document.getElementById('rKpiTaxable');
             taxEl.textContent = formatEuro(metrics.taxableResult);
             taxEl.className = `font-display text-2xl font-extrabold mt-1.5 tabular-nums ${metrics.taxableResult >= 0 ? 'text-indigo-600' : 'text-amber-600'}`;
@@ -2980,9 +3247,34 @@
                         </div>
                     </div>`).join('');
 
-            const yearStr = currentMonthKey.slice(0, 4);
+            const yearStr = String(selectedRentalAnnualYear);
+            document.getElementById('rentalAnnualYearLabel').textContent = yearStr;
             document.getElementById('annualReportTitle').textContent = `Bilan Annuel ${yearStr} & Préparation Régime Réel`;
             const { rows, totals } = computeRentalYearReport(yearStr);
+
+            // Éditeur annuel crédit immo sur un seul écran (3 lignes x 12 mois)
+            const loanEditorBody = document.getElementById('rentalLoanAnnualEditorBody');
+            if (loanEditorBody) {
+                const specs = [
+                    { field: 'loanInterest', label: 'Intérêts', total: totals.loanInterest, cls: 'text-slate-900' },
+                    { field: 'borrowerInsurance', label: 'Assurance prêt', total: totals.borrowerInsurance, cls: 'text-indigo-700' },
+                    { field: 'loanPrincipal', label: 'Capital', total: totals.principal, cls: 'text-slate-600' }
+                ];
+                loanEditorBody.innerHTML = specs.map(sp => `
+                    <tr class="hover:bg-indigo-50/40">
+                        <td class="py-2 px-3 font-bold ${sp.cls} whitespace-nowrap">${sp.label}</td>
+                        ${rows.map(r => `
+                            <td class="py-1.5 px-1">
+                                <input type="number" step="0.01" value="${Number(r[sp.field]) || 0}"
+                                    onchange="updateRentalLoanMonthField('${r.monthKey}', '${sp.field}', this.value)"
+                                    class="w-[66px] px-1.5 py-1 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white text-right text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+                            </td>
+                        `).join('')}
+                        <td class="py-2 px-3 text-right font-extrabold bg-indigo-50/70 ${sp.cls} whitespace-nowrap">${formatEuro(sp.total)}</td>
+                    </tr>
+                `).join('');
+            }
+
             document.getElementById('annRentHc').textContent = formatEuro(totals.rentHc);
             document.getElementById('annChargesIn').textContent = `+ Charges locatives : ${formatEuro(totals.chargesIn)}`;
             document.getElementById('annDeductible').textContent = formatEuro(totals.deductible);
@@ -2990,6 +3282,7 @@
             document.getElementById('annCashflow').textContent = formatEuro(totals.cashflow);
             document.getElementById('annPrincipal').textContent = `Dont capital crédit : ${formatEuro(totals.principal)}`;
             document.getElementById('postInterest').textContent = formatEuro(totals.loanInterest);
+            document.getElementById('postBorrowerInsurance').textContent = formatEuro(totals.borrowerInsurance);
             document.getElementById('postInsurance').textContent = formatEuro(totals.insurance);
             document.getElementById('postAgency').textContent = formatEuro(totals.agencyFee);
             document.getElementById('postTaxes').textContent = formatEuro(totals.taxes);
@@ -2999,7 +3292,7 @@
                     <td class="py-2.5 px-3 capitalize text-slate-800">${escapeHtml(r.label)} ${yearStr}</td>
                     <td class="py-2.5 px-3 text-right text-emerald-700">${formatEuro(r.rentHc)}</td>
                     <td class="py-2.5 px-3 text-right text-slate-600">${formatEuro(r.chargesIn)}</td>
-                    <td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(r.loanInterest)}</td>
+                    <td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(round2(r.loanInterest + r.borrowerInsurance))}</td>
                     <td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(r.feesAndTaxes)}</td>
                     <td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(r.works)}</td>
                     <td class="py-2.5 px-3 text-right text-slate-500">${formatEuro(r.principal)}</td>
