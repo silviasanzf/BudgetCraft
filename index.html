@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BudgetPilot — Enveloppes & Bien Locatif</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -234,6 +235,9 @@
                 <button type="button" id="bTabFixed" onclick="switchBudgetTab('fixed')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition tab-inactive whitespace-nowrap">
                     Charges Fixes (Enveloppe)
                 </button>
+                <button type="button" id="bTabAnnual" onclick="switchBudgetTab('annual')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition tab-inactive whitespace-nowrap">
+                    Synthèse Année
+                </button>
             </div>
 
             <!-- VUE 1A : DÉPENSES & ENTRÉES DU MOIS -->
@@ -270,8 +274,8 @@
 
                         <div>
                             <div class="flex items-center justify-between mb-1.5">
-                                <label class="block text-xs font-semibold text-slate-700">Famille de dépense</label>
-                                <button type="button" onclick="openFamilyManagerFromForm()" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 transition">+ Gérer / créer</button>
+                                <label class="block text-xs font-semibold text-slate-700">Famille de dépense (étiquette)</label>
+                                <button type="button" onclick="openFamilyManagerFromForm()" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 transition">+ Gérer groupes & étiquettes</button>
                             </div>
                             <select id="expFamily" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white transition focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
                         </div>
@@ -335,29 +339,51 @@
                 </div>
 
                 <div class="lg:col-span-7 space-y-5">
-                    <!-- Synthèse par famille (Reste à vivre) & Paramétrage des familles -->
+                    <!-- Synthèse par famille (Reste à vivre) & Paramétrage des groupes et familles -->
                     <div id="familyTotalsCard" class="app-card rounded-2xl p-5 space-y-4">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div>
-                                <h3 class="font-display text-base font-extrabold text-slate-900">Totaux par famille (Reste à vivre)</h3>
-                                <p class="text-xs text-slate-500">Visualisez où part votre Reste à vivre et paramétrez vos familles de dépenses.</p>
+                                <h3 class="font-display text-base font-extrabold text-slate-900">Totaux par grande famille & détail (Reste à vivre)</h3>
+                                <p class="text-xs text-slate-500">Visualisez vos totaux mensuels regroupés par grandes familles et organisez vos étiquettes.</p>
                             </div>
                             <button type="button" onclick="toggleFamilyManager()" class="shrink-0 px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition">
-                                Paramétrer les familles
+                                Paramétrer groupes & familles
                             </button>
                         </div>
 
-                        <!-- Zone paramétrage des familles (masquée par défaut) -->
-                        <div id="familyManagerPanel" class="hidden bg-slate-50/90 border border-slate-200/90 rounded-xl p-4 space-y-3">
-                            <form onsubmit="addExpenseFamily(event)" class="flex items-center gap-2">
-                                <input type="text" id="newFamilyName" required placeholder="Nouvelle famille (ex: Cadeaux, Maison, Bébé…)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">Ajouter</button>
-                            </form>
-                            <div id="expenseFamiliesManageList" class="flex flex-wrap gap-2"></div>
+                        <!-- Zone paramétrage des groupes & familles (masquée par défaut) -->
+                        <div id="familyManagerPanel" class="hidden bg-slate-50/90 border border-slate-200/90 rounded-xl p-4 space-y-4">
+                            <!-- 1. Gestion des Grandes Familles (Groupes) -->
+                            <div class="space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">1. Grandes Familles (Groupes)</h4>
+                                </div>
+                                <form onsubmit="addExpenseGroup(event)" class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                                    <input type="text" id="newGroupName" required placeholder="Nouveau groupe (ex: Santé, Transports, Loisirs…)" class="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                                    <input type="color" id="newGroupColor" value="#6366f1" class="w-10 h-9 rounded-xl border border-slate-200 bg-white p-0.5 cursor-pointer" title="Couleur du groupe" />
+                                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition">Créer groupe</button>
+                                </form>
+                                <div id="expenseGroupsManageList" class="flex flex-wrap gap-2"></div>
+                            </div>
+
+                            <hr class="border-slate-200/80" />
+
+                            <!-- 2. Gestion des Étiquettes (Sous-familles) -->
+                            <div class="space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">2. Étiquettes (Sous-familles) & affectation au groupe</h4>
+                                </div>
+                                <form onsubmit="addExpenseFamily(event)" class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                                    <input type="text" id="newFamilyName" required placeholder="Nouvelle étiquette (ex: Ostéopathe, Essence…)" class="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                                    <select id="newFamilyGroupSelect" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">Ajouter</button>
+                                </form>
+                                <div id="expenseFamiliesManageList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[300px] overflow-y-auto pr-1"></div>
+                            </div>
                         </div>
 
-                        <!-- Grille des totaux par famille -->
-                        <div id="expenseFamilyTotalsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                        <!-- Grille des totaux groupés par Grande Famille -->
+                        <div id="expenseFamilyTotalsGrid" class="space-y-3"></div>
                     </div>
 
                     <!-- Liste des dépenses du mois -->
@@ -368,7 +394,7 @@
                                 <p class="text-xs text-slate-500">Déduites du Reste à vivre ou d'une enveloppe</p>
                             </div>
                             <div class="flex items-center gap-2">
-                                <select id="filterExpenseFamily" onchange="renderBudget()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+                                <select id="filterExpenseFamily" onchange="renderBudget()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-900 max-w-[200px]"></select>
                                 <span id="expensesCountBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 tabular-nums">0</span>
                             </div>
                         </div>
@@ -563,6 +589,121 @@
 
                     <!-- Liste des postes -->
                     <div id="fixedChargesList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden"></div>
+                </div>
+            </div>
+
+            <!-- VUE 1D : SYNTHÈSE ANNÉE (NOUVEL ONGLET) -->
+            <div id="budgetViewAnnual" class="hidden space-y-5">
+                <div class="app-card rounded-2xl p-5 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                        <div>
+                            <h2 id="budgetAnnualTitle" class="font-display text-base sm:text-lg font-extrabold text-slate-900">Synthèse Annuelle du Budget Perso</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Bilan consolidé sur 12 mois : graphiques d'évolution, répartition par grandes familles et détail par étiquette.</p>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <div class="flex items-center bg-slate-100/90 rounded-xl border border-slate-200/80 px-1 py-1">
+                                <button type="button" onclick="changeAnnualYear(-1)" class="px-2 py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition" title="Année précédente">‹</button>
+                                <span id="annualYearLabel" class="px-3 text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">2026</span>
+                                <button type="button" onclick="changeAnnualYear(1)" class="px-2 py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition" title="Année suivante">›</button>
+                            </div>
+                            <button type="button" onclick="exportBudgetYearCsv()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition shadow-2xs">
+                                Export CSV Annuel
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- KPI Annuels -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 tabular-nums">
+                        <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
+                            <div class="text-[11px] font-bold uppercase text-emerald-800">Total Entrées</div>
+                            <div id="annBudgetIncome" class="font-display text-xl font-extrabold text-emerald-950 mt-1">0,00 €</div>
+                            <div id="annBudgetIncomeSub" class="text-[11px] text-emerald-700 mt-0.5">Pures + Remb.</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-200/80">
+                            <div class="text-[11px] font-bold uppercase text-rose-800">Dépenses Reste à vivre</div>
+                            <div id="annBudgetResidual" class="font-display text-xl font-extrabold text-rose-950 mt-1">0,00 €</div>
+                            <div id="annBudgetResidualAvg" class="text-[11px] text-rose-700 mt-0.5">Moy. : 0,00 € / mois</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+                            <div class="text-[11px] font-bold uppercase text-amber-900">Charges Fixes envoyées</div>
+                            <div id="annBudgetFixed" class="font-display text-xl font-extrabold text-amber-950 mt-1">0,00 €</div>
+                            <div id="annBudgetFixedAvg" class="text-[11px] text-amber-800 mt-0.5">Moy. : 0,00 € / mois</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/80">
+                            <div class="text-[11px] font-bold uppercase text-indigo-900">Enveloppes & Épargne</div>
+                            <div id="annBudgetEnvelopes" class="font-display text-xl font-extrabold text-indigo-950 mt-1">0,00 €</div>
+                            <div class="text-[11px] text-indigo-700 mt-0.5">Versements envoyés</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-900 text-white border border-slate-800">
+                            <div class="text-[11px] font-bold uppercase text-slate-300">Solde Net Annuel</div>
+                            <div id="annBudgetNet" class="font-display text-xl font-extrabold text-white mt-1">0,00 €</div>
+                            <div class="text-[11px] text-emerald-300 mt-0.5">Entrées − Sorties totales</div>
+                        </div>
+                    </div>
+
+                    <!-- Graphiques interactifs Chart.js -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-1">
+                        <div class="lg:col-span-7 bg-slate-50/60 border border-slate-200/80 rounded-2xl p-4 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-display text-sm font-extrabold text-slate-900">Évolution mensuelle (Entrées vs Dépenses vs Charges Fixes)</h3>
+                            </div>
+                            <div class="relative h-[260px] w-full">
+                                <canvas id="chartMonthlyEvolution"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-5 bg-slate-50/60 border border-slate-200/80 rounded-2xl p-4 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-display text-sm font-extrabold text-slate-900">Répartition par Grande Famille</h3>
+                                <span class="text-[11px] font-semibold text-slate-500">Reste à vivre</span>
+                            </div>
+                            <div class="relative h-[260px] w-full flex items-center justify-center">
+                                <canvas id="chartGroupDoughnut"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50/60 border border-slate-200/80 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-display text-sm font-extrabold text-slate-900">Top des dépenses par étiquette (détail annuel)</h3>
+                            <span class="text-[11px] font-semibold text-slate-500">Reste à vivre</span>
+                        </div>
+                        <div class="relative h-[260px] w-full">
+                            <canvas id="chartTopLabels"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Tableau récapitulatif annuel dépliable par Grande Famille / Étiquette -->
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <h3 class="font-display text-sm font-extrabold text-slate-900">Détail annuel par Grande Famille & Étiquette (12 mois)</h3>
+                            <span class="text-xs text-slate-500">Cliquez sur une grande famille pour afficher ou masquer le détail par étiquette</span>
+                        </div>
+                        <div class="overflow-x-auto border border-slate-200 rounded-2xl tabular-nums">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                                    <tr>
+                                        <th class="py-3 px-3 min-w-[190px] sticky left-0 bg-slate-50 z-10">Famille / Étiquette</th>
+                                        <th class="py-3 px-2 text-right">Jan</th>
+                                        <th class="py-3 px-2 text-right">Fév</th>
+                                        <th class="py-3 px-2 text-right">Mar</th>
+                                        <th class="py-3 px-2 text-right">Avr</th>
+                                        <th class="py-3 px-2 text-right">Mai</th>
+                                        <th class="py-3 px-2 text-right">Juin</th>
+                                        <th class="py-3 px-2 text-right">Juil</th>
+                                        <th class="py-3 px-2 text-right">Août</th>
+                                        <th class="py-3 px-2 text-right">Sep</th>
+                                        <th class="py-3 px-2 text-right">Oct</th>
+                                        <th class="py-3 px-2 text-right">Nov</th>
+                                        <th class="py-3 px-2 text-right">Déc</th>
+                                        <th class="py-3 px-3 text-right bg-slate-100/80 text-slate-900">Total</th>
+                                        <th class="py-3 px-3 text-right bg-slate-100/80 text-slate-700">Moy./m</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="budgetAnnualTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -908,6 +1049,13 @@
         let currentBudgetTab = 'movements';
         let currentRentalTab = 'monthly';
         let currentMonthKey = getCurrentMonthKey();
+        let selectedAnnualYear = new Date().getFullYear();
+
+        let expandedAnnualGroups = new Set();
+
+        let chartMonthlyEvolutionInstance = null;
+        let chartGroupDoughnutInstance = null;
+        let chartTopLabelsInstance = null;
 
         let googleTokenClient = null;
         let googleAccessToken = null;
@@ -916,7 +1064,6 @@
         let isSyncingDrive = false;
         let pendingPushAfterPull = false;
 
-        // État Drag & Drop pour les cartes d'enveloppes
         let draggedEnvelopeId = null;
 
         let db = loadDatabase();
@@ -925,6 +1072,7 @@
             setDefaultDates();
             ensureMonthStructure(currentMonthKey);
             ensureRentalMonthStructure(currentMonthKey);
+            selectedAnnualYear = Number(currentMonthKey.slice(0, 4));
             renderAll();
             initGoogleAuth(true);
         });
@@ -943,18 +1091,45 @@
         }
 
         // =====================================================================
-        // BASE DE DONNÉES
+        // BASE DE DONNÉES & MIGRATION AUTOMATIQUE GROUPES / FAMILLES
         // =====================================================================
+        function getDefaultExpenseGroups() {
+            return [
+                { id: 'grp_sante', name: 'Santé & Soins', color: '#10b981' },
+                { id: 'grp_transport', name: 'Transports & Mobilité', color: '#3b82f6' },
+                { id: 'grp_vie', name: 'Vie quotidienne & Sorties', color: '#f59e0b' },
+                { id: 'grp_maison', name: 'Maison & Travaux', color: '#8b5cf6' },
+                { id: 'grp_famille', name: 'Famille & Scolarité', color: '#ec4899' },
+                { id: 'grp_divers', name: 'Divers', color: '#64748b' }
+            ];
+        }
+
+        function guessGroupIdForFamilyName(name, groups) {
+            const lower = String(name || '').toLowerCase();
+            const hasGroup = (id) => groups.some(g => g.id === id);
+
+            if (hasGroup('grp_sante') && /médic|medic|santé|sante|paramédic|paramedic|hygiène|hygiene|beauté|beaute|coiffeur|pharma|dentiste|ostéo/.test(lower)) return 'grp_sante';
+            if (hasGroup('grp_transport') && /tbm|train|voiture|vélo|velo|carburant|péage|peage|transport|bus|tram|essence|auto/.test(lower)) return 'grp_transport';
+            if (hasGroup('grp_famille') && /scolair|école|ecole|enfant|poche|floyd|colo|formation/.test(lower)) return 'grp_famille';
+            if (hasGroup('grp_maison') && /brico|outil|maison|fourniture|meuble|jardin|déco|deco/.test(lower)) return 'grp_maison';
+            if (hasGroup('grp_vie') && /course|alim|restau|café|cafe|repas|ciné|cine|film|vod|plateforme|sport|piscine|sortie|loisir/.test(lower)) return 'grp_vie';
+
+            return groups[groups.length - 1]?.id || 'grp_divers';
+        }
+
         function getDefaultDatabase() {
             const mk = getCurrentMonthKey();
+            const groups = getDefaultExpenseGroups();
             return {
                 updatedAt: new Date().toISOString(),
+                expenseGroups: groups,
                 expenseFamilies: [
-                    { id: 'fam_courses', name: 'Courses & Alimentation' },
-                    { id: 'fam_sorties', name: 'Sorties & Loisirs' },
-                    { id: 'fam_sante', name: 'Santé & Bien-être' },
-                    { id: 'fam_transport', name: 'Transport & Carburant' },
-                    { id: 'fam_divers', name: 'Divers / Imprévus' }
+                    { id: 'fam_courses', name: 'Courses & Alimentation', groupId: 'grp_vie' },
+                    { id: 'fam_sorties', name: 'Sorties & Loisirs', groupId: 'grp_vie' },
+                    { id: 'fam_sante', name: 'Santé & Bien-être', groupId: 'grp_sante' },
+                    { id: 'fam_transport', name: 'Transport & Carburant', groupId: 'grp_transport' },
+                    { id: 'fam_maison', name: 'Fournitures Maison', groupId: 'grp_maison' },
+                    { id: 'fam_divers', name: 'Divers / Imprévus', groupId: 'grp_divers' }
                 ],
                 envelopes: [
                     { id: 'env_colo', name: 'Colo', type: 'savings', monthlyAllocation: 120, balance: 0 },
@@ -976,7 +1151,7 @@
                             { id: 'inc_init_1', kind: 'pure', label: 'Salaire / Entrée principale', amount: 2450, date: `${mk}-01`, target: 'residual' }
                         ],
                         expenses: [
-                            { id: 'exp_init_1', label: 'Courses alimentaires', amount: 145.50, date: `${mk}-03`, source: 'residual' }
+                            { id: 'exp_init_1', label: 'Courses alimentaires', amount: 145.50, date: `${mk}-03`, source: 'residual', familyId: 'fam_courses' }
                         ]
                     }
                 },
@@ -1006,9 +1181,30 @@
 
         function normalizeDatabase(raw) {
             const base = getDefaultDatabase();
+            const groups = (Array.isArray(raw.expenseGroups) && raw.expenseGroups.length > 0)
+                ? raw.expenseGroups.map(g => ({
+                    id: g.id || ('grp_' + generateId()),
+                    name: g.name || 'Groupe',
+                    color: g.color || '#64748b'
+                }))
+                : getDefaultExpenseGroups();
+
+            const rawFamilies = (Array.isArray(raw.expenseFamilies) && raw.expenseFamilies.length > 0)
+                ? raw.expenseFamilies
+                : base.expenseFamilies;
+
+            const validGroupIds = new Set(groups.map(g => g.id));
+            const expenseFamilies = rawFamilies.map(f => {
+                const groupId = (f.groupId && validGroupIds.has(f.groupId))
+                    ? f.groupId
+                    : guessGroupIdForFamilyName(f.name, groups);
+                return { id: f.id || ('fam_' + generateId()), name: f.name || 'Étiquette', groupId };
+            });
+
             return {
                 updatedAt: raw.updatedAt || new Date().toISOString(),
-                expenseFamilies: Array.isArray(raw.expenseFamilies) && raw.expenseFamilies.length > 0 ? raw.expenseFamilies : base.expenseFamilies,
+                expenseGroups: groups,
+                expenseFamilies,
                 envelopes: Array.isArray(raw.envelopes) ? raw.envelopes : base.envelopes,
                 months: raw.months && typeof raw.months === 'object' ? raw.months : base.months,
                 rentalMonths: raw.rentalMonths && typeof raw.rentalMonths === 'object' ? raw.rentalMonths : base.rentalMonths
@@ -1072,27 +1268,21 @@
         }
 
         // =====================================================================
-        // ACTIONS DE DÉBUT DE MOIS (1 CLIC) : ENVELOPPES & CHARGES FIXES
+        // ACTIONS DE DÉBUT DE MOIS (1 CLIC)
         // =====================================================================
         function dispatchEnvelopesForMonth() {
             const month = ensureMonthStructure(currentMonthKey);
             const totalPlanned = round2(db.envelopes.reduce((sum, env) => sum + (Number(env.monthlyAllocation) || 0), 0));
-
             if (totalPlanned <= 0) {
                 showToast('Aucun versement mensuel défini sur vos enveloppes', 'info');
                 return;
             }
-
             db.envelopes.forEach(env => {
                 const alloc = Number(env.monthlyAllocation) || 0;
-                if (alloc > 0) {
-                    env.balance = round2((Number(env.balance) || 0) + alloc);
-                }
+                if (alloc > 0) env.balance = round2((Number(env.balance) || 0) + alloc);
             });
-
             month.envelopesSent = true;
             month.envelopesSentTotal = round2((Number(month.envelopesSentTotal) || 0) + totalPlanned);
-
             saveDatabase();
             showToast(`${formatEuro(totalPlanned)} envoyés dans vos enveloppes !`, 'success');
         }
@@ -1101,21 +1291,17 @@
             const month = ensureMonthStructure(currentMonthKey);
             const totalPlanned = round2(month.fixedCharges.reduce((sum, fc) => sum + (Number(fc.amount) || 0), 0));
             const alreadySent = round2(month.fixedSent ? (Number(month.fixedSentTotal) || 0) : 0);
-
             if (totalPlanned <= 0 && alreadySent <= 0) {
                 showToast('Ajoutez d\'abord des postes dans Charges Fixes', 'info');
                 return;
             }
-
             if (round2(totalPlanned - alreadySent) === 0 && month.fixedSent) {
                 showToast('Les charges fixes de ce mois sont déjà à jour', 'info');
                 return;
             }
-
             month.fixedSent = totalPlanned > 0;
             month.fixedSentTotal = totalPlanned;
             saveDatabase();
-
             const diff = round2(totalPlanned - alreadySent);
             if (diff > 0) {
                 showToast(`Enveloppe Charges Fixes mise à jour : ${formatEuro(totalPlanned)} (+${formatEuro(diff)} déduit)`, 'success');
@@ -1133,7 +1319,6 @@
                 showToast(`Aucune donnée enregistrée pour ${formatMonthLabel(targetKey)}`, 'info');
                 return;
             }
-
             const sentEnv = Number(month.envelopesSentTotal) || 0;
             if (sentEnv > 0 && Array.isArray(db.envelopes)) {
                 const totalPlanned = db.envelopes.reduce((s, e) => s + (Number(e.monthlyAllocation) || 0), 0);
@@ -1147,12 +1332,8 @@
                     });
                 }
             }
-
             delete db.months[targetKey];
-            if (db.rentalMonths && db.rentalMonths[targetKey]) {
-                delete db.rentalMonths[targetKey];
-            }
-
+            if (db.rentalMonths && db.rentalMonths[targetKey]) delete db.rentalMonths[targetKey];
             saveDatabase();
             showToast(`Données de ${formatMonthLabel(targetKey)} effacées (retour à zéro)`, 'info');
         }
@@ -1165,50 +1346,34 @@
                 showToast('Aucune donnée trouvée le mois précédent', 'info');
                 return;
             }
-
             let copied = 0;
             if (Array.isArray(prevMonth.fixedCharges) && prevMonth.fixedCharges.length > 0 && month.fixedCharges.length === 0) {
                 month.fixedCharges = prevMonth.fixedCharges.map(fc => ({
-                    id: 'fx_' + generateId(),
-                    name: fc.name,
-                    kind: fc.kind || 'fixed',
-                    amount: Number(fc.amount) || 0,
-                    note: fc.note || '',
-                    paid: false
+                    id: 'fx_' + generateId(), name: fc.name, kind: fc.kind || 'fixed',
+                    amount: Number(fc.amount) || 0, note: fc.note || '', paid: false
                 }));
                 copied++;
             }
-
             if (Array.isArray(prevMonth.incomes) && month.incomes.length === 0) {
                 const purePrev = prevMonth.incomes.filter(i => i.kind === 'pure');
                 if (purePrev.length > 0) {
                     month.incomes = purePrev.map(inc => ({
-                        id: 'inc_' + generateId(),
-                        kind: 'pure',
-                        label: inc.label,
-                        amount: Number(inc.amount) || 0,
-                        date: `${currentMonthKey}-01`,
-                        target: inc.target || 'residual'
+                        id: 'inc_' + generateId(), kind: 'pure', label: inc.label,
+                        amount: Number(inc.amount) || 0, date: `${currentMonthKey}-01`, target: inc.target || 'residual'
                     }));
                     copied++;
                 }
             }
-
             saveDatabase();
             showToast(copied > 0 ? `Données reportées depuis ${formatMonthLabel(prevKey)}` : 'Rien à reporter (ce mois a déjà ses entrées/postes)', copied > 0 ? 'success' : 'info');
         }
 
         // =====================================================================
-        // CALCULS DU BUDGET PERSO (RÈGLE D'OR : ON NE DÉDUIT QUE CE QUI EST ENVOYÉ)
+        // CALCULS DU BUDGET PERSO
         // =====================================================================
         function computeBudgetSummary(monthKey) {
             const month = ensureMonthStructure(monthKey);
-
-            let pureIncomeResidual = 0;
-            let refundResidual = 0;
-            let totalPureIncome = 0;
-            let totalRefunds = 0;
-
+            let pureIncomeResidual = 0, refundResidual = 0, totalPureIncome = 0, totalRefunds = 0;
             month.incomes.forEach(inc => {
                 const amt = Number(inc.amount) || 0;
                 if (inc.kind === 'refund') {
@@ -1219,43 +1384,26 @@
                     if (!inc.target || inc.target === 'residual') pureIncomeResidual += amt;
                 }
             });
-
             const totalFixedPlanned = round2(month.fixedCharges.reduce((sum, fc) => sum + (Number(fc.amount) || 0), 0));
             const totalPaidFixed = round2(month.fixedCharges.reduce((sum, fc) => fc.paid ? sum + (Number(fc.amount) || 0) : sum, 0));
             const fixedSentTotal = round2(month.fixedSent ? (Number(month.fixedSentTotal) || 0) : 0);
-
             const monthlyEnvelopesPlanned = round2(db.envelopes.reduce((sum, env) => sum + (Number(env.monthlyAllocation) || 0), 0));
             const envelopesSentTotal = round2(month.envelopesSent ? (Number(month.envelopesSentTotal) || 0) : 0);
             const totalEnvelopesBalance = round2(db.envelopes.reduce((sum, env) => sum + (Number(env.balance) || 0), 0));
-
-            const residualExpenses = round2(month.expenses
-                .filter(exp => !exp.source || exp.source === 'residual')
-                .reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0));
-
+            const residualExpenses = round2(month.expenses.filter(exp => !exp.source || exp.source === 'residual').reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0));
             const totalExpenses = round2(month.expenses.reduce((sum, exp) => sum + (Number(exp.amount) || 0), 0));
-
-            const remaining = round2(
-                (pureIncomeResidual + refundResidual) - fixedSentTotal - envelopesSentTotal - residualExpenses
-            );
+            const remaining = round2((pureIncomeResidual + refundResidual) - fixedSentTotal - envelopesSentTotal - residualExpenses);
 
             return {
-                remaining,
-                totalIncome: round2(totalPureIncome + totalRefunds),
-                totalPureIncome: round2(totalPureIncome),
-                totalRefunds: round2(totalRefunds),
-                totalFixedPlanned,
-                totalPaidFixed,
-                fixedSentTotal,
-                monthlyEnvelopesPlanned,
-                envelopesSentTotal,
-                totalEnvelopesBalance,
-                totalExpenses,
-                residualExpenses
+                remaining, totalIncome: round2(totalPureIncome + totalRefunds),
+                totalPureIncome: round2(totalPureIncome), totalRefunds: round2(totalRefunds),
+                totalFixedPlanned, totalPaidFixed, fixedSentTotal, monthlyEnvelopesPlanned,
+                envelopesSentTotal, totalEnvelopesBalance, totalExpenses, residualExpenses
             };
         }
 
         // =====================================================================
-        // DRAG & DROP DES ENVELOPPES (SAUVEGARDÉ DANS db.envelopes)
+        // DRAG & DROP DES ENVELOPPES
         // =====================================================================
         function handleEnvDragStart(event, envId) {
             draggedEnvelopeId = envId;
@@ -1264,13 +1412,11 @@
             const card = event.currentTarget.closest('[data-env-id]');
             if (card) card.classList.add('env-card-dragging');
         }
-
         function handleEnvDragEnd() {
             document.querySelectorAll('.env-card-dragging').forEach(el => el.classList.remove('env-card-dragging'));
             document.querySelectorAll('.env-drop-target').forEach(el => el.classList.remove('env-drop-target'));
             draggedEnvelopeId = null;
         }
-
         function handleEnvDragOver(event) {
             event.preventDefault();
             event.dataTransfer.dropEffect = 'move';
@@ -1280,42 +1426,29 @@
                 card.classList.add('env-drop-target');
             }
         }
-
         function handleEnvDrop(event, targetEnvId) {
-            event.preventDefault();
-            event.stopPropagation();
+            event.preventDefault(); event.stopPropagation();
             const sourceId = draggedEnvelopeId || event.dataTransfer.getData('text/plain');
             if (!sourceId || sourceId === targetEnvId) return;
-
             const srcIdx = db.envelopes.findIndex(e => e.id === sourceId);
             const tgtIdx = db.envelopes.findIndex(e => e.id === targetEnvId);
             if (srcIdx === -1 || tgtIdx === -1) return;
-
             const [moved] = db.envelopes.splice(srcIdx, 1);
             moved.type = db.envelopes[tgtIdx > srcIdx ? tgtIdx - 1 : tgtIdx].type;
             db.envelopes.splice(tgtIdx, 0, moved);
-
             draggedEnvelopeId = null;
             saveDatabase();
         }
-
-        function handleColumnDragOver(event) {
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'move';
-        }
-
+        function handleColumnDragOver(event) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }
         function handleColumnDrop(event, targetType) {
             event.preventDefault();
             const sourceId = draggedEnvelopeId || event.dataTransfer.getData('text/plain');
             if (!sourceId) return;
-
             const srcIdx = db.envelopes.findIndex(e => e.id === sourceId);
             if (srcIdx === -1) return;
-
             const [moved] = db.envelopes.splice(srcIdx, 1);
             moved.type = targetType;
             db.envelopes.push(moved);
-
             draggedEnvelopeId = null;
             saveDatabase();
         }
@@ -1327,9 +1460,15 @@
             const [yStr, mStr] = currentMonthKey.split('-');
             const date = new Date(Number(yStr), Number(mStr) - 1 + delta, 1);
             currentMonthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+            selectedAnnualYear = date.getFullYear();
             ensureMonthStructure(currentMonthKey);
             ensureRentalMonthStructure(currentMonthKey);
             renderAll();
+        }
+
+        function changeAnnualYear(delta) {
+            selectedAnnualYear += delta;
+            renderBudgetAnnual();
         }
 
         function getPreviousMonthKey(monthKey) {
@@ -1357,10 +1496,14 @@
             document.getElementById('budgetViewMovements').classList.toggle('hidden', tab !== 'movements');
             document.getElementById('budgetViewEnvelopes').classList.toggle('hidden', tab !== 'envelopes');
             document.getElementById('budgetViewFixed').classList.toggle('hidden', tab !== 'fixed');
-            const map = { movements: 'bTabMovements', envelopes: 'bTabEnvelopes', fixed: 'bTabFixed' };
+            document.getElementById('budgetViewAnnual').classList.toggle('hidden', tab !== 'annual');
+            const map = { movements: 'bTabMovements', envelopes: 'bTabEnvelopes', fixed: 'bTabFixed', annual: 'bTabAnnual' };
             Object.entries(map).forEach(([key, btnId]) => {
                 document.getElementById(btnId).className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap ${key === tab ? 'tab-active' : 'tab-inactive'}`;
             });
+            if (tab === 'annual') {
+                renderBudgetAnnual();
+            }
         }
 
         function switchRentalTab(tab) {
@@ -1397,7 +1540,10 @@
             });
             document.getElementById('expLabel').value = '';
             document.getElementById('expAmount').value = '';
-            if (monthKey !== currentMonthKey) currentMonthKey = monthKey;
+            if (monthKey !== currentMonthKey) {
+                currentMonthKey = monthKey;
+                selectedAnnualYear = Number(monthKey.slice(0, 4));
+            }
             saveDatabase();
             showToast('Dépense enregistrée', 'success');
         }
@@ -1414,7 +1560,7 @@
             sourceSelect.value = exp.source || 'residual';
             const famSelect = document.getElementById('editExpFamily');
             if (famSelect) {
-                famSelect.innerHTML = db.expenseFamilies.map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join('');
+                famSelect.innerHTML = buildFamilyOptgroupOptionsHtml();
                 famSelect.value = exp.familyId && db.expenseFamilies.some(f => f.id === exp.familyId) ? exp.familyId : getDefaultFamilyId();
             }
             document.getElementById('editExpId').value = exp.id;
@@ -1589,11 +1735,7 @@
             const monthlyAllocation = parseFloat(document.getElementById('envMonthly').value) || 0;
             const balance = parseFloat(document.getElementById('envBalance').value) || 0;
             if (!name) return;
-
-            db.envelopes.push({
-                id: 'env_' + generateId(),
-                name, type, monthlyAllocation: round2(monthlyAllocation), balance: round2(balance)
-            });
+            db.envelopes.push({ id: 'env_' + generateId(), name, type, monthlyAllocation: round2(monthlyAllocation), balance: round2(balance) });
             document.getElementById('envName').value = '';
             document.getElementById('envMonthly').value = '0';
             document.getElementById('envBalance').value = '0';
@@ -1634,14 +1776,7 @@
             const note = document.getElementById('fixedNote')?.value.trim() || '';
             if (!name || isNaN(amount) || amount < 0) return;
             const month = ensureMonthStructure(currentMonthKey);
-            month.fixedCharges.push({
-                id: 'fx_' + generateId(),
-                name,
-                kind,
-                amount: round2(amount),
-                note,
-                paid: false
-            });
+            month.fixedCharges.push({ id: 'fx_' + generateId(), name, kind, amount: round2(amount), note, paid: false });
             document.getElementById('fixedName').value = '';
             document.getElementById('fixedAmount').value = '';
             if (document.getElementById('fixedNote')) document.getElementById('fixedNote').value = '';
@@ -1687,6 +1822,404 @@
         }
 
         // =====================================================================
+        // GESTION DES GRANDES FAMILLES (GROUPES) & ÉTIQUETTES (SOUS-FAMILLES)
+        // =====================================================================
+        function getDefaultGroupId() {
+            return (Array.isArray(db.expenseGroups) && db.expenseGroups[0]) ? db.expenseGroups[0].id : 'grp_divers';
+        }
+        function getDefaultFamilyId() {
+            return (Array.isArray(db.expenseFamilies) && db.expenseFamilies[0]) ? db.expenseFamilies[0].id : 'fam_divers';
+        }
+        function getGroupById(groupId) {
+            return (Array.isArray(db.expenseGroups) ? db.expenseGroups.find(g => g.id === groupId) : null) || { id: 'grp_divers', name: 'Divers', color: '#64748b' };
+        }
+        function getFamilyById(familyId) {
+            return (Array.isArray(db.expenseFamilies) ? db.expenseFamilies.find(f => f.id === familyId) : null) || (db.expenseFamilies[0] || { id: 'fam_divers', name: 'Divers', groupId: getDefaultGroupId() });
+        }
+        function getFamilyName(familyId) {
+            return getFamilyById(familyId).name;
+        }
+        function buildFamilyOptgroupOptionsHtml() {
+            return db.expenseGroups.map(grp => {
+                const children = db.expenseFamilies.filter(f => f.groupId === grp.id);
+                if (children.length === 0) return '';
+                return `<optgroup label="${escapeHtml(grp.name)}">${children.map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join('')}</optgroup>`;
+            }).join('');
+        }
+
+        function toggleFamilyManager(forceOpen = false) {
+            const panel = document.getElementById('familyManagerPanel');
+            if (!panel) return;
+            if (forceOpen) panel.classList.remove('hidden');
+            else panel.classList.toggle('hidden');
+            if (!panel.classList.contains('hidden')) setTimeout(() => document.getElementById('newGroupName')?.focus(), 50);
+        }
+
+        function openFamilyManagerFromForm() {
+            toggleFamilyManager(true);
+            document.getElementById('familyTotalsCard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function addExpenseGroup(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('newGroupName');
+            const colorInput = document.getElementById('newGroupColor');
+            const name = nameInput ? nameInput.value.trim() : '';
+            const color = colorInput ? colorInput.value : '#6366f1';
+            if (!name) return;
+            if (db.expenseGroups.some(g => g.name.toLowerCase() === name.toLowerCase())) {
+                showToast('Ce groupe existe déjà', 'info');
+                return;
+            }
+            db.expenseGroups.push({ id: 'grp_' + generateId(), name, color });
+            nameInput.value = '';
+            saveDatabase();
+            showToast(`Groupe "${name}" créé`, 'success');
+        }
+
+        function renameExpenseGroup(groupId, newName) {
+            const trimmed = String(newName || '').trim();
+            if (!trimmed) return;
+            const grp = db.expenseGroups.find(g => g.id === groupId);
+            if (!grp) return;
+            grp.name = trimmed;
+            saveDatabase();
+            showToast('Groupe renommé', 'info');
+        }
+
+        function updateExpenseGroupColor(groupId, newColor) {
+            const grp = db.expenseGroups.find(g => g.id === groupId);
+            if (!grp) return;
+            grp.color = newColor || '#64748b';
+            saveDatabase();
+        }
+
+        function deleteExpenseGroup(groupId) {
+            if (db.expenseGroups.length <= 1) {
+                showToast('Gardez au moins une grande famille', 'info');
+                return;
+            }
+            db.expenseGroups = db.expenseGroups.filter(g => g.id !== groupId);
+            const fallbackGroupId = getDefaultGroupId();
+            db.expenseFamilies.forEach(f => {
+                if (f.groupId === groupId) f.groupId = fallbackGroupId;
+            });
+            saveDatabase();
+            showToast('Groupe supprimé (étiquettes déplacées)', 'info');
+        }
+
+        function addExpenseFamily(event) {
+            event.preventDefault();
+            const input = document.getElementById('newFamilyName');
+            const groupSelect = document.getElementById('newFamilyGroupSelect');
+            const name = input ? input.value.trim() : '';
+            const groupId = groupSelect ? groupSelect.value : getDefaultGroupId();
+            if (!name) return;
+            if (db.expenseFamilies.some(f => f.name.toLowerCase() === name.toLowerCase())) {
+                showToast('Cette étiquette existe déjà', 'info');
+                return;
+            }
+            const newFam = { id: 'fam_' + generateId(), name, groupId };
+            db.expenseFamilies.push(newFam);
+            input.value = '';
+            saveDatabase();
+            const expFamSelect = document.getElementById('expFamily');
+            if (expFamSelect) expFamSelect.value = newFam.id;
+            showToast(`Étiquette "${name}" ajoutée`, 'success');
+        }
+
+        function renameExpenseFamily(famId, newName) {
+            const trimmed = String(newName || '').trim();
+            if (!trimmed) return;
+            const fam = db.expenseFamilies.find(f => f.id === famId);
+            if (!fam) return;
+            fam.name = trimmed;
+            saveDatabase();
+            showToast('Étiquette renommée', 'info');
+        }
+
+        function moveExpenseFamilyToGroup(famId, newGroupId) {
+            const fam = db.expenseFamilies.find(f => f.id === famId);
+            if (!fam) return;
+            fam.groupId = newGroupId;
+            saveDatabase();
+            showToast(`"${fam.name}" déplacé dans "${getGroupById(newGroupId).name}"`, 'success');
+        }
+
+        function deleteExpenseFamily(famId) {
+            if (db.expenseFamilies.length <= 1) {
+                showToast('Gardez au moins une étiquette de dépenses', 'info');
+                return;
+            }
+            db.expenseFamilies = db.expenseFamilies.filter(f => f.id !== famId);
+            const fallbackId = getDefaultFamilyId();
+            Object.values(db.months || {}).forEach(m => {
+                if (Array.isArray(m.expenses)) {
+                    m.expenses.forEach(exp => {
+                        if (exp.familyId === famId) exp.familyId = fallbackId;
+                    });
+                }
+            });
+            saveDatabase();
+            showToast('Étiquette supprimée (dépenses reclassées)', 'info');
+        }
+
+        // =====================================================================
+        // SYNTHÈSE ANNUELLE BUDGET PERSO (CHART.JS + TABLEAU + CSV)
+        // =====================================================================
+        function toggleAnnualGroupExpand(groupId) {
+            if (expandedAnnualGroups.has(groupId)) expandedAnnualGroups.delete(groupId);
+            else expandedAnnualGroups.add(groupId);
+            renderBudgetAnnual();
+        }
+
+        function computeBudgetYearReport(yearNum) {
+            const yearStr = String(yearNum);
+            const monthlyIncomes = new Array(12).fill(0);
+            const monthlyPureIncomes = new Array(12).fill(0);
+            const monthlyRefunds = new Array(12).fill(0);
+            const monthlyResidualExpenses = new Array(12).fill(0);
+            const monthlyFixedSent = new Array(12).fill(0);
+            const monthlyEnvelopesSent = new Array(12).fill(0);
+
+            const groupMonthly = {};
+            const familyMonthly = {};
+            db.expenseGroups.forEach(g => { groupMonthly[g.id] = new Array(12).fill(0); });
+            db.expenseFamilies.forEach(f => { familyMonthly[f.id] = new Array(12).fill(0); });
+
+            for (let m = 0; m < 12; m++) {
+                const mk = `${yearStr}-${String(m + 1).padStart(2, '0')}`;
+                const month = db.months[mk];
+                if (!month) continue;
+
+                const incList = Array.isArray(month.incomes) ? month.incomes : [];
+                incList.forEach(i => {
+                    const amt = Number(i.amount) || 0;
+                    monthlyIncomes[m] = round2(monthlyIncomes[m] + amt);
+                    if (i.kind === 'refund') monthlyRefunds[m] = round2(monthlyRefunds[m] + amt);
+                    else monthlyPureIncomes[m] = round2(monthlyPureIncomes[m] + amt);
+                });
+
+                if (month.fixedSent) monthlyFixedSent[m] = round2(Number(month.fixedSentTotal) || 0);
+                if (month.envelopesSent) monthlyEnvelopesSent[m] = round2(Number(month.envelopesSentTotal) || 0);
+
+                const expList = Array.isArray(month.expenses) ? month.expenses : [];
+                expList.forEach(exp => {
+                    if (exp.source && exp.source !== 'residual') return;
+                    const amt = Number(exp.amount) || 0;
+                    monthlyResidualExpenses[m] = round2(monthlyResidualExpenses[m] + amt);
+                    const fam = getFamilyById(exp.familyId);
+                    if (!familyMonthly[fam.id]) familyMonthly[fam.id] = new Array(12).fill(0);
+                    familyMonthly[fam.id][m] = round2(familyMonthly[fam.id][m] + amt);
+
+                    const gid = fam.groupId || getDefaultGroupId();
+                    if (!groupMonthly[gid]) groupMonthly[gid] = new Array(12).fill(0);
+                    groupMonthly[gid][m] = round2(groupMonthly[gid][m] + amt);
+                });
+            }
+
+            const totalIncome = round2(monthlyIncomes.reduce((a, b) => a + b, 0));
+            const totalPureIncome = round2(monthlyPureIncomes.reduce((a, b) => a + b, 0));
+            const totalRefunds = round2(monthlyRefunds.reduce((a, b) => a + b, 0));
+            const totalResidual = round2(monthlyResidualExpenses.reduce((a, b) => a + b, 0));
+            const totalFixed = round2(monthlyFixedSent.reduce((a, b) => a + b, 0));
+            const totalEnvelopes = round2(monthlyEnvelopesSent.reduce((a, b) => a + b, 0));
+            const netBalance = round2(totalIncome - totalResidual - totalFixed - totalEnvelopes);
+
+            return {
+                yearStr,
+                monthlyIncomes, monthlyResidualExpenses, monthlyFixedSent, monthlyEnvelopesSent,
+                totalIncome, totalPureIncome, totalRefunds, totalResidual, totalFixed, totalEnvelopes, netBalance,
+                groupMonthly, familyMonthly
+            };
+        }
+
+        function renderBudgetAnnual() {
+            const report = computeBudgetYearReport(selectedAnnualYear);
+            document.getElementById('budgetAnnualTitle').textContent = `Synthèse Annuelle ${report.yearStr} — Budget Perso`;
+            document.getElementById('annualYearLabel').textContent = report.yearStr;
+
+            document.getElementById('annBudgetIncome').textContent = formatEuro(report.totalIncome);
+            document.getElementById('annBudgetIncomeSub').textContent = `Pures : ${formatEuro(report.totalPureIncome)} • Remb. : ${formatEuro(report.totalRefunds)}`;
+            document.getElementById('annBudgetResidual').textContent = formatEuro(report.totalResidual);
+            document.getElementById('annBudgetResidualAvg').textContent = `Moy. : ${formatEuro(report.totalResidual / 12)} / mois`;
+            document.getElementById('annBudgetFixed').textContent = formatEuro(report.totalFixed);
+            document.getElementById('annBudgetFixedAvg').textContent = `Moy. : ${formatEuro(report.totalFixed / 12)} / mois`;
+            document.getElementById('annBudgetEnvelopes').textContent = formatEuro(report.totalEnvelopes);
+            const netEl = document.getElementById('annBudgetNet');
+            netEl.textContent = formatEuro(report.netBalance);
+            netEl.className = `font-display text-xl font-extrabold mt-1 ${report.netBalance >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            // Rendu du tableau annuel dépliable
+            const tbody = document.getElementById('budgetAnnualTableBody');
+            if (tbody) {
+                const rowsHtml = [];
+                db.expenseGroups.forEach(grp => {
+                    const gMonths = report.groupMonthly[grp.id] || new Array(12).fill(0);
+                    const gTotal = round2(gMonths.reduce((a, b) => a + b, 0));
+                    const isExpanded = expandedAnnualGroups.has(grp.id);
+                    const children = db.expenseFamilies.filter(f => f.groupId === grp.id);
+
+                    rowsHtml.push(`
+                        <tr class="bg-slate-50/70 hover:bg-slate-100/80 cursor-pointer font-bold transition" onclick="toggleAnnualGroupExpand('${grp.id}')">
+                            <td class="py-2.5 px-3 sticky left-0 bg-slate-50/90 z-10 text-slate-900 flex items-center gap-2">
+                                <span class="text-[10px] text-slate-400 w-3">${isExpanded ? '▼' : '▶'}</span>
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtml(grp.color)}"></span>
+                                <span class="truncate">${escapeHtml(grp.name)}</span>
+                            </td>
+                            ${gMonths.map(v => `<td class="py-2.5 px-2 text-right ${v > 0 ? 'text-slate-800' : 'text-slate-300'}">${v > 0 ? formatEuroShort(v) : '—'}</td>`).join('')}
+                            <td class="py-2.5 px-3 text-right bg-slate-100/90 text-slate-900">${formatEuro(gTotal)}</td>
+                            <td class="py-2.5 px-3 text-right bg-slate-100/90 text-slate-600 font-semibold">${formatEuro(gTotal / 12)}</td>
+                        </tr>
+                    `);
+
+                    if (isExpanded) {
+                        children.forEach(fam => {
+                            const fMonths = report.familyMonthly[fam.id] || new Array(12).fill(0);
+                            const fTotal = round2(fMonths.reduce((a, b) => a + b, 0));
+                            rowsHtml.push(`
+                                <tr class="hover:bg-indigo-50/30 transition text-slate-600">
+                                    <td class="py-2 px-3 pl-9 sticky left-0 bg-white z-10 truncate font-medium">${escapeHtml(fam.name)}</td>
+                                    ${fMonths.map(v => `<td class="py-2 px-2 text-right ${v > 0 ? 'text-slate-700' : 'text-slate-300'}">${v > 0 ? formatEuroShort(v) : '—'}</td>`).join('')}
+                                    <td class="py-2 px-3 text-right bg-slate-50/80 font-bold text-slate-800">${formatEuro(fTotal)}</td>
+                                    <td class="py-2 px-3 text-right bg-slate-50/80 text-slate-500">${formatEuro(fTotal / 12)}</td>
+                                </tr>
+                            `);
+                        });
+                    }
+                });
+
+                // Ligne Total général Reste à vivre
+                rowsHtml.push(`
+                    <tr class="bg-slate-900 text-white font-extrabold">
+                        <td class="py-3 px-3 sticky left-0 bg-slate-900 z-10">TOTAL Dépenses (Reste à vivre)</td>
+                        ${report.monthlyResidualExpenses.map(v => `<td class="py-3 px-2 text-right">${formatEuroShort(v)}</td>`).join('')}
+                        <td class="py-3 px-3 text-right text-emerald-300">${formatEuro(report.totalResidual)}</td>
+                        <td class="py-3 px-3 text-right text-slate-300">${formatEuro(report.totalResidual / 12)}</td>
+                    </tr>
+                `);
+                tbody.innerHTML = rowsHtml.join('');
+            }
+
+            renderAnnualCharts(report);
+        }
+
+        function renderAnnualCharts(report) {
+            if (typeof Chart === 'undefined') return;
+            const monthLabels = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+
+            // 1. Évolution mensuelle
+            const ctxEvo = document.getElementById('chartMonthlyEvolution');
+            if (ctxEvo) {
+                if (chartMonthlyEvolutionInstance) chartMonthlyEvolutionInstance.destroy();
+                chartMonthlyEvolutionInstance = new Chart(ctxEvo, {
+                    type: 'bar',
+                    data: {
+                        labels: monthLabels,
+                        datasets: [
+                            { label: 'Entrées', data: report.monthlyIncomes, backgroundColor: '#10b981', borderRadius: 6 },
+                            { label: 'Dépenses (RAV)', data: report.monthlyResidualExpenses, backgroundColor: '#f43f5e', borderRadius: 6 },
+                            { label: 'Charges Fixes', data: report.monthlyFixedSent, backgroundColor: '#f59e0b', borderRadius: 6 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+                        scales: { y: { beginAtZero: true, ticks: { callback: v => v + ' €' } } }
+                    }
+                });
+            }
+
+            // 2. Anneau par Grande Famille
+            const ctxDoughnut = document.getElementById('chartGroupDoughnut');
+            if (ctxDoughnut) {
+                if (chartGroupDoughnutInstance) chartGroupDoughnutInstance.destroy();
+                const groupData = db.expenseGroups.map(g => ({
+                    name: g.name,
+                    color: g.color,
+                    total: round2((report.groupMonthly[g.id] || []).reduce((a, b) => a + b, 0))
+                })).filter(g => g.total > 0);
+
+                chartGroupDoughnutInstance = new Chart(ctxDoughnut, {
+                    type: 'doughnut',
+                    data: {
+                        labels: groupData.length ? groupData.map(g => g.name) : ['Aucune dépense'],
+                        datasets: [{
+                            data: groupData.length ? groupData.map(g => g.total) : [1],
+                            backgroundColor: groupData.length ? groupData.map(g => g.color) : ['#e2e8f0'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => groupData.length ? ` ${ctx.label} : ${formatEuro(ctx.raw)}` : ' Aucune donnée'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // 3. Top dépenses par étiquette
+            const ctxTop = document.getElementById('chartTopLabels');
+            if (ctxTop) {
+                if (chartTopLabelsInstance) chartTopLabelsInstance.destroy();
+                const famTotals = db.expenseFamilies.map(f => ({
+                    name: f.name,
+                    color: getGroupById(f.groupId).color,
+                    total: round2((report.familyMonthly[f.id] || []).reduce((a, b) => a + b, 0))
+                })).filter(f => f.total > 0).sort((a, b) => b.total - a.total).slice(0, 10);
+
+                chartTopLabelsInstance = new Chart(ctxTop, {
+                    type: 'bar',
+                    data: {
+                        labels: famTotals.length ? famTotals.map(f => f.name) : ['Aucune dépense'],
+                        datasets: [{
+                            label: 'Total annuel (€)',
+                            data: famTotals.length ? famTotals.map(f => f.total) : [0],
+                            backgroundColor: famTotals.length ? famTotals.map(f => f.color) : ['#e2e8f0'],
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { x: { beginAtZero: true, ticks: { callback: v => v + ' €' } } }
+                    }
+                });
+            }
+        }
+
+        function exportBudgetYearCsv() {
+            const report = computeBudgetYearReport(selectedAnnualYear);
+            const header = ['Grande Famille', 'Étiquette', 'Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc', 'Total', 'Moyenne'].join(';');
+            const lines = [header];
+            db.expenseGroups.forEach(grp => {
+                const children = db.expenseFamilies.filter(f => f.groupId === grp.id);
+                children.forEach(fam => {
+                    const arr = report.familyMonthly[fam.id] || new Array(12).fill(0);
+                    const total = round2(arr.reduce((a, b) => a + b, 0));
+                    const fmt = v => v.toFixed(2).replace('.', ',');
+                    lines.push([grp.name, fam.name, ...arr.map(fmt), fmt(total), fmt(total / 12)].join(';'));
+                });
+            });
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = `synthese_budget_${report.yearStr}.csv`; a.click(); URL.revokeObjectURL(url);
+            showToast(`Export CSV ${report.yearStr} téléchargé`, 'success');
+        }
+
+        // =====================================================================
         // MODULE BIEN LOCATIF
         // =====================================================================
         function updateRentalField(field, value) {
@@ -1695,19 +2228,15 @@
             rm[field] = isNaN(num) ? 0 : round2(num);
             saveDatabase();
         }
-
         function copyPreviousRentalMonth() {
             const prevKey = getPreviousMonthKey(currentMonthKey);
             const prevRm = db.rentalMonths[prevKey];
             if (!prevRm) { showToast('Aucune donnée enregistrée le mois précédent', 'info'); return; }
             const target = ensureRentalMonthStructure(currentMonthKey);
-            ['rentHc', 'chargesIn', 'loanInterest', 'loanPrincipal', 'insurance', 'agencyFee', 'taxes', 'otherFees'].forEach(k => {
-                target[k] = Number(prevRm[k]) || 0;
-            });
+            ['rentHc', 'chargesIn', 'loanInterest', 'loanPrincipal', 'insurance', 'agencyFee', 'taxes', 'otherFees'].forEach(k => { target[k] = Number(prevRm[k]) || 0; });
             saveDatabase();
             showToast(`Données de ${formatMonthLabel(prevKey)} reportées`, 'success');
         }
-
         function addRentalWork(event) {
             event.preventDefault();
             const label = document.getElementById('rWorkLabel').value.trim();
@@ -1720,14 +2249,12 @@
             saveDatabase();
             showToast('Ligne travaux / matériel ajoutée', 'success');
         }
-
         function deleteRentalWork(workId) {
             const rm = ensureRentalMonthStructure(currentMonthKey);
             rm.works = rm.works.filter(w => w.id !== workId);
             saveDatabase();
             showToast('Ligne supprimée', 'info');
         }
-
         function computeRentalMonthMetrics(rm) {
             const worksTotal = Array.isArray(rm.works) ? rm.works.reduce((s, w) => s + (Number(w.amount) || 0), 0) : 0;
             const totalIncome = round2((Number(rm.rentHc) || 0) + (Number(rm.chargesIn) || 0));
@@ -1736,7 +2263,6 @@
             const totalOutflow = round2(deductibleExpenses + principal);
             return { worksTotal: round2(worksTotal), totalIncome, deductibleExpenses, principal, totalOutflow, cashflow: round2(totalIncome - totalOutflow), taxableResult: round2((Number(rm.rentHc) || 0) - deductibleExpenses) };
         }
-
         function computeRentalYearReport(yearStr) {
             const rows = [];
             const totals = { rentHc: 0, chargesIn: 0, loanInterest: 0, insurance: 0, agencyFee: 0, taxes: 0, otherFees: 0, works: 0, principal: 0, deductible: 0, taxable: 0, cashflow: 0 };
@@ -1765,7 +2291,6 @@
             }
             return { rows, totals };
         }
-
         function copyTaxSummaryToClipboard() {
             const yearStr = currentMonthKey.slice(0, 4);
             const { totals } = computeRentalYearReport(yearStr);
@@ -1787,7 +2312,6 @@
             copyTextFallback(text);
             showToast(`Résumé fiscal ${yearStr} copié`, 'success');
         }
-
         function exportRentalYearCsv() {
             const yearStr = currentMonthKey.slice(0, 4);
             const { rows, totals } = computeRentalYearReport(yearStr);
@@ -1806,6 +2330,7 @@
         function renderAll() {
             document.getElementById('currentMonthLabel').textContent = formatMonthLabel(currentMonthKey);
             renderBudget();
+            if (currentBudgetTab === 'annual') renderBudgetAnnual();
             renderRental();
             updateDriveStatusUI();
         }
@@ -1834,7 +2359,6 @@
                         </div>
                         <button type="button" onclick="deleteEnvelope('${env.id}')" class="text-slate-300 hover:text-rose-600 text-xs font-bold p-1 rounded-lg hover:bg-rose-50 transition" title="Supprimer">✕</button>
                     </div>
-
                     <div class="grid grid-cols-2 gap-3 pt-1 tabular-nums">
                         <div>
                             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Solde actuel (€)</label>
@@ -1854,8 +2378,7 @@
             const summary = computeBudgetSummary(currentMonthKey);
 
             const envBadge = document.getElementById('envDispatchBadge');
-            const envSub = document.getElementById('envDispatchSub');
-            envSub.textContent = `Prévu : ${formatEuro(summary.monthlyEnvelopesPlanned)} • Envoyé ce mois : ${formatEuro(summary.envelopesSentTotal)}`;
+            document.getElementById('envDispatchSub').textContent = `Prévu : ${formatEuro(summary.monthlyEnvelopesPlanned)} • Envoyé ce mois : ${formatEuro(summary.envelopesSentTotal)}`;
             if (month.envelopesSent && summary.envelopesSentTotal > 0) {
                 envBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
                 envBadge.textContent = 'Envoyé ✓';
@@ -1865,9 +2388,8 @@
             }
 
             const fxBadge = document.getElementById('fixedDispatchBadge');
-            const fxSub = document.getElementById('fixedDispatchSub');
             const fxEnvBadge = document.getElementById('fixedEnvStatusBadge');
-            fxSub.textContent = `Total postes : ${formatEuro(summary.totalFixedPlanned)} • Envoyé ce mois : ${formatEuro(summary.fixedSentTotal)}`;
+            document.getElementById('fixedDispatchSub').textContent = `Total postes : ${formatEuro(summary.totalFixedPlanned)} • Envoyé ce mois : ${formatEuro(summary.fixedSentTotal)}`;
             const hasDiscrepancy = month.fixedSent && round2(summary.fixedSentTotal - summary.totalFixedPlanned) !== 0;
             const reconcileBtn = document.getElementById('fixedReconcileBtn');
             if (reconcileBtn) {
@@ -1877,7 +2399,6 @@
                     reconcileBtn.textContent = `Réaligner (${diffVal >= 0 ? '+' : ''}${formatEuro(diffVal)})`;
                 }
             }
-
             if (month.fixedSent && summary.fixedSentTotal > 0 && !hasDiscrepancy) {
                 fxBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
                 fxBadge.textContent = 'Envoyé ✓';
@@ -1898,20 +2419,17 @@
             const remEl = document.getElementById('kpiRemaining');
             remEl.textContent = formatEuro(summary.remaining);
             remEl.className = `font-display text-2xl sm:text-3xl font-extrabold mt-1.5 tabular-nums ${summary.remaining >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
-
             document.getElementById('kpiIncome').textContent = formatEuro(summary.totalIncome);
             document.getElementById('kpiIncomeSub').textContent = `Entrées pures : ${formatEuro(summary.totalPureIncome)} • Remb. : ${formatEuro(summary.totalRefunds)}`;
-
             document.getElementById('kpiFixed').textContent = formatEuro(summary.fixedSentTotal);
             document.getElementById('kpiFixedSub').textContent = `Payé : ${formatEuro(summary.totalPaidFixed)} / Postes : ${formatEuro(summary.totalFixedPlanned)}`;
-
             document.getElementById('kpiEnvelopesTotal').textContent = formatEuro(summary.totalEnvelopesBalance);
             document.getElementById('kpiEnvelopesAllocSub').textContent = `Envoyé ce mois : ${formatEuro(summary.envelopesSentTotal)}`;
-
             document.getElementById('deficitAlert').classList.toggle('hidden', summary.remaining >= 0);
 
             populateAccountSelects();
 
+            // Calcul totaux par étiquette & par grande famille (Reste à vivre)
             const residualExpList = month.expenses.filter(exp => !exp.source || exp.source === 'residual');
             const totalResidualSpent = round2(residualExpList.reduce((s, e) => s + (Number(e.amount) || 0), 0));
             const famTotalsMap = {};
@@ -1921,41 +2439,79 @@
                 famTotalsMap[fid] = round2(famTotalsMap[fid] + (Number(exp.amount) || 0));
             });
 
+            // Rendu groupé : Grandes Familles -> Détail par Étiquette
             const famGridEl = document.getElementById('expenseFamilyTotalsGrid');
             if (famGridEl) {
-                famGridEl.innerHTML = db.expenseFamilies.map(f => {
-                    const amt = famTotalsMap[f.id] || 0;
-                    const pct = totalResidualSpent > 0 ? Math.min(100, Math.round((amt / totalResidualSpent) * 100)) : 0;
+                famGridEl.innerHTML = db.expenseGroups.map(grp => {
+                    const children = db.expenseFamilies.filter(f => f.groupId === grp.id);
+                    const grpTotal = round2(children.reduce((s, f) => s + (famTotalsMap[f.id] || 0), 0));
+                    const grpPct = totalResidualSpent > 0 ? Math.min(100, Math.round((grpTotal / totalResidualSpent) * 100)) : 0;
+
                     return `
-                        <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/70 space-y-1.5 tabular-nums">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(f.name)}</span>
-                                <span class="text-xs font-extrabold text-slate-900 shrink-0">${formatEuro(amt)}</span>
+                        <div class="p-3.5 rounded-2xl border border-slate-200/90 bg-slate-50/70 space-y-2.5 tabular-nums">
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtml(grp.color)}"></span>
+                                        <span class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(grp.name)}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 shrink-0">
+                                        <span class="text-[11px] font-bold text-slate-500">${grpPct}%</span>
+                                        <span class="text-xs sm:text-sm font-extrabold text-slate-900">${formatEuro(grpTotal)}</span>
+                                    </div>
+                                </div>
+                                <div class="w-full h-2 bg-slate-200/90 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full transition-all duration-300" style="width:${grpPct}%; background:${escapeHtml(grp.color)}"></div>
+                                </div>
                             </div>
-                            <div class="w-full h-1.5 bg-slate-200/90 rounded-full overflow-hidden">
-                                <div class="h-full bg-gradient-to-r from-slate-800 to-indigo-600 rounded-full transition-all duration-300" style="width:${pct}%"></div>
-                            </div>
-                            <div class="flex items-center justify-between text-[10px] text-slate-500">
-                                <span>Part du reste à vivre dépensé</span>
-                                <span class="font-semibold">${pct}%</span>
-                            </div>
+
+                            ${children.length > 0 ? `
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                                ${children.map(f => {
+                                    const amt = famTotalsMap[f.id] || 0;
+                                    const pct = grpTotal > 0 ? Math.round((amt / grpTotal) * 100) : 0;
+                                    return `
+                                        <div class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200/70 flex items-center justify-between gap-2 text-xs">
+                                            <span class="font-medium text-slate-700 truncate">${escapeHtml(f.name)}</span>
+                                            <span class="font-bold text-slate-900 shrink-0">${formatEuro(amt)} <span class="text-[10px] font-semibold text-slate-400">(${pct}%)</span></span>
+                                        </div>`;
+                                }).join('')}
+                            </div>` : `<div class="text-[11px] text-slate-400 italic">Aucune étiquette dans ce groupe.</div>`}
                         </div>`;
                 }).join('');
             }
 
-            const famManageEl = document.getElementById('expenseFamiliesManageList');
-            if (famManageEl) {
-                famManageEl.innerHTML = db.expenseFamilies.map(f => `
-                    <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
-                        <input type="text" value="${escapeHtml(f.name)}" onchange="renameExpenseFamily('${f.id}', this.value)" class="text-xs font-semibold text-slate-800 bg-transparent focus:outline-none w-32 sm:w-36" title="Modifier le nom de la famille" />
-                        <button type="button" onclick="deleteExpenseFamily('${f.id}')" class="text-slate-300 hover:text-rose-600 text-xs font-bold px-0.5" title="Supprimer la famille">✕</button>
+            // Panneau de gestion : Groupes
+            const groupsManageEl = document.getElementById('expenseGroupsManageList');
+            if (groupsManageEl) {
+                groupsManageEl.innerHTML = db.expenseGroups.map(g => `
+                    <div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-1 shadow-2xs">
+                        <input type="color" value="${escapeHtml(g.color)}" onchange="updateExpenseGroupColor('${g.id}', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0" title="Changer la couleur" />
+                        <input type="text" value="${escapeHtml(g.name)}" onchange="renameExpenseGroup('${g.id}', this.value)" class="text-xs font-bold text-slate-800 bg-transparent focus:outline-none w-28 sm:w-32" title="Renommer le groupe" />
+                        <button type="button" onclick="deleteExpenseGroup('${g.id}')" class="text-slate-300 hover:text-rose-600 text-xs font-bold px-0.5" title="Supprimer le groupe">✕</button>
                     </div>`).join('');
             }
 
-            const selectedFilterFam = document.getElementById('filterExpenseFamily')?.value || 'all';
-            const filteredExpenses = selectedFilterFam === 'all'
+            // Panneau de gestion : Étiquettes avec changement de groupe direct
+            const famManageEl = document.getElementById('expenseFamiliesManageList');
+            if (famManageEl) {
+                famManageEl.innerHTML = db.expenseFamilies.map(f => `
+                    <div class="flex items-center justify-between gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
+                        <input type="text" value="${escapeHtml(f.name)}" onchange="renameExpenseFamily('${f.id}', this.value)" class="text-xs font-semibold text-slate-800 bg-transparent focus:outline-none flex-1 min-w-0" title="Renommer l'étiquette" />
+                        <select onchange="moveExpenseFamilyToGroup('${f.id}', this.value)" class="text-[10px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1 max-w-[115px] focus:outline-none focus:ring-1 focus:ring-indigo-500" title="Déplacer vers un groupe">
+                            ${db.expenseGroups.map(g => `<option value="${g.id}" ${f.groupId === g.id ? 'selected' : ''}>${escapeHtml(g.name)}</option>`).join('')}
+                        </select>
+                        <button type="button" onclick="deleteExpenseFamily('${f.id}')" class="text-slate-300 hover:text-rose-600 text-xs font-bold px-0.5 shrink-0" title="Supprimer l'étiquette">✕</button>
+                    </div>`).join('');
+            }
+
+            // Filtre liste des dépenses (Toutes / Grande Famille / Étiquette)
+            const selectedFilter = document.getElementById('filterExpenseFamily')?.value || 'all';
+            const filteredExpenses = selectedFilter === 'all'
                 ? month.expenses
-                : month.expenses.filter(e => (e.familyId || getDefaultFamilyId()) === selectedFilterFam);
+                : selectedFilter.startsWith('grp:')
+                    ? month.expenses.filter(e => getFamilyById(e.familyId).groupId === selectedFilter.slice(4))
+                    : month.expenses.filter(e => (e.familyId || getDefaultFamilyId()) === selectedFilter);
 
             const expListEl = document.getElementById('expensesList');
             document.getElementById('expensesCountBadge').textContent = String(filteredExpenses.length);
@@ -1964,7 +2520,8 @@
                 : filteredExpenses.map(exp => {
                     const sourceLabel = getAccountName(exp.source);
                     const isEnv = exp.source && exp.source !== 'residual';
-                    const famLabel = isEnv ? '' : getFamilyName(exp.familyId);
+                    const fam = getFamilyById(exp.familyId);
+                    const grp = getGroupById(fam.groupId);
                     return `
                         <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
                             <div class="flex items-center gap-3 min-w-0">
@@ -1973,7 +2530,7 @@
                                     <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(exp.label)}</div>
                                     <div class="flex items-center gap-1.5 flex-wrap mt-1">
                                         <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold border ${isEnv ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(sourceLabel)}</span>
-                                        ${famLabel ? `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">${escapeHtml(famLabel)}</span>` : ''}
+                                        ${!isEnv ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-slate-700 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full" style="background:${escapeHtml(grp.color)}"></span>${escapeHtml(fam.name)}</span>` : ''}
                                     </div>
                                 </div>
                             </div>
@@ -2036,7 +2593,6 @@
             document.getElementById('envelopesSavingsList').innerHTML = savingsEnvs.length === 0
                 ? `<div class="p-6 text-center text-xs text-slate-400 bg-white/70 rounded-xl border border-dashed border-indigo-200">Déposez une enveloppe ici ou créez-en une.</div>`
                 : savingsEnvs.map(renderEnvelopeCard).join('');
-
             document.getElementById('envelopesProvisionsList').innerHTML = provisionEnvs.length === 0
                 ? `<div class="p-6 text-center text-xs text-slate-400 bg-white/70 rounded-xl border border-dashed border-amber-200">Déposez une provision ici ou créez-en une.</div>`
                 : provisionEnvs.map(renderEnvelopeCard).join('');
@@ -2054,8 +2610,7 @@
                 if (prevCharges.length > 0) {
                     const diffTotal = round2(summary.totalFixedPlanned - prevTotalFx);
                     const diffColor = diffTotal > 0 ? 'text-rose-600 font-bold' : (diffTotal < 0 ? 'text-emerald-600 font-bold' : 'text-slate-600 font-semibold');
-                    const sign = diffTotal > 0 ? '+' : '';
-                    compareEl.innerHTML = `Évolution vs ${escapeHtml(formatMonthLabel(prevKeyForFx))} (${formatEuro(prevTotalFx)}) : <span class="${diffColor}">${sign}${formatEuro(diffTotal)}</span>`;
+                    compareEl.innerHTML = `Évolution vs ${escapeHtml(formatMonthLabel(prevKeyForFx))} (${formatEuro(prevTotalFx)}) : <span class="${diffColor}">${diffTotal > 0 ? '+' : ''}${formatEuro(diffTotal)}</span>`;
                 } else {
                     compareEl.textContent = `Évolution vs ${formatMonthLabel(prevKeyForFx)} : aucun historique`;
                 }
@@ -2069,7 +2624,6 @@
                     const kindBadge = isVar
                         ? `<button type="button" onclick="toggleFixedChargeKind('${fx.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition" title="Cliquer pour passer en Fixe">Au réel</button>`
                         : `<button type="button" onclick="toggleFixedChargeKind('${fx.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition" title="Cliquer pour passer en Au réel (variable)">Fixe</button>`;
-
                     const prevItem = prevCharges.find(p => (p.name || '').trim().toLowerCase() === (fx.name || '').trim().toLowerCase());
                     let deltaHtml = '';
                     if (prevItem) {
@@ -2079,7 +2633,6 @@
                             deltaHtml = `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${dClass}" title="Écart vs mois précédent (${formatEuro(prevItem.amount)})">${d > 0 ? '+' : ''}${formatEuro(d)}</span>`;
                         }
                     }
-
                     return `
                     <div class="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-slate-50/80 transition">
                         <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
@@ -2087,8 +2640,7 @@
                             <div class="min-w-0 flex-1 space-y-1">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="text-sm font-semibold truncate ${fx.paid ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(fx.name)}</span>
-                                    ${kindBadge}
-                                    ${deltaHtml}
+                                    ${kindBadge} ${deltaHtml}
                                 </div>
                                 <input type="text" value="${escapeHtml(fx.note || '')}" onchange="updateFixedChargeField('${fx.id}', 'note', this.value)" placeholder="+ Ajouter une note (ex: contrat EDF, à renégocier…)" class="w-full sm:w-80 text-[11px] text-slate-600 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-slate-400 focus:outline-none py-0.5" />
                             </div>
@@ -2102,113 +2654,43 @@
                 }).join('');
         }
 
-        function getDefaultFamilyId() {
-            return (Array.isArray(db.expenseFamilies) && db.expenseFamilies[0]) ? db.expenseFamilies[0].id : 'fam_divers';
-        }
-
-        function getFamilyName(familyId) {
-            if (!Array.isArray(db.expenseFamilies)) return 'Divers / Imprévus';
-            const found = db.expenseFamilies.find(f => f.id === familyId);
-            return found ? found.name : (db.expenseFamilies[0]?.name || 'Divers / Imprévus');
-        }
-
-        function toggleFamilyManager(forceOpen = false) {
-            const panel = document.getElementById('familyManagerPanel');
-            if (!panel) return;
-            if (forceOpen) {
-                panel.classList.remove('hidden');
-            } else {
-                panel.classList.toggle('hidden');
-            }
-            if (!panel.classList.contains('hidden')) {
-                setTimeout(() => document.getElementById('newFamilyName')?.focus(), 50);
-            }
-        }
-
-        function openFamilyManagerFromForm() {
-            toggleFamilyManager(true);
-            const card = document.getElementById('familyTotalsCard');
-            if (card) {
-                card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-        }
-
-        function addExpenseFamily(event) {
-            event.preventDefault();
-            const input = document.getElementById('newFamilyName');
-            const name = input ? input.value.trim() : '';
-            if (!name) return;
-            if (!Array.isArray(db.expenseFamilies)) db.expenseFamilies = [];
-            const exists = db.expenseFamilies.some(f => f.name.toLowerCase() === name.toLowerCase());
-            if (exists) {
-                showToast('Cette famille existe déjà', 'info');
-                return;
-            }
-            const newFam = { id: 'fam_' + generateId(), name };
-            db.expenseFamilies.push(newFam);
-            input.value = '';
-            saveDatabase();
-            const expFamSelect = document.getElementById('expFamily');
-            if (expFamSelect) expFamSelect.value = newFam.id;
-            showToast(`Famille "${name}" ajoutée`, 'success');
-        }
-
-        function renameExpenseFamily(famId, newName) {
-            const trimmed = String(newName || '').trim();
-            if (!trimmed || !Array.isArray(db.expenseFamilies)) return;
-            const fam = db.expenseFamilies.find(f => f.id === famId);
-            if (!fam) return;
-            fam.name = trimmed;
-            saveDatabase();
-            showToast('Famille renommée', 'info');
-        }
-
-        function deleteExpenseFamily(famId) {
-            if (!Array.isArray(db.expenseFamilies) || db.expenseFamilies.length <= 1) {
-                showToast('Gardez au moins une famille de dépenses', 'info');
-                return;
-            }
-            db.expenseFamilies = db.expenseFamilies.filter(f => f.id !== famId);
-            const fallbackId = getDefaultFamilyId();
-            Object.values(db.months || {}).forEach(m => {
-                if (Array.isArray(m.expenses)) {
-                    m.expenses.forEach(exp => {
-                        if (exp.familyId === famId) exp.familyId = fallbackId;
-                    });
-                }
-            });
-            saveDatabase();
-            showToast('Famille supprimée (dépenses reclassées)', 'info');
-        }
-
         function populateAccountSelects() {
             const expSelect = document.getElementById('expSource');
             const incSelect = document.getElementById('incTarget');
-            if (!expSelect || !incSelect) return;
-            const prevExp = expSelect.value;
-            const prevInc = incSelect.value;
-            const optionsHtml = [
-                `<option value="residual">Reste à vivre (courses, aléas, sorties)</option>`,
-                ...db.envelopes.map(env => `<option value="${env.id}">Enveloppe : ${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`)
-            ].join('');
-            expSelect.innerHTML = optionsHtml;
-            incSelect.innerHTML = optionsHtml;
-            if (prevExp && [...expSelect.options].some(o => o.value === prevExp)) expSelect.value = prevExp;
-            if (prevInc && [...incSelect.options].some(o => o.value === prevInc)) incSelect.value = prevInc;
+            if (expSelect && incSelect) {
+                const prevExp = expSelect.value, prevInc = incSelect.value;
+                const optionsHtml = [
+                    `<option value="residual">Reste à vivre (courses, aléas, sorties)</option>`,
+                    ...db.envelopes.map(env => `<option value="${env.id}">Enveloppe : ${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`)
+                ].join('');
+                expSelect.innerHTML = optionsHtml;
+                incSelect.innerHTML = optionsHtml;
+                if (prevExp && [...expSelect.options].some(o => o.value === prevExp)) expSelect.value = prevExp;
+                if (prevInc && [...incSelect.options].some(o => o.value === prevInc)) incSelect.value = prevInc;
+            }
+
+            const newFamGroupSelect = document.getElementById('newFamilyGroupSelect');
+            if (newFamGroupSelect) {
+                const prevGrp = newFamGroupSelect.value;
+                newFamGroupSelect.innerHTML = db.expenseGroups.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
+                if (prevGrp && [...newFamGroupSelect.options].some(o => o.value === prevGrp)) newFamGroupSelect.value = prevGrp;
+            }
 
             const famSelect = document.getElementById('expFamily');
             if (famSelect) {
                 const prevFam = famSelect.value;
-                famSelect.innerHTML = db.expenseFamilies.map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join('');
+                famSelect.innerHTML = buildFamilyOptgroupOptionsHtml();
                 if (prevFam && [...famSelect.options].some(o => o.value === prevFam)) famSelect.value = prevFam;
             }
 
             const filterSelect = document.getElementById('filterExpenseFamily');
             if (filterSelect) {
                 const prevFilter = filterSelect.value;
+                const grpOptions = db.expenseGroups.map(g => `<option value="grp:${g.id}">📁 ${escapeHtml(g.name)}</option>`).join('');
                 filterSelect.innerHTML = [
-                    `<option value="all">Toutes familles</option>`,
-                    ...db.expenseFamilies.map(f => `<option value="${f.id}">${escapeHtml(f.name)}</option>`)
+                    `<option value="all">Toutes familles & groupes</option>`,
+                    `<optgroup label="Filtrer par Grande Famille">${grpOptions}</optgroup>`,
+                    buildFamilyOptgroupOptionsHtml()
                 ].join('');
                 if (prevFilter && [...filterSelect.options].some(o => o.value === prevFilter)) filterSelect.value = prevFilter;
             }
@@ -2316,7 +2798,6 @@
             };
             trySetup();
         }
-
         function connectAndSyncDrive() {
             const clientId = document.getElementById('googleClientIdInput').value.trim();
             if (!clientId) { showToast('Veuillez saisir votre Google OAuth Client ID', 'error'); return; }
@@ -2336,13 +2817,11 @@
             });
             googleTokenClient.requestAccessToken({ prompt: 'consent' });
         }
-
         function disconnectDrive() {
             if (googleAccessToken && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(googleAccessToken, () => {});
             googleAccessToken = null; driveFileId = null; hasPulledFromDrive = false; pendingPushAfterPull = false;
             updateDriveStatusUI(); showToast('Déconnecté de Google Drive', 'info');
         }
-
         async function syncWithDrive(silent = false) {
             if (!localStorage.getItem(CLIENT_ID_KEY)) { openSettingsModal(); return; }
             if (!googleAccessToken) { initGoogleAuth(false); if (googleTokenClient) googleTokenClient.requestAccessToken({ prompt: '' }); return; }
@@ -2369,7 +2848,6 @@
                 if (!silent) showToast('Erreur synchro Google Drive', 'error');
             } finally { isSyncingDrive = false; updateDriveStatusUI(); }
         }
-
         async function pushToDrive(silent = true) {
             if (!googleAccessToken || !hasPulledFromDrive) return;
             try {
@@ -2379,7 +2857,6 @@
                 if (!silent) showToast('Sauvegardé sur Google Drive', 'success');
             } catch (err) { console.error(err); } finally { updateDriveStatusUI(); }
         }
-
         async function findOrCreateDriveFileId() {
             const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
             const listRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
@@ -2388,16 +2865,13 @@
             const createRes = await fetch('https://www.googleapis.com/drive/v3/files', { method: 'POST', headers: { Authorization: `Bearer ${googleAccessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: DRIVE_FILE_NAME, mimeType: 'application/json' }) });
             return { id: (await createRes.json()).id, exists: false };
         }
-
         async function downloadDriveFileContent(fileId) {
             const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
             return await res.json();
         }
-
         async function uploadDriveFileContent(fileId, payload) {
             await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, { method: 'PATCH', headers: { Authorization: `Bearer ${googleAccessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload, null, 2) });
         }
-
         function updateDriveStatusUI(state = null) {
             const dot = document.getElementById('driveStatusDot');
             const txt = document.getElementById('driveStatusText');
@@ -2448,7 +2922,7 @@
             };
             reader.readAsText(file); event.target.value = '';
         }
-        function resetDemoData() { db = getDefaultDatabase(); currentMonthKey = getCurrentMonthKey(); saveDatabase(); closeSettingsModal(); showToast('Données de démo restaurées', 'info'); }
+        function resetDemoData() { db = getDefaultDatabase(); currentMonthKey = getCurrentMonthKey(); selectedAnnualYear = Number(currentMonthKey.slice(0, 4)); saveDatabase(); closeSettingsModal(); showToast('Données de démo restaurées', 'info'); }
         function copyTextFallback(text) {
             const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
             document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta);
@@ -2462,6 +2936,7 @@
         }
         function hideToast() { document.getElementById('toastBanner').classList.add('hidden'); }
         function formatEuro(amount) { return (Number(amount) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+        function formatEuroShort(amount) { return (Number(amount) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' €'; }
         function round2(val) { return Math.round((Number(val) + Number.EPSILON) * 100) / 100; }
         function generateId() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
         function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
