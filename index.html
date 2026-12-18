@@ -929,22 +929,22 @@
                     </div>
 
                     <div class="overflow-x-auto border border-indigo-200/80 rounded-xl bg-white tabular-nums">
-                        <table class="w-full text-xs min-w-[900px]">
+                        <table class="w-full text-xs min-w-[820px]">
                             <thead class="bg-indigo-50 text-indigo-900">
                                 <tr>
                                     <th class="py-2 px-3 text-left font-bold">Poste crédit</th>
-                                    <th class="py-2 px-2 text-right font-bold">Jan</th>
-                                    <th class="py-2 px-2 text-right font-bold">Fév</th>
-                                    <th class="py-2 px-2 text-right font-bold">Mar</th>
-                                    <th class="py-2 px-2 text-right font-bold">Avr</th>
-                                    <th class="py-2 px-2 text-right font-bold">Mai</th>
-                                    <th class="py-2 px-2 text-right font-bold">Juin</th>
-                                    <th class="py-2 px-2 text-right font-bold">Juil</th>
-                                    <th class="py-2 px-2 text-right font-bold">Août</th>
-                                    <th class="py-2 px-2 text-right font-bold">Sep</th>
-                                    <th class="py-2 px-2 text-right font-bold">Oct</th>
-                                    <th class="py-2 px-2 text-right font-bold">Nov</th>
-                                    <th class="py-2 px-2 text-right font-bold">Déc</th>
+                                    <th class="py-2 px-1 text-right font-bold">Jan</th>
+                                    <th class="py-2 px-1 text-right font-bold">Fév</th>
+                                    <th class="py-2 px-1 text-right font-bold">Mar</th>
+                                    <th class="py-2 px-1 text-right font-bold">Avr</th>
+                                    <th class="py-2 px-1 text-right font-bold">Mai</th>
+                                    <th class="py-2 px-1 text-right font-bold">Juin</th>
+                                    <th class="py-2 px-1 text-right font-bold">Juil</th>
+                                    <th class="py-2 px-1 text-right font-bold">Août</th>
+                                    <th class="py-2 px-1 text-right font-bold">Sep</th>
+                                    <th class="py-2 px-1 text-right font-bold">Oct</th>
+                                    <th class="py-2 px-1 text-right font-bold">Nov</th>
+                                    <th class="py-2 px-1 text-right font-bold">Déc</th>
                                     <th class="py-2 px-3 text-right font-bold bg-indigo-100/70">Total</th>
                                 </tr>
                             </thead>
@@ -2507,9 +2507,6 @@
             if (mk === currentMonthKey) continue;
             const targetRm = ensureRentalMonthStructure(mk);
 
-            // Un mois est considéré "vide" sur la base des seules données
-            // récurrentes. Les frais d'agence, impôts et travaux — ponctuels —
-            // ne comptent pas dans ce test.
             const isRecurringEmpty = (
                 (Number(targetRm.rentHc) || 0) === 0 &&
                 (Number(targetRm.chargesIn) || 0) === 0 &&
@@ -2521,8 +2518,6 @@
             );
 
             if (overwriteAll || isRecurringEmpty) {
-                // Sauvegarde des données ponctuelles du mois cible :
-                // elles ne doivent jamais être ni écrasées ni propagées.
                 const keptAgencyFee = Number(targetRm.agencyFee) || 0;
                 const keptTaxes = Number(targetRm.taxes) || 0;
                 const keptWorks = Array.isArray(targetRm.works) ? targetRm.works : [];
@@ -2531,7 +2526,6 @@
                     targetRm[k] = Number(sourceRm[k]) || 0;
                 });
 
-                // Restauration des données ponctuelles préservées
                 targetRm.agencyFee = round2(keptAgencyFee);
                 targetRm.taxes = round2(keptTaxes);
                 targetRm.works = keptWorks;
@@ -2564,7 +2558,6 @@
         const metrics = computeRentalMonthMetrics(rm);
         const famId = getDefaultFamilyId();
 
-        // Supprime les anciens reports locatifs de ce mois pour éviter tout doublon
         month.incomes = month.incomes.filter(inc => inc.syncSource !== 'rental_auto');
         month.expenses = month.expenses.filter(exp => exp.syncSource !== 'rental_auto');
 
@@ -2673,22 +2666,15 @@
         panel.classList.toggle('hidden', !shouldOpen);
     }
 
-    // =====================================================================
-    // COLLAGE TABLEAU BANQUE — PARSING ROBUSTE (VERSION CORRIGÉE)
-    // =====================================================================
-    // Convertit un token en nombre, quel que soit son format
-    // (virgule ou point décimal, espaces de milliers, symbole €, espaces insécables)
     function parseLoanAmount(token) {
         let t = String(token).replace(/[\u00A0\u202F\u2009 ]/g, '').replace(/€/g, '').trim();
         if (!t || !/^\d+(?:[.,]\d+)*$/.test(t)) return NaN;
         const lastComma = t.lastIndexOf(',');
         const lastDot = t.lastIndexOf('.');
         if (lastComma !== -1 && lastDot !== -1) {
-            // les deux présents : le plus à droite est le séparateur décimal
             t = lastComma > lastDot ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
         } else if (lastComma !== -1) {
             const segs = t.split(',');
-            // plusieurs virgules ou 3 chiffres après = séparateur de milliers
             t = (segs.length > 2 || segs[segs.length - 1].length === 3) ? t.replace(/,/g, '') : t.replace(',', '.');
         } else if (lastDot !== -1) {
             const segs = t.split('.');
@@ -2698,23 +2684,16 @@
         return isNaN(n) ? NaN : n;
     }
 
-    // Extrait les montants d'une ligne (tabulations, ;, |, espaces) en ignorant
-    // les en-têtes textuels, les dates et les symboles non numériques
     function extractLoanLineValues(line) {
         let l = String(line).replace(/€/g, ' ');
-        // retire les dates (01/02/2026, 01-2026…) pour ne pas les prendre pour des montants
         l = l.replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g, ' ');
         if (/[\t;|]/.test(l)) {
             return l.split(/[\t;|]+/).map(parseLoanAmount).filter(n => !isNaN(n));
         }
-        // espaces : regroupe les milliers ("1 234,56" reste un seul nombre)
         const matches = l.match(/\d{1,3}(?:[\s\u00A0\u202F]\d{3})+(?:[.,]\d+)?|\d+[.,]\d+|\d+/g) || [];
         return matches.map(parseLoanAmount).filter(n => !isNaN(n));
     }
 
-    // Choisit le triplet intérêts / assurance / capital dans la ligne.
-    // Si la ligne contient aussi la mensualité totale (4 valeurs), repère les
-    // 3 valeurs consécutives dont la somme correspond à une autre valeur de la ligne.
     function pickLoanTriple(parts) {
         if (parts.length >= 4) {
             for (let s = 0; s + 3 <= parts.length; s++) {
@@ -2731,8 +2710,6 @@
     function applyLoanSchedulePaste() {
         const raw = document.getElementById('loanSchedulePasteInput')?.value || '';
         const allLines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        // ne garde que les lignes contenant au moins un montant exploitable :
-        // les en-têtes et lignes vides ne consomment plus de mois (correctif du décalage)
         const dataLines = allLines
             .map(line => extractLoanLineValues(line))
             .filter(vals => vals.length > 0);
@@ -2918,7 +2895,6 @@
 
         populateAccountSelects();
 
-        // Calcul totaux par étiquette & remboursements liés (Reste à vivre)
         const residualExpList = month.expenses.filter(exp => !exp.source || exp.source === 'residual');
         const totalResidualSpent = round2(residualExpList.reduce((s, e) => s + (Number(e.amount) || 0), 0));
         const famTotalsMap = {};
@@ -2934,7 +2910,6 @@
             }
         });
 
-        // Rendu groupé : Grandes Familles -> Détail par Étiquette (avec coût net réel si remboursement)
         const famGridEl = document.getElementById('expenseFamilyTotalsGrid');
         if (famGridEl) {
             famGridEl.innerHTML = db.expenseGroups.map(grp => {
@@ -2988,7 +2963,6 @@
             }).join('');
         }
 
-        // Panneau de gestion : Groupes
         const groupsManageEl = document.getElementById('expenseGroupsManageList');
         if (groupsManageEl) {
             groupsManageEl.innerHTML = db.expenseGroups.map(g => `
@@ -2999,7 +2973,6 @@
                 </div>`).join('');
         }
 
-        // Panneau de gestion : Étiquettes avec changement de groupe direct
         const famManageEl = document.getElementById('expenseFamiliesManageList');
         if (famManageEl) {
             famManageEl.innerHTML = db.expenseFamilies.map(f => `
@@ -3012,7 +2985,6 @@
                 </div>`).join('');
         }
 
-        // Filtre liste des dépenses (Toutes / Grande Famille / Étiquette)
         const selectedFilter = document.getElementById('filterExpenseFamily')?.value || 'all';
         const filteredExpenses = selectedFilter === 'all'
             ? month.expenses
@@ -3279,18 +3251,18 @@
         const loanEditorBody = document.getElementById('rentalLoanAnnualEditorBody');
         if (loanEditorBody) {
             const specs = [
-                { field: 'loanInterest', label: 'Intérêts', total: totals.loanInterest, cls: 'text-slate-900' },
-                { field: 'borrowerInsurance', label: 'Assurance prêt', total: totals.borrowerInsurance, cls: 'text-indigo-700' },
-                { field: 'loanPrincipal', label: 'Capital', total: totals.principal, cls: 'text-slate-600' }
+                { field: 'loanInterest', rowKey: 'loanInterest', label: 'Intérêts', total: totals.loanInterest, cls: 'text-slate-900' },
+                { field: 'borrowerInsurance', rowKey: 'borrowerInsurance', label: 'Assurance prêt', total: totals.borrowerInsurance, cls: 'text-indigo-700' },
+                { field: 'loanPrincipal', rowKey: 'principal', label: 'Capital', total: totals.principal, cls: 'text-slate-600' }
             ];
             loanEditorBody.innerHTML = specs.map(sp => `
                 <tr class="hover:bg-indigo-50/40">
                     <td class="py-2 px-3 font-bold ${sp.cls} whitespace-nowrap">${sp.label}</td>
                     ${rows.map(r => `
                         <td class="py-1.5 px-1">
-                            <input type="number" step="0.01" value="${Number(r[sp.field]) || 0}"
+                            <input type="number" step="0.01" value="${Number(r[sp.rowKey]) || 0}"
                                 onchange="updateRentalLoanMonthField('${r.monthKey}', '${sp.field}', this.value)"
-                                class="w-[66px] px-1.5 py-1 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white text-right text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+                                class="w-[58px] px-1 py-1 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white text-right text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500" />
                         </td>
                     `).join('')}
                     <td class="py-2 px-3 text-right font-extrabold bg-indigo-50/70 ${sp.cls} whitespace-nowrap">${formatEuro(sp.total)}</td>
