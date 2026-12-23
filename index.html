@@ -67,6 +67,22 @@
                 <span id="driveStatusText">Drive</span>
             </button>
 
+            <button type="button" onclick="toggleCalculator()" class="p-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 transition shadow-2xs" title="Ouvrir / Fermer la calculatrice">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                    <line x1="8" y1="6" x2="16" y2="6"></line>
+                    <line x1="8" y1="10" x2="8.01" y2="10"></line>
+                    <line x1="12" y1="10" x2="12.01" y2="10"></line>
+                    <line x1="16" y1="10" x2="16.01" y2="10"></line>
+                    <line x1="8" y1="14" x2="8.01" y2="14"></line>
+                    <line x1="12" y1="14" x2="12.01" y2="14"></line>
+                    <line x1="16" y1="14" x2="16.01" y2="14"></line>
+                    <line x1="8" y1="18" x2="8.01" y2="18"></line>
+                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                    <line x1="16" y1="18" x2="16.01" y2="18"></line>
+                </svg>
+            </button>
+
             <button type="button" onclick="openSettingsModal()" class="p-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 transition shadow-2xs" title="Paramètres Google Drive & Sauvegarde">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -272,11 +288,11 @@
                     </div>
 
                     <div id="incPayslipWrapper" class="space-y-2">
-                        <button type="button" onclick="togglePayslipPanel('inc')" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition">
-                            <span id="incPayslipArrow">▸</span> Détail fiche de paie (optionnel : Net avant impôt, Impôt, Transport)
+                        <button type="button" onclick="togglePayslipPanel('inc')" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition text-left">
+                            <span id="incPayslipArrow">▸</span> Détail fiche de paie (optionnel : Net avant impôt, Impôt, Mutuelle, Transport)
                         </button>
                         <div id="incPayslipPanel" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-3">
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                                 <div>
                                     <label class="block text-[10px] font-semibold text-slate-600 mb-1">Net avant impôt (€)</label>
                                     <input type="number" step="0.01" min="0" id="incGrossNet" oninput="recalcPayslipTotal('inc')" placeholder="0.00" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold tabular-nums" />
@@ -284,6 +300,10 @@
                                 <div>
                                     <label class="block text-[10px] font-semibold text-rose-600 mb-1">Impôt / PAS (- €)</label>
                                     <input type="number" step="0.01" min="0" id="incTaxWithheld" oninput="recalcPayslipTotal('inc')" placeholder="0.00" class="w-full px-2.5 py-1.5 rounded-lg border border-rose-200 bg-white text-xs font-semibold tabular-nums text-rose-700" />
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-semibold text-orange-600 mb-1">Mutuelle (- €)</label>
+                                    <input type="number" step="0.01" min="0" id="incMutualWithheld" oninput="recalcPayslipTotal('inc')" placeholder="0.00" class="w-full px-2.5 py-1.5 rounded-lg border border-orange-200 bg-white text-xs font-semibold tabular-nums text-orange-700" />
                                 </div>
                                 <div>
                                     <label class="block text-[10px] font-semibold text-emerald-700 mb-1">Transport (+ €)</label>
@@ -589,13 +609,20 @@
                     </div>
                 </div>
 
-                <div id="annPayslipSummaryBar" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 tabular-nums">
+                <div id="annPayslipSummaryBar" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
                     <div class="p-3.5 rounded-xl bg-rose-50/60 border border-rose-200/80 flex items-center justify-between gap-3">
                         <div>
                             <div class="text-[11px] font-bold uppercase text-rose-800">Impôts prélevés à la source (année)</div>
                             <div class="text-[11px] text-rose-700/90 mt-0.5">Cumul des prélèvements (PAS) saisis sur vos fiches de paie</div>
                         </div>
                         <div id="annBudgetTaxWithheld" class="font-display text-lg font-extrabold text-rose-900 shrink-0">0,00 €</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-orange-50/60 border border-orange-200/80 flex items-center justify-between gap-3">
+                        <div>
+                            <div class="text-[11px] font-bold uppercase text-orange-800">Mutuelle prélevée (année)</div>
+                            <div class="text-[11px] text-orange-700/90 mt-0.5">Cumul des cotisations mutuelle saisies sur vos fiches de paie</div>
+                        </div>
+                        <div id="annBudgetMutualWithheld" class="font-display text-lg font-extrabold text-orange-900 shrink-0">0,00 €</div>
                     </div>
                     <div class="p-3.5 rounded-xl bg-sky-50/60 border border-sky-200/80 flex items-center justify-between gap-3">
                         <div>
@@ -1003,6 +1030,73 @@
     </section>
 </main>
 
+<!-- CALCULETTE FLOTTANTE ACCESSIBLE SUR TOUS LES ÉCRANS -->
+<div id="floatingCalcPanel" class="fixed bottom-20 right-5 z-40 hidden w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden select-none">
+    <div class="px-4 py-2.5 bg-slate-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+                <line x1="8" y1="6" x2="16" y2="6"></line>
+            </svg>
+            <span class="text-xs font-extrabold tracking-wide">Calculatrice</span>
+        </div>
+        <button type="button" onclick="toggleCalculator(false)" class="text-slate-300 hover:text-white font-bold px-1.5 py-0.5 rounded-lg hover:bg-white/10 transition text-xs" aria-label="Fermer la calculatrice">✕</button>
+    </div>
+
+    <div class="p-3 bg-slate-50 border-b border-slate-200 space-y-1.5">
+        <div id="calcExpression" class="text-right text-[11px] font-mono text-slate-500 h-4 truncate"></div>
+        <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="copyCalcResult()" class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 text-indigo-700 text-[10px] font-bold transition shrink-0 shadow-2xs" title="Copier le résultat">
+                Copier
+            </button>
+            <div id="calcDisplay" class="text-right text-2xl font-extrabold text-slate-900 tabular-nums truncate">0</div>
+        </div>
+    </div>
+
+    <div class="p-2.5 grid grid-cols-4 gap-1.5 bg-white">
+        <button type="button" onclick="calcClear()" class="py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-sm transition">C</button>
+        <button type="button" onclick="calcBackspace()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition" title="Retour arrière">⌫</button>
+        <button type="button" onclick="calcPercent()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">%</button>
+        <button type="button" onclick="calcInput('÷')" class="py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-base transition">÷</button>
+
+        <button type="button" onclick="calcInput('7')" class="py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm border border-slate-200/70 transition">7</button>
+        <button type="button" onclick="calcInput('8')" class="py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm border border-slate-200/70 transition">8</button>
+        <button type="button" onclick="calcInput('9')" class="py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm border border-slate-200/70 transition">9</button>
+        <button type="button" onclick="calcInput('×')" class="py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-base transition">×</button>
+
+        <button type="button" onclick="calcInput('4')" class="py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm border border-slate-200/70 transition">4</button>
+        <button type="button" onclick="calcInput('5')" class="py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm border border-slate-200/70 transition">5</button>
+        <button type="button" onclick="calcInput('6')" class="py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm border border-slate-200/70 transition">6</button>
+        <button type="button" onclick="calcInput('-')" class="py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-base transition">−</button>
+
+        <button type="button" onclick="calcInput('1')" class="py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm border border-slate-200/70 transition">1</button>
+        <button type="button" onclick="calcInput('2')" class="py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm border border-slate-200/70 transition">2</button>
+        <button type="button" onclick="calcInput('3')" class="py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm border border-slate-200/70 transition">3</button>
+        <button type="button" onclick="calcInput('+')" class="py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-base transition">+</button>
+
+        <button type="button" onclick="calcInput('0')" class="col-span-2 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 font-bold text-sm border border-slate-200/70 transition">0</button>
+        <button type="button" onclick="calcInput('.')" class="py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-900 font-extrabold text-sm border border-slate-200/70 transition">,</button>
+        <button type="button" onclick="calcEvaluate()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-sm transition">=</button>
+    </div>
+</div>
+
+<!-- Bouton flottant Calculatrice -->
+<button type="button" id="floatingCalcBtn" onclick="toggleCalculator()" class="fixed bottom-5 right-5 z-40 w-12 h-12 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white shadow-xl border border-slate-700 flex items-center justify-center transition active:scale-95" title="Calculatrice rapide">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+        <line x1="8" y1="6" x2="16" y2="6"></line>
+        <line x1="8" y1="10" x2="8.01" y2="10"></line>
+        <line x1="12" y1="10" x2="12.01" y2="10"></line>
+        <line x1="16" y1="10" x2="16.01" y2="10"></line>
+        <line x1="8" y1="14" x2="8.01" y2="14"></line>
+        <line x1="12" y1="14" x2="12.01" y2="14"></line>
+        <line x1="16" y1="14" x2="16.01" y2="14"></line>
+        <line x1="8" y1="18" x2="8.01" y2="18"></line>
+        <line x1="12" y1="18" x2="12.01" y2="18"></line>
+        <line x1="16" y1="18" x2="16.01" y2="18"></line>
+    </svg>
+</button>
+
 <!-- MODALE DÉDUCTION ENVELOPPE (AGENCE / COPRO / IMPÔTS) -->
 <div id="deductRentalEnvModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <form onsubmit="confirmDeductRentalEnvelopeCharge(event)" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
@@ -1107,11 +1201,11 @@
             <select id="editIncTarget" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
         </div>
         <div id="editIncPayslipWrapper" class="space-y-2">
-            <button type="button" onclick="togglePayslipPanel('editInc')" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition">
-                <span id="editIncPayslipArrow">▸</span> Détail fiche de paie (optionnel)
+            <button type="button" onclick="togglePayslipPanel('editInc')" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition text-left">
+                <span id="editIncPayslipArrow">▸</span> Détail fiche de paie (optionnel : Net avant impôt, Impôt, Mutuelle, Transport)
             </button>
             <div id="editIncPayslipPanel" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div>
                         <label class="block text-[10px] font-semibold text-slate-600 mb-1">Net av. impôt</label>
                         <input type="number" step="0.01" min="0" id="editIncGrossNet" oninput="recalcPayslipTotal('editInc')" placeholder="0.00" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold tabular-nums" />
@@ -1119,6 +1213,10 @@
                     <div>
                         <label class="block text-[10px] font-semibold text-rose-600 mb-1">Impôt (- €)</label>
                         <input type="number" step="0.01" min="0" id="editIncTaxWithheld" oninput="recalcPayslipTotal('editInc')" placeholder="0.00" class="w-full px-2 py-1.5 rounded-lg border border-rose-200 bg-white text-xs font-semibold tabular-nums text-rose-700" />
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-orange-600 mb-1">Mutuelle (- €)</label>
+                        <input type="number" step="0.01" min="0" id="editIncMutualWithheld" oninput="recalcPayslipTotal('editInc')" placeholder="0.00" class="w-full px-2 py-1.5 rounded-lg border border-orange-200 bg-white text-xs font-semibold tabular-nums text-orange-700" />
                     </div>
                     <div>
                         <label class="block text-[10px] font-semibold text-emerald-700 mb-1">Transport (+ €)</label>
@@ -1207,6 +1305,151 @@
     let draggedEnvelopeId = null;
 
     let db = loadDatabase();
+
+    // =========================================================
+    // CALCULETTE FLOTTANTE (ÉTAT, LOGIQUE & CLAVIER)
+    // =========================================================
+    let isCalcOpen = false;
+    let calcExpr = '';
+    let calcCurrent = '0';
+    let calcJustEvaluated = false;
+
+    function toggleCalculator(forceState = null) {
+        const panel = document.getElementById('floatingCalcPanel');
+        if (!panel) return;
+        isCalcOpen = forceState !== null ? Boolean(forceState) : !isCalcOpen;
+        panel.classList.toggle('hidden', !isCalcOpen);
+        if (isCalcOpen) updateCalcDisplay();
+    }
+
+    function updateCalcDisplay() {
+        const dispEl = document.getElementById('calcDisplay');
+        const exprEl = document.getElementById('calcExpression');
+        if (exprEl) exprEl.textContent = calcExpr;
+        if (dispEl) {
+            if (calcCurrent === 'Erreur') {
+                dispEl.textContent = 'Erreur';
+            } else {
+                const displayTxt = String(calcCurrent).replace('.', ',');
+                dispEl.textContent = displayTxt || '0';
+            }
+        }
+    }
+
+    function calcClear() {
+        calcExpr = '';
+        calcCurrent = '0';
+        calcJustEvaluated = false;
+        updateCalcDisplay();
+    }
+
+    function calcBackspace() {
+        if (calcJustEvaluated || calcCurrent === 'Erreur') {
+            calcClear();
+            return;
+        }
+        if (calcCurrent.length > 1) {
+            calcCurrent = calcCurrent.slice(0, -1);
+        } else {
+            calcCurrent = '0';
+        }
+        updateCalcDisplay();
+    }
+
+    function calcInput(val) {
+        const isOp = ['+', '-', '×', '÷'].includes(val);
+
+        if (calcCurrent === 'Erreur') {
+            calcClear();
+        }
+
+        if (isOp) {
+            if (calcJustEvaluated) {
+                calcExpr = calcCurrent + ' ' + val + ' ';
+                calcCurrent = '0';
+                calcJustEvaluated = false;
+            } else {
+                if (calcExpr && calcCurrent === '0') {
+                    // Remplace le dernier opérateur si on change d'avis
+                    calcExpr = calcExpr.trim().slice(0, -1).trim() + ' ' + val + ' ';
+                } else {
+                    calcExpr += calcCurrent + ' ' + val + ' ';
+                    calcCurrent = '0';
+                }
+            }
+            updateCalcDisplay();
+            return;
+        }
+
+        // Chiffre ou point/virgule
+        if (calcJustEvaluated) {
+            calcExpr = '';
+            calcCurrent = val === '.' ? '0.' : val;
+            calcJustEvaluated = false;
+        } else if (val === '.') {
+            if (!calcCurrent.includes('.')) calcCurrent += '.';
+        } else {
+            calcCurrent = calcCurrent === '0' ? val : calcCurrent + val;
+        }
+        updateCalcDisplay();
+    }
+
+    function calcPercent() {
+        const num = parseFloat(calcCurrent);
+        if (isNaN(num)) return;
+        calcCurrent = String(round2(num / 100));
+        updateCalcDisplay();
+    }
+
+    function calcEvaluate() {
+        try {
+            let full = (calcExpr + calcCurrent).trim();
+            if (!full) return;
+            full = full.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.');
+            if (!/^[0-9+\-*/. ()]+$/.test(full)) {
+                throw new Error('Expression invalide');
+            }
+            const result = Function(`"use strict"; return (${full});`)();
+            if (!isFinite(result) || isNaN(result)) {
+                throw new Error('Division par zéro ou invalide');
+            }
+            calcExpr = (calcExpr + calcCurrent).trim() + ' =';
+            calcCurrent = String(Math.round((result + Number.EPSILON) * 10000) / 10000);
+            calcJustEvaluated = true;
+            updateCalcDisplay();
+        } catch (err) {
+            calcCurrent = 'Erreur';
+            calcJustEvaluated = true;
+            updateCalcDisplay();
+        }
+    }
+
+    function copyCalcResult() {
+        if (calcCurrent === 'Erreur') return;
+        const cleanVal = String(calcCurrent).replace('.', ',');
+        copyTextFallback(cleanVal);
+        showToast(`Résultat copié : ${cleanVal}`, 'success');
+    }
+
+    // Écoute clavier quand la calculatrice est ouverte et qu'aucun input/textarea n'a le focus
+    document.addEventListener('keydown', (e) => {
+        if (!isCalcOpen) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) {
+            return;
+        }
+        if (e.key >= '0' && e.key <= '9') { e.preventDefault(); calcInput(e.key); }
+        else if (e.key === '.' || e.key === ',') { e.preventDefault(); calcInput('.'); }
+        else if (e.key === '+') { e.preventDefault(); calcInput('+'); }
+        else if (e.key === '-') { e.preventDefault(); calcInput('-'); }
+        else if (e.key === '*') { e.preventDefault(); calcInput('×'); }
+        else if (e.key === '/') { e.preventDefault(); calcInput('÷'); }
+        else if (e.key === '%') { e.preventDefault(); calcPercent(); }
+        else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); calcEvaluate(); }
+        else if (e.key === 'Backspace') { e.preventDefault(); calcBackspace(); }
+        else if (e.key === 'Escape') { e.preventDefault(); toggleCalculator(false); }
+        else if (e.key.toLowerCase() === 'c') { e.preventDefault(); calcClear(); }
+    });
 
     document.addEventListener('DOMContentLoaded', () => {
         setDefaultDates();
@@ -1710,19 +1953,21 @@
     function recalcPayslipTotal(prefix) {
         const gross = parseFloat(document.getElementById(`${prefix}GrossNet`)?.value) || 0;
         const tax = parseFloat(document.getElementById(`${prefix}TaxWithheld`)?.value) || 0;
+        const mutual = parseFloat(document.getElementById(`${prefix}MutualWithheld`)?.value) || 0;
         const transport = parseFloat(document.getElementById(`${prefix}TransportAllowance`)?.value) || 0;
-        const net = round2(gross - tax + transport);
+        const net = round2(gross - tax - mutual + transport);
         const computedEl = document.getElementById(`${prefix}PayslipComputed`);
         if (computedEl) computedEl.textContent = formatEuro(net);
         const amountEl = document.getElementById(prefix === 'inc' ? 'incAmount' : 'editIncAmount');
-        if (amountEl && (gross > 0 || tax > 0 || transport > 0) && net > 0) amountEl.value = String(net);
+        if (amountEl && (gross > 0 || tax > 0 || mutual > 0 || transport > 0) && net > 0) amountEl.value = String(net);
     }
     function readPayslipFromForm(prefix) {
         const gross = parseFloat(document.getElementById(`${prefix}GrossNet`)?.value) || 0;
         const tax = parseFloat(document.getElementById(`${prefix}TaxWithheld`)?.value) || 0;
+        const mutual = parseFloat(document.getElementById(`${prefix}MutualWithheld`)?.value) || 0;
         const transport = parseFloat(document.getElementById(`${prefix}TransportAllowance`)?.value) || 0;
-        if (gross <= 0 && tax <= 0 && transport <= 0) return null;
-        return { grossNet: round2(gross), taxWithheld: round2(tax), transportAllowance: round2(transport) };
+        if (gross <= 0 && tax <= 0 && mutual <= 0 && transport <= 0) return null;
+        return { grossNet: round2(gross), taxWithheld: round2(tax), mutualWithheld: round2(mutual), transportAllowance: round2(transport) };
     }
     function addIncomeEntry(event) {
         event.preventDefault();
@@ -1745,7 +1990,7 @@
         month.incomes.unshift(entry);
         document.getElementById('incLabel').value = '';
         document.getElementById('incAmount').value = '';
-        ['incGrossNet', 'incTaxWithheld', 'incTransportAllowance'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        ['incGrossNet', 'incTaxWithheld', 'incMutualWithheld', 'incTransportAllowance'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         if (document.getElementById('incPayslipComputed')) document.getElementById('incPayslipComputed').textContent = '0,00 €';
         togglePayslipPanel('inc', false);
         if (monthKey !== currentMonthKey) currentMonthKey = monthKey;
@@ -1768,9 +2013,10 @@
         const p = inc.payslip || null;
         document.getElementById('editIncGrossNet').value = p && p.grossNet ? String(p.grossNet) : '';
         document.getElementById('editIncTaxWithheld').value = p && p.taxWithheld ? String(p.taxWithheld) : '';
+        document.getElementById('editIncMutualWithheld').value = p && p.mutualWithheld ? String(p.mutualWithheld) : '';
         document.getElementById('editIncTransportAllowance').value = p && p.transportAllowance ? String(p.transportAllowance) : '';
         const computedEl = document.getElementById('editIncPayslipComputed');
-        if (computedEl) computedEl.textContent = p ? formatEuro(round2((p.grossNet || 0) - (p.taxWithheld || 0) + (p.transportAllowance || 0))) : '0,00 €';
+        if (computedEl) computedEl.textContent = p ? formatEuro(round2((p.grossNet || 0) - (p.taxWithheld || 0) - (p.mutualWithheld || 0) + (p.transportAllowance || 0))) : '0,00 €';
         togglePayslipPanel('editInc', Boolean(p));
         const radio = document.querySelector(`input[name="editIncKind"][value="${inc.kind === 'refund' ? 'refund' : 'pure'}"]`);
         if (radio) radio.checked = true;
@@ -1908,7 +2154,7 @@
         const yearStr = String(yearNum);
         const monthlyIncomes = new Array(12).fill(0), monthlyPureIncomes = new Array(12).fill(0), monthlyRefunds = new Array(12).fill(0);
         const monthlyResidualExpenses = new Array(12).fill(0), monthlyFixedSent = new Array(12).fill(0), monthlyEnvelopesSent = new Array(12).fill(0);
-        let totalTaxWithheld = 0, totalTransportAllowance = 0;
+        let totalTaxWithheld = 0, totalMutualWithheld = 0, totalTransportAllowance = 0;
         const groupMonthly = {}, familyMonthly = {}, familyRefundsAnnual = {};
         db.expenseGroups.forEach(g => { groupMonthly[g.id] = new Array(12).fill(0); });
         db.expenseFamilies.forEach(f => { familyMonthly[f.id] = new Array(12).fill(0); familyRefundsAnnual[f.id] = 0; });
@@ -1927,6 +2173,7 @@
                     monthlyPureIncomes[m] = round2(monthlyPureIncomes[m] + amt);
                     if (i.payslip) {
                         totalTaxWithheld = round2(totalTaxWithheld + (Number(i.payslip.taxWithheld) || 0));
+                        totalMutualWithheld = round2(totalMutualWithheld + (Number(i.payslip.mutualWithheld) || 0));
                         totalTransportAllowance = round2(totalTransportAllowance + (Number(i.payslip.transportAllowance) || 0));
                     }
                 }
@@ -1954,7 +2201,7 @@
         const totalEnvelopes = round2(monthlyEnvelopesSent.reduce((a, b) => a + b, 0));
         const netBalance = round2(totalIncome - totalResidual - totalFixed - totalEnvelopes);
 
-        return { yearStr, monthlyIncomes, monthlyResidualExpenses, monthlyFixedSent, monthlyEnvelopesSent, totalIncome, totalPureIncome, totalRefunds, totalResidual, totalFixed, totalEnvelopes, netBalance, totalTaxWithheld, totalTransportAllowance, groupMonthly, familyMonthly, familyRefundsAnnual };
+        return { yearStr, monthlyIncomes, monthlyResidualExpenses, monthlyFixedSent, monthlyEnvelopesSent, totalIncome, totalPureIncome, totalRefunds, totalResidual, totalFixed, totalEnvelopes, netBalance, totalTaxWithheld, totalMutualWithheld, totalTransportAllowance, groupMonthly, familyMonthly, familyRefundsAnnual };
     }
 
     function renderBudgetAnnual() {
@@ -1974,10 +2221,11 @@
 
         const payslipBar = document.getElementById('annPayslipSummaryBar');
         if (payslipBar) {
-            const hasData = report.totalTaxWithheld > 0 || report.totalTransportAllowance > 0;
+            const hasData = report.totalTaxWithheld > 0 || report.totalMutualWithheld > 0 || report.totalTransportAllowance > 0;
             payslipBar.classList.toggle('hidden', !hasData);
             if (hasData) {
                 document.getElementById('annBudgetTaxWithheld').textContent = `-${formatEuro(report.totalTaxWithheld)}`;
+                document.getElementById('annBudgetMutualWithheld').textContent = `-${formatEuro(report.totalMutualWithheld)}`;
                 document.getElementById('annBudgetTransportAllowance').textContent = `+${formatEuro(report.totalTransportAllowance)}`;
             }
         }
@@ -2156,7 +2404,6 @@
         showToast(db.rentalAutoSyncBudget ? 'Report automatique vers Dépenses Fixes activé' : 'Report automatique désactivé', 'info');
     }
 
-    // Pousse UNIQUEMENT loyer/charges en entrées et (intérêts + capital + PNO + assurance emprunteur) en Dépenses Fixes
     function syncRentalMonthToBudget(monthKey) {
         const rm = ensureRentalMonthStructure(monthKey);
         const month = ensureMonthStructure(monthKey);
@@ -2209,7 +2456,6 @@
         if (notify) showToast(`Année ${yearStr} reportée dans Dépenses Fixes (crédit + PNO + emprunteur)`, 'success');
     }
 
-    // Déduction ponctuelle d'une enveloppe pour Frais agence, Copro ou Impôts & taxes
     function deductRentalEnvelopeCharge(field, label) {
         const rm = ensureRentalMonthStructure(currentMonthKey);
         const currentAmt = Number(rm[field]) || 0;
@@ -2680,86 +2926,115 @@
         document.getElementById('postInterest').textContent = formatEuro(totals.loanInterest); document.getElementById('postBorrowerInsurance').textContent = formatEuro(totals.borrowerInsurance);
         document.getElementById('postInsurance').textContent = formatEuro(totals.insurance); document.getElementById('postAgency').textContent = formatEuro(totals.agencyFee);
         document.getElementById('postTaxes').textContent = formatEuro(totals.taxes); document.getElementById('postWorks').textContent = formatEuro(totals.works);
-        document.getElementById('annualRentalTableBody').innerHTML = rows.map(r => `<tr class="${r.monthKey === currentMonthKey ? 'bg-indigo-50/50 font-semibold' : 'hover:bg-slate-50/70'}"><td class="py-2.5 px-3 capitalize text-slate-800">${escapeHtml(r.label)} ${yearStr}</td><td class="py-2.5 px-3 text-right text-emerald-700">${formatEuro(r.rentHc)}</td><td class="py-2.5 px-3 text-right text-slate-600">${formatEuro(r.chargesIn)}</td><td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(r.loanInterest)}</td><td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(r.borrowerInsurance)}</td><td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(r.feesAndTaxes)}</td><td class="py-2.5 px-3 text-right text-slate-700">${formatEuro(r.works)}</td><td class="py-2.5 px-3 text-right text-slate-500">${formatEuro(r.principal)}</td><td class="py-2.5 px-3 text-right font-bold ${r.taxable >= 0 ? 'text-indigo-700' : 'text-amber-700'}">${formatEuro(r.taxable)}</td><td class="py-2.5 px-3 text-right font-bold ${r.cashflow >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${formatEuro(r.cashflow)}</td></tr>`).join('');
+
+        document.getElementById('annualRentalTableBody').innerHTML = [
+            ...rows.map(r => `<tr class="hover:bg-slate-50 transition"><td class="py-2.5 px-3 font-semibold text-slate-800 capitalize">${escapeHtml(r.label)}</td><td class="py-2.5 px-3 text-right">${formatEuro(r.rentHc)}</td><td class="py-2.5 px-3 text-right">${formatEuro(r.chargesIn)}</td><td class="py-2.5 px-3 text-right">${formatEuro(r.loanInterest)}</td><td class="py-2.5 px-3 text-right text-indigo-700">${formatEuro(r.borrowerInsurance)}</td><td class="py-2.5 px-3 text-right">${formatEuro(r.feesAndTaxes)}</td><td class="py-2.5 px-3 text-right">${formatEuro(r.works)}</td><td class="py-2.5 px-3 text-right text-slate-500">${formatEuro(r.principal)}</td><td class="py-2.5 px-3 text-right font-bold ${r.taxable >= 0 ? 'text-indigo-600' : 'text-amber-600'}">${formatEuro(r.taxable)}</td><td class="py-2.5 px-3 text-right font-bold ${r.cashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatEuro(r.cashflow)}</td></tr>`),
+            `<tr class="bg-slate-900 text-white font-bold"><td class="py-3 px-3">TOTAL ${yearStr}</td><td class="py-3 px-3 text-right">${formatEuro(totals.rentHc)}</td><td class="py-3 px-3 text-right">${formatEuro(totals.chargesIn)}</td><td class="py-3 px-3 text-right">${formatEuro(totals.loanInterest)}</td><td class="py-3 px-3 text-right text-indigo-300">${formatEuro(totals.borrowerInsurance)}</td><td class="py-3 px-3 text-right">${formatEuro(round2(totals.insurance + totals.agencyFee + totals.taxes + totals.otherFees))}</td><td class="py-3 px-3 text-right">${formatEuro(totals.works)}</td><td class="py-3 px-3 text-right text-slate-300">${formatEuro(totals.principal)}</td><td class="py-3 px-3 text-right text-amber-300">${formatEuro(totals.taxable)}</td><td class="py-3 px-3 text-right text-emerald-300">${formatEuro(totals.cashflow)}</td></tr>`
+        ].join('');
     }
 
-    function initGoogleAuth(autoPullOnStartup = false) {
-        const savedClientId = localStorage.getItem(CLIENT_ID_KEY) || '';
-        const inputEl = document.getElementById('googleClientIdInput');
-        if (inputEl) inputEl.value = savedClientId;
-        if (!savedClientId) { hasPulledFromDrive = true; return; }
-        let attempts = 0;
-        const trySetup = () => {
-            attempts++;
-            if (window.google?.accounts?.oauth2) {
-                try {
-                    googleTokenClient = window.google.accounts.oauth2.initTokenClient({ client_id: savedClientId, scope: DRIVE_SCOPE, callback: async (res) => { if (res?.access_token) { googleAccessToken = res.access_token; updateDriveStatusUI(); await syncWithDrive(false, true); } } });
-                    if (autoPullOnStartup && !googleAccessToken) { updateDriveStatusUI('syncing'); googleTokenClient.requestAccessToken({ prompt: '' }); }
-                } catch (err) { console.error(err); }
-                return;
+    function openSettingsModal() { document.getElementById('googleClientIdInput').value = localStorage.getItem(CLIENT_ID_KEY) || ''; updateDriveStatusUI(); document.getElementById('settingsModal').classList.remove('hidden'); }
+    function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
+    function initGoogleAuth(silent = false) {
+        const clientId = localStorage.getItem(CLIENT_ID_KEY);
+        if (!clientId || typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) { if (!silent && !clientId) showToast('Renseignez votre Google Client ID dans les paramètres', 'info'); return; }
+        googleTokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: clientId, scope: DRIVE_SCOPE,
+            callback: async (tokenResponse) => {
+                if (tokenResponse && tokenResponse.access_token) {
+                    googleAccessToken = tokenResponse.access_token; hasPulledFromDrive = false;
+                    updateDriveStatusUI(); await syncWithDrive(true, true);
+                }
             }
-            if (attempts < 40) setTimeout(trySetup, 150);
-        };
-        trySetup();
+        });
     }
     function connectAndSyncDrive() {
         const clientId = document.getElementById('googleClientIdInput').value.trim();
-        if (!clientId) { showToast('Veuillez saisir votre Google OAuth Client ID', 'error'); return; }
-        localStorage.setItem(CLIENT_ID_KEY, clientId); hasPulledFromDrive = false;
-        if (!window.google?.accounts?.oauth2) { showToast('Script Google OAuth non chargé.', 'error'); return; }
-        googleTokenClient = window.google.accounts.oauth2.initTokenClient({ client_id: clientId, scope: DRIVE_SCOPE, callback: async (res) => { if (res?.access_token) { googleAccessToken = res.access_token; updateDriveStatusUI(); await syncWithDrive(false, true); closeSettingsModal(); } } });
-        googleTokenClient.requestAccessToken({ prompt: 'consent' });
+        if (!clientId) { showToast('Veuillez saisir un Google OAuth Client ID valide', 'error'); return; }
+        localStorage.setItem(CLIENT_ID_KEY, clientId); initGoogleAuth(false);
+        if (googleTokenClient) googleTokenClient.requestAccessToken({ prompt: '' });
+        else showToast('Script Google Identity non chargé', 'error');
     }
-    function disconnectDrive() { if (googleAccessToken && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(googleAccessToken, () => {}); googleAccessToken = null; driveFileId = null; hasPulledFromDrive = false; pendingPushAfterPull = false; updateDriveStatusUI(); showToast('Déconnecté de Google Drive', 'info'); }
-    async function syncWithDrive(silent = false) {
-        if (!localStorage.getItem(CLIENT_ID_KEY)) { openSettingsModal(); return; }
-        if (!googleAccessToken) { initGoogleAuth(false); if (googleTokenClient) googleTokenClient.requestAccessToken({ prompt: '' }); return; }
-        if (isSyncingDrive) return; isSyncingDrive = true;
-        try {
-            updateDriveStatusUI('syncing'); const meta = await findOrCreateDriveFileId(); driveFileId = meta.id;
-            if (meta.exists) {
-                db = normalizeDatabase(await downloadDriveFileContent(driveFileId));
-                ensureMonthStructure(currentMonthKey); ensureRentalMonthStructure(currentMonthKey);
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); hasPulledFromDrive = true; renderAll();
-                if (!silent) showToast('Base JSON chargée depuis Google Drive', 'success');
-                if (pendingPushAfterPull) { pendingPushAfterPull = false; await pushToDrive(true); }
-            } else { hasPulledFromDrive = true; await pushToDrive(silent); }
-        } catch (err) { console.error(err); if (!silent) showToast('Erreur synchro Google Drive', 'error'); } finally { isSyncingDrive = false; updateDriveStatusUI(); }
+    function disconnectDrive() { googleAccessToken = null; driveFileId = null; hasPulledFromDrive = false; pendingPushAfterPull = false; updateDriveStatusUI(); showToast('Déconnecté de Google Drive', 'info'); }
+    function updateDriveStatusUI() {
+        const dot = document.getElementById('driveStatusDot'), text = document.getElementById('driveStatusText'), badge = document.getElementById('modalDriveBadge');
+        if (isSyncingDrive) { if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse'; if (text) text.textContent = 'Synchro…'; if (badge) { badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800'; badge.textContent = 'Synchronisation…'; } return; }
+        if (googleAccessToken) { if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500'; if (text) text.textContent = 'Drive OK'; if (badge) { badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800'; badge.textContent = 'Connecté (Drive)'; } }
+        else { if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400'; if (text) text.textContent = 'Drive'; if (badge) { badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700'; badge.textContent = 'Déconnecté'; } }
+    }
+    async function findDriveFileId() {
+        const q = encodeURIComponent(`name = '${DRIVE_FILE_NAME}' and trashed = false`);
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&spaces=drive`, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
+        if (!res.ok) throw new Error('Erreur recherche Drive');
+        const data = await res.json(); return data.files && data.files.length > 0 ? data.files[0].id : null;
+    }
+    async function pullFromDrive() {
+        if (!driveFileId) driveFileId = await findDriveFileId();
+        if (!driveFileId) return null;
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
+        if (!res.ok) throw new Error('Erreur lecture JSON Drive');
+        return normalizeDatabase(await res.json());
     }
     async function pushToDrive(silent = true) {
-        if (!googleAccessToken || !hasPulledFromDrive) return;
-        try { updateDriveStatusUI('syncing'); if (!driveFileId) driveFileId = (await findOrCreateDriveFileId()).id; await uploadDriveFileContent(driveFileId, db); if (!silent) showToast('Sauvegardé sur Google Drive', 'success'); }
-        catch (err) { console.error(err); } finally { updateDriveStatusUI(); }
+        if (!googleAccessToken || isSyncingDrive) return;
+        isSyncingDrive = true; updateDriveStatusUI();
+        try {
+            if (!driveFileId) driveFileId = await findDriveFileId();
+            const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
+            const form = new FormData();
+            form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+            form.append('file', new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+            const url = driveFileId ? `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=multipart` : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+            const res = await fetch(url, { method: driveFileId ? 'PATCH' : 'POST', headers: { Authorization: `Bearer ${googleAccessToken}` }, body: form });
+            if (!res.ok) throw new Error('Échec sauvegarde Drive');
+            const saved = await res.json(); if (saved && saved.id) driveFileId = saved.id;
+            if (!silent) showToast('Données sauvegardées sur Google Drive', 'success');
+        } catch (err) { console.error(err); if (!silent) showToast('Erreur sauvegarde Google Drive', 'error'); }
+        finally { isSyncingDrive = false; updateDriveStatusUI(); }
     }
-    async function findOrCreateDriveFileId() {
-        const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
-        const listData = await (await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, { headers: { Authorization: `Bearer ${googleAccessToken}` } })).json();
-        if (listData.files?.length > 0) return { id: listData.files[0].id, exists: true };
-        const createData = await (await fetch('https://www.googleapis.com/drive/v3/files', { method: 'POST', headers: { Authorization: `Bearer ${googleAccessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: DRIVE_FILE_NAME, mimeType: 'application/json' }) })).json();
-        return { id: createData.id, exists: false };
+    async function syncWithDrive(silent = false, forcePull = false) {
+        if (!googleAccessToken) { openSettingsModal(); return; }
+        isSyncingDrive = true; updateDriveStatusUI();
+        try {
+            if (forcePull || !hasPulledFromDrive) {
+                const remoteDb = await pullFromDrive();
+                hasPulledFromDrive = true;
+                if (remoteDb) {
+                    const localTime = new Date(db.updatedAt || 0).getTime(), remoteTime = new Date(remoteDb.updatedAt || 0).getTime();
+                    if (forcePull || remoteTime >= localTime) { db = remoteDb; localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); renderAll(); if (!silent) showToast('Données chargées depuis Google Drive', 'success'); }
+                    else if (pendingPushAfterPull) { pendingPushAfterPull = false; await pushToDrive(true); }
+                } else { await pushToDrive(true); }
+            } else { await pushToDrive(silent); }
+        } catch (err) { console.error(err); if (!silent) showToast('Erreur synchronisation Google Drive', 'error'); }
+        finally { isSyncingDrive = false; updateDriveStatusUI(); }
     }
-    async function downloadDriveFileContent(fileId) { return await (await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { headers: { Authorization: `Bearer ${googleAccessToken}` } })).json(); }
-    async function uploadDriveFileContent(fileId, payload) { await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, { method: 'PATCH', headers: { Authorization: `Bearer ${googleAccessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload, null, 2) }); }
-    function updateDriveStatusUI(state = null) {
-        const dot = document.getElementById('driveStatusDot'), txt = document.getElementById('driveStatusText'), badge = document.getElementById('modalDriveBadge');
-        if (state === 'syncing') { if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse'; if (txt) txt.textContent = 'Lecture JSON…'; if (badge) { badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800'; badge.textContent = 'Synchronisation…'; } return; }
-        if (googleAccessToken && hasPulledFromDrive) { if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500'; if (txt) txt.textContent = 'JSON à jour'; if (badge) { badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800'; badge.textContent = 'Connecté & Lu'; } }
-        else { const hasClientId = Boolean(localStorage.getItem(CLIENT_ID_KEY)); if (dot) dot.className = `w-2 h-2 rounded-full ${hasClientId ? 'bg-sky-500' : 'bg-slate-400'}`; if (txt) txt.textContent = hasClientId ? 'Charger JSON' : 'Drive'; if (badge) { badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700'; badge.textContent = hasClientId ? 'Client ID enregistré' : 'Déconnecté'; } }
+    function downloadJsonBackup() {
+        const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `budget_enveloppes_backup_${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url);
+        showToast('Export JSON téléchargé', 'success');
     }
-    function openSettingsModal() { const inputEl = document.getElementById('googleClientIdInput'); if (inputEl) inputEl.value = localStorage.getItem(CLIENT_ID_KEY) || ''; updateDriveStatusUI(); document.getElementById('settingsModal').classList.remove('hidden'); }
-    function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
-    function downloadJsonBackup() { const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `budget_enveloppes_${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url); showToast('Sauvegarde JSON exportée', 'success'); }
-    function importJsonBackup(event) { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { try { db = normalizeDatabase(JSON.parse(String(e.target?.result || '{}'))); hasPulledFromDrive = true; saveDatabase(); closeSettingsModal(); showToast('Sauvegarde JSON importée', 'success'); } catch (err) { showToast('Fichier JSON invalide', 'error'); } }; reader.readAsText(file); event.target.value = ''; }
-    function resetDemoData() { db = getDefaultDatabase(); currentMonthKey = getCurrentMonthKey(); selectedAnnualYear = Number(currentMonthKey.slice(0, 4)); saveDatabase(); closeSettingsModal(); showToast('Données de démo restaurées', 'info'); }
-    function copyTextFallback(text) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta); }
-    let toastTimeout = null;
-    function showToast(message, type = 'info') { const banner = document.getElementById('toastBanner'), inner = document.getElementById('toastInner'), msgEl = document.getElementById('toastMessage'); msgEl.textContent = message; inner.className = `rounded-2xl px-4 py-3.5 shadow-xl border text-sm font-medium flex items-center justify-between gap-3 ${type === 'error' ? 'bg-rose-950 text-rose-50 border-rose-800' : type === 'success' ? 'bg-emerald-950 text-emerald-50 border-emerald-800' : 'bg-slate-900 text-white border-slate-800'}`; banner.classList.remove('hidden'); clearTimeout(toastTimeout); toastTimeout = setTimeout(() => banner.classList.add('hidden'), 3400); }
-    function hideToast() { document.getElementById('toastBanner').classList.add('hidden'); }
-    function formatEuro(amount) { return (Number(amount) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
-    function formatEuroShort(amount) { return (Number(amount) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' €'; }
-    function round2(val) { return Math.round((Number(val) + Number.EPSILON) * 100) / 100; }
+    function importJsonBackup(event) {
+        const file = event.target.files?.[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => { try { db = normalizeDatabase(JSON.parse(e.target.result)); saveDatabase(true); closeSettingsModal(); showToast('Sauvegarde JSON importée', 'success'); } catch (err) { showToast('Fichier JSON invalide', 'error'); } };
+        reader.readAsText(file); event.target.value = '';
+    }
+    function resetDemoData() { db = getDefaultDatabase(); saveDatabase(false); closeSettingsModal(); showToast('Données de démonstration restaurées', 'info'); }
+
+    function formatEuro(value) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0); }
+    function formatEuroShort(value) { const v = Number(value) || 0; return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: v % 1 === 0 ? 0 : 2 }).format(v) + ' €'; }
+    function round2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
     function generateId() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
-    function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function escapeHtml(str) { return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+    function copyTextFallback(text) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+        const banner = document.getElementById('toastBanner'), inner = document.getElementById('toastInner');
+        document.getElementById('toastMessage').textContent = message;
+        inner.className = `rounded-2xl px-4 py-3.5 shadow-xl border text-sm font-medium flex items-center justify-between gap-3 ${type === 'success' ? 'bg-emerald-700 text-white border-emerald-600' : type === 'error' ? 'bg-rose-700 text-white border-rose-600' : 'bg-slate-900 text-white border-slate-800'}`;
+        banner.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 3400);
+    }
+    function hideToast() { document.getElementById('toastBanner').classList.add('hidden'); }
 </script>
 </body>
 </html>
