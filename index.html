@@ -194,6 +194,9 @@
             <button type="button" id="bTabAnnual" onclick="switchBudgetTab('annual')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition tab-inactive whitespace-nowrap">
                 Synthèse Année
             </button>
+            <button type="button" id="bTabTaxes" onclick="switchBudgetTab('taxes')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition tab-inactive whitespace-nowrap">
+                Impôts & Fiscalité
+            </button>
         </div>
 
         <!-- VUE 1A : DÉPENSES & ENTRÉES -->
@@ -530,7 +533,7 @@
                 <form onsubmit="addFixedCharge(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50/90 p-4 rounded-xl border border-slate-200/80">
                     <div class="sm:col-span-4">
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Intitulé du poste</label>
-                        <input type="text" id="fixedName" required placeholder="Ex: Loyer, EDF (au réel), Fibre…" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
+                        <input type="text" id="fixedName" required placeholder="Ex: Loyer, EDF (au réel), Fibre, Impôt…" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
                     </div>
                     <div class="sm:col-span-2">
                         <label class="block text-[11px] font-semibold text-slate-600 mb-1">Type</label>
@@ -682,6 +685,185 @@
                                 </tr>
                             </thead>
                             <tbody id="budgetAnnualTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VUE 1E : IMPÔTS & FISCALITÉ -->
+        <div id="budgetViewTaxes" class="hidden space-y-5">
+            <div class="app-card rounded-2xl p-5 space-y-5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="taxViewTitle" class="font-display text-base sm:text-lg font-extrabold text-slate-900">Planification Impôts & Fiscalité</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">IR + Décote + PS 17,2 %</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">Estimation annuelle consolidée : salaires imposables, revenus fonciers, PAS, postes impôts en charges fixes et enveloppe dédiée.</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <div class="flex items-center bg-slate-100/90 rounded-xl border border-slate-200/80 px-1 py-1">
+                            <button type="button" onclick="changeTaxYear(-1)" class="px-2 py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition" title="Année précédente">‹</button>
+                            <span id="taxYearLabel" class="px-3 text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">2026</span>
+                            <button type="button" onclick="changeTaxYear(1)" class="px-2 py-1 rounded-lg hover:bg-white text-slate-700 font-bold text-sm transition" title="Année suivante">›</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Paramètres fiscaux -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Parts fiscales</label>
+                        <input type="number" id="taxPartsInput" min="1" max="15" step="0.5" value="2" onchange="updateTaxSettings()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-extrabold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Déduction salaires</label>
+                        <select id="taxDeductionMode" onchange="updateTaxSettings()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="forfait10">Abattement forfaitaire 10 %</option>
+                            <option value="real">Frais réels (saisie manuelle)</option>
+                        </select>
+                    </div>
+                    <div id="taxRealFeesWrapper" class="hidden">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Montant frais réels (€/an)</label>
+                        <input type="number" id="taxRealFeesInput" min="0" step="10" value="0" onchange="updateTaxSettings()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                    <div id="taxEnvelopeWrapper" class="sm:col-span-2 lg:col-span-2">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Enveloppe dédiée aux impôts</label>
+                        <select id="taxEnvelopeSelect" onchange="updateTaxSettings()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                    </div>
+                </div>
+
+                <!-- 4 KPIs principaux -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 tabular-nums">
+                    <div class="p-4 sm:p-5 rounded-2xl bg-indigo-50/70 border border-indigo-200/80 border-t-4 border-t-indigo-600">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-900">Impôt Total Estimé</div>
+                        <div id="taxKpiEstimated" class="font-display text-2xl font-extrabold text-indigo-950 mt-1.5">0,00 €</div>
+                        <div id="taxKpiEstimatedSub" class="text-[11px] text-indigo-700 mt-1">IR : 0,00 € + PS foncier : 0,00 €</div>
+                    </div>
+                    <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/70 border border-amber-200/80 border-t-4 border-t-amber-500">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-amber-900">Déjà Prélevé (Année)</div>
+                        <div id="taxKpiWithheld" class="font-display text-2xl font-extrabold text-amber-950 mt-1.5">0,00 €</div>
+                        <div id="taxKpiWithheldSub" class="text-[11px] text-amber-800 mt-1">PAS : 0,00 € + Fixes : 0,00 €</div>
+                    </div>
+                    <div class="p-4 sm:p-5 rounded-2xl bg-sky-50/70 border border-sky-200/80 border-t-4 border-t-sky-500">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-sky-900">Solde Enveloppe Impôts</div>
+                        <div id="taxKpiEnvelope" class="font-display text-2xl font-extrabold text-sky-950 mt-1.5">0,00 €</div>
+                        <div id="taxKpiEnvelopeSub" class="text-[11px] text-sky-700 mt-1">Provision disponible</div>
+                    </div>
+                    <div id="taxKpiRemainingCard" class="p-4 sm:p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 border-t-4 border-t-emerald-500">
+                        <div id="taxKpiRemainingTitle" class="text-[11px] font-bold uppercase tracking-wider text-emerald-900">Reste à Prévoir</div>
+                        <div id="taxKpiRemaining" class="font-display text-2xl font-extrabold text-emerald-700 mt-1.5">0,00 €</div>
+                        <div id="taxKpiRemainingSub" class="text-[11px] text-emerald-700 mt-1">Estimé − Prélevé − Enveloppe</div>
+                    </div>
+                </div>
+
+                <!-- 2 colonnes de détail : Revenus Imposables & Calcul Fiscal -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 tabular-nums">
+                    <!-- Colonne 1 : Revenus Imposables -->
+                    <div class="bg-slate-50/70 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-4">
+                        <h3 class="font-display text-sm font-extrabold text-slate-900">1. Revenus Imposables (Base de calcul)</h3>
+
+                        <div class="p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-2 text-xs">
+                            <div class="flex items-center justify-between font-bold text-slate-900">
+                                <span>Salaires nets imposables (bruts de PAS)</span>
+                                <span id="taxSalaryGross">0,00 €</span>
+                            </div>
+                            <div class="flex items-center justify-between text-slate-600">
+                                <span id="taxSalaryDeductLabel">Abattement forfaitaire 10 %</span>
+                                <span id="taxSalaryDeduct" class="text-emerald-700 font-semibold">-0,00 €</span>
+                            </div>
+                            <div class="flex items-center justify-between font-extrabold text-slate-900 pt-2 border-t border-slate-100">
+                                <span>Salaire net imposable retenu</span>
+                                <span id="taxSalaryNet">0,00 €</span>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-2 text-xs">
+                            <div class="flex items-center justify-between font-bold text-indigo-950">
+                                <span>Revenus Fonciers (Bien Locatif)</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">Régime réel</span>
+                            </div>
+                            <div class="flex items-center justify-between text-slate-600">
+                                <span>Loyers HC encaissés</span>
+                                <span id="taxRentHc" class="font-semibold text-slate-800">0,00 €</span>
+                            </div>
+                            <div class="flex items-center justify-between text-slate-600">
+                                <span>Charges déductibles (hors capital)</span>
+                                <span id="taxRentDeductible" class="text-emerald-700 font-semibold">-0,00 €</span>
+                            </div>
+                            <div class="flex items-center justify-between font-extrabold pt-2 border-t border-slate-100">
+                                <span class="text-slate-900">Résultat foncier imposable</span>
+                                <span id="taxRentResult" class="text-indigo-700">0,00 €</span>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-slate-900 text-white flex items-center justify-between text-sm font-extrabold">
+                            <span>Revenu Net Global Imposable</span>
+                            <span id="taxGlobalIncome" class="text-emerald-300">0,00 €</span>
+                        </div>
+                    </div>
+
+                    <!-- Colonne 2 : Détail du calcul fiscal -->
+                    <div class="bg-slate-50/70 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-display text-sm font-extrabold text-slate-900">2. Détail du Calcul Fiscal</h3>
+                            <span id="taxPartsBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">2 parts</span>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-2 text-xs">
+                            <div class="flex items-center justify-between text-slate-700">
+                                <span>Quotient familial (Revenu ÷ Parts)</span>
+                                <span id="taxQuotient" class="font-bold text-slate-900">0,00 €</span>
+                            </div>
+                            <div id="taxBracketsList" class="space-y-1.5 pt-2 border-t border-slate-100"></div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-white border border-slate-200/80 space-y-2 text-xs">
+                            <div class="flex items-center justify-between text-slate-700">
+                                <span>Impôt brut sur le revenu</span>
+                                <span id="taxGrossIr" class="font-bold text-slate-900">0,00 €</span>
+                            </div>
+                            <div class="flex items-center justify-between text-slate-700">
+                                <span>Décote fiscale éventuelle</span>
+                                <span id="taxDecote" class="font-semibold text-emerald-700">-0,00 €</span>
+                            </div>
+                            <div class="flex items-center justify-between font-bold text-slate-900 pt-1.5 border-t border-slate-100">
+                                <span>Impôt sur le Revenu (IR) net</span>
+                                <span id="taxNetIr">0,00 €</span>
+                            </div>
+                            <div class="flex items-center justify-between text-slate-700 pt-1.5 border-t border-slate-100">
+                                <span>Prélèvements sociaux (17,2 % foncier positif)</span>
+                                <span id="taxSocialLevies" class="font-bold text-indigo-700">0,00 €</span>
+                            </div>
+                            <div class="flex items-center justify-between font-extrabold text-sm text-indigo-950 pt-2 border-t border-slate-200">
+                                <span>Impôt Total Estimé</span>
+                                <span id="taxTotalFinal">0,00 €</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tableau annuel sur 12 mois -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <h3 class="font-display text-sm font-extrabold text-slate-900">Détail annuel sur 12 mois : Revenus imposables & Prélèvements</h3>
+                        <span class="text-xs text-slate-500">Les postes de Charges Fixes contenant « impôt », « impot », « pas » ou « dgfip » sont détectés automatiquement.</span>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-2xl tabular-nums">
+                        <table class="w-full text-xs sm:text-sm min-w-[820px]">
+                            <thead class="bg-slate-100/90 text-slate-600">
+                                <tr>
+                                    <th class="py-2.5 px-3 text-left font-bold">Mois</th>
+                                    <th class="py-2.5 px-3 text-right font-bold">Salaire imposable</th>
+                                    <th class="py-2.5 px-3 text-right font-bold text-emerald-800">Loyer HC</th>
+                                    <th class="py-2.5 px-3 text-right font-bold text-indigo-800">Résultat foncier</th>
+                                    <th class="py-2.5 px-3 text-right font-bold text-rose-700">PAS Salaire</th>
+                                    <th class="py-2.5 px-3 text-right font-bold text-amber-800">Impôt Fixes</th>
+                                    <th class="py-2.5 px-3 text-right font-bold bg-slate-200/70 text-slate-900">Total Prélevé</th>
+                                </tr>
+                            </thead>
+                            <tbody id="taxAnnualTableBody" class="divide-y divide-slate-100"></tbody>
                         </table>
                     </div>
                 </div>
@@ -1288,6 +1470,7 @@
     let currentRentalTab = 'monthly';
     let currentMonthKey = getCurrentMonthKey();
     let selectedAnnualYear = new Date().getFullYear();
+    let selectedTaxYear = new Date().getFullYear();
     let selectedRentalAnnualYear = new Date().getFullYear();
     let expandedAnnualGroups = new Set();
 
@@ -1370,7 +1553,6 @@
                 calcJustEvaluated = false;
             } else {
                 if (calcExpr && calcCurrent === '0') {
-                    // Remplace le dernier opérateur si on change d'avis
                     calcExpr = calcExpr.trim().slice(0, -1).trim() + ' ' + val + ' ';
                 } else {
                     calcExpr += calcCurrent + ' ' + val + ' ';
@@ -1381,7 +1563,6 @@
             return;
         }
 
-        // Chiffre ou point/virgule
         if (calcJustEvaluated) {
             calcExpr = '';
             calcCurrent = val === '.' ? '0.' : val;
@@ -1431,7 +1612,6 @@
         showToast(`Résultat copié : ${cleanVal}`, 'success');
     }
 
-    // Écoute clavier quand la calculatrice est ouverte et qu'aucun input/textarea n'a le focus
     document.addEventListener('keydown', (e) => {
         if (!isCalcOpen) return;
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
@@ -1456,6 +1636,7 @@
         ensureMonthStructure(currentMonthKey);
         ensureRentalMonthStructure(currentMonthKey);
         selectedAnnualYear = Number(currentMonthKey.slice(0, 4));
+        selectedTaxYear = Number(currentMonthKey.slice(0, 4));
         renderAll();
         initGoogleAuth(true);
     });
@@ -1500,6 +1681,7 @@
         const groups = getDefaultExpenseGroups();
         return {
             updatedAt: new Date().toISOString(),
+            taxSettings: { parts: 2, deductionMode: 'forfait10', realFees: 0, envelopeId: 'env_impots_loc' },
             expenseGroups: groups,
             expenseFamilies: [
                 { id: 'fam_courses', name: 'Courses & Alimentation', groupId: 'grp_vie' },
@@ -1526,7 +1708,8 @@
                     fixedCharges: [
                         { id: 'fx_loyer', name: 'Loyer', amount: 780, paid: false },
                         { id: 'fx_elec', name: 'Électricité & Gaz', amount: 115, paid: false },
-                        { id: 'fx_net', name: 'Internet / Téléphone', amount: 45, paid: false }
+                        { id: 'fx_net', name: 'Internet / Téléphone', amount: 45, paid: false },
+                        { id: 'fx_impot', name: 'Impôt mensuel', amount: 18, paid: false }
                     ],
                     incomes: [
                         { id: 'inc_init_1', kind: 'pure', label: 'Salaire / Entrée principale', amount: 2450, date: `${mk}-01`, target: 'residual' }
@@ -1572,9 +1755,19 @@
             return { id: f.id || ('fam_' + generateId()), name: f.name || 'Étiquette', groupId };
         });
 
+        const taxSettings = raw.taxSettings && typeof raw.taxSettings === 'object'
+            ? {
+                parts: Number(raw.taxSettings.parts) || 2,
+                deductionMode: raw.taxSettings.deductionMode === 'real' ? 'real' : 'forfait10',
+                realFees: Number(raw.taxSettings.realFees) || 0,
+                envelopeId: raw.taxSettings.envelopeId || ''
+            }
+            : { parts: 2, deductionMode: 'forfait10', realFees: 0, envelopeId: '' };
+
         return {
             updatedAt: raw.updatedAt || new Date().toISOString(),
             rentalAutoSyncBudget: Boolean(raw.rentalAutoSyncBudget),
+            taxSettings,
             expenseGroups: groups,
             expenseFamilies,
             envelopes: Array.isArray(raw.envelopes) ? raw.envelopes : base.envelopes,
@@ -1783,6 +1976,7 @@
         const date = new Date(Number(yStr), Number(mStr) - 1 + delta, 1);
         currentMonthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
         selectedAnnualYear = date.getFullYear();
+        selectedTaxYear = date.getFullYear();
         selectedRentalAnnualYear = date.getFullYear();
         ensureMonthStructure(currentMonthKey);
         ensureRentalMonthStructure(currentMonthKey);
@@ -1811,13 +2005,17 @@
         document.getElementById('budgetViewEnvelopes').classList.toggle('hidden', tab !== 'envelopes');
         document.getElementById('budgetViewFixed').classList.toggle('hidden', tab !== 'fixed');
         document.getElementById('budgetViewAnnual').classList.toggle('hidden', tab !== 'annual');
-        const map = { movements: 'bTabMovements', envelopes: 'bTabEnvelopes', fixed: 'bTabFixed', annual: 'bTabAnnual' };
+        document.getElementById('budgetViewTaxes').classList.toggle('hidden', tab !== 'taxes');
+        const map = { movements: 'bTabMovements', envelopes: 'bTabEnvelopes', fixed: 'bTabFixed', annual: 'bTabAnnual', taxes: 'bTabTaxes' };
         Object.entries(map).forEach(([key, btnId]) => {
-            document.getElementById(btnId).className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap ${key === tab ? 'tab-active' : 'tab-inactive'}`;
+            const el = document.getElementById(btnId);
+            if (el) el.className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition whitespace-nowrap ${key === tab ? 'tab-active' : 'tab-inactive'}`;
         });
         if (tab === 'annual') { selectedAnnualYear = Number(currentMonthKey.slice(0, 4)); renderBudgetAnnual(); }
+        if (tab === 'taxes') { selectedTaxYear = Number(currentMonthKey.slice(0, 4)); renderTaxesView(); }
     }
     function changeAnnualYear(delta) { selectedAnnualYear += delta; renderBudgetAnnual(); }
+    function changeTaxYear(delta) { selectedTaxYear += delta; renderTaxesView(); }
     function switchRentalTab(tab) {
         currentRentalTab = tab;
         document.getElementById('rentalViewMonthly').classList.toggle('hidden', tab !== 'monthly');
@@ -1853,7 +2051,7 @@
         document.getElementById('expLabel').value = '';
         document.getElementById('expAmount').value = '';
         if (document.getElementById('expOutOfScope')) document.getElementById('expOutOfScope').checked = false;
-        if (monthKey !== currentMonthKey) { currentMonthKey = monthKey; selectedAnnualYear = Number(monthKey.slice(0, 4)); }
+        if (monthKey !== currentMonthKey) { currentMonthKey = monthKey; selectedAnnualYear = Number(monthKey.slice(0, 4)); selectedTaxYear = Number(monthKey.slice(0, 4)); }
         saveDatabase();
         showToast('Dépense enregistrée', 'success');
     }
@@ -2337,6 +2535,293 @@
     }
 
     // =====================================================================
+    // MODULE IMPÔTS & FISCALITÉ (BARÈME IR, DÉCOTE, PS 17,2 %, ENVELOPPE)
+    // =====================================================================
+    function getAutoSelectedTaxEnvelopeId() {
+        if (db.taxSettings && db.taxSettings.envelopeId && db.envelopes.some(e => e.id === db.taxSettings.envelopeId)) {
+            return db.taxSettings.envelopeId;
+        }
+        const match = db.envelopes.find(e => /imp[oô]t|taxe|fisc/i.test(e.name));
+        return match ? match.id : (db.envelopes[0]?.id || '');
+    }
+
+    function updateTaxSettings() {
+        if (!db.taxSettings) db.taxSettings = { parts: 2, deductionMode: 'forfait10', realFees: 0, envelopeId: '' };
+        const partsVal = parseFloat(document.getElementById('taxPartsInput')?.value);
+        db.taxSettings.parts = (!isNaN(partsVal) && partsVal >= 1) ? partsVal : 2;
+        db.taxSettings.deductionMode = document.getElementById('taxDeductionMode')?.value === 'real' ? 'real' : 'forfait10';
+        const realFeesVal = parseFloat(document.getElementById('taxRealFeesInput')?.value);
+        db.taxSettings.realFees = (!isNaN(realFeesVal) && realFeesVal >= 0) ? round2(realFeesVal) : 0;
+        db.taxSettings.envelopeId = document.getElementById('taxEnvelopeSelect')?.value || '';
+        saveDatabase();
+    }
+
+    function calculateFrenchIncomeTax(taxableGlobal, parts) {
+        const safeParts = Math.max(1, Number(parts) || 2);
+        const safeIncome = Math.max(0, Number(taxableGlobal) || 0);
+        const quotient = safeIncome / safeParts;
+
+        // Barème progressif français de l'IR (1 part)
+        const brackets = [
+            { label: '0 % (jusqu’à 11 497 €)', min: 0, max: 11497, rate: 0 },
+            { label: '11 % (11 497 € à 29 315 €)', min: 11497, max: 29315, rate: 0.11 },
+            { label: '30 % (29 315 € à 83 823 €)', min: 29315, max: 83823, rate: 0.30 },
+            { label: '41 % (83 823 € à 180 294 €)', min: 83823, max: 180294, rate: 0.41 },
+            { label: '45 % (au-delà de 180 294 €)', min: 180294, max: Infinity, rate: 0.45 }
+        ];
+
+        let taxPerPart = 0;
+        const bracketDetails = brackets.map(b => {
+            const slice = Math.max(0, Math.min(quotient, b.max) - b.min);
+            const taxForSlice = slice * b.rate;
+            taxPerPart += taxForSlice;
+            return {
+                label: b.label,
+                slice: round2(slice),
+                rate: b.rate,
+                taxTotal: round2(taxForSlice * safeParts)
+            };
+        });
+
+        const grossIr = Math.round(taxPerPart * safeParts);
+
+        // Décote fiscale (seuil couple si >= 2 parts, célibataire sinon)
+        const isCouple = safeParts >= 2;
+        const decoteLimit = isCouple ? 3248 : 1964;
+        const decoteBase = isCouple ? 1470 : 889;
+        let decote = 0;
+        if (grossIr > 0 && grossIr < decoteLimit) {
+            decote = Math.max(0, Math.round(decoteBase - (0.4525 * grossIr)));
+            decote = Math.min(decote, grossIr);
+        }
+
+        const netIr = Math.max(0, grossIr - decote);
+        return {
+            quotient: round2(quotient),
+            bracketDetails,
+            grossIr,
+            decote,
+            netIr
+        };
+    }
+
+    function computeTaxesYearReport(yearNum) {
+        const yearStr = String(yearNum);
+        const rows = [];
+        let totalSalaryGross = 0;
+        let totalPasSalary = 0;
+        let totalFixedTax = 0;
+        let totalRentHc = 0;
+        let totalRentDeductible = 0;
+        let totalRentResult = 0;
+
+        for (let m = 0; m < 12; m++) {
+            const mk = `${yearStr}-${String(m + 1).padStart(2, '0')}`;
+            const label = new Date(yearNum, m, 1).toLocaleDateString('fr-FR', { month: 'short' });
+            const month = db.months[mk];
+            let monthSalary = 0;
+            let monthPas = 0;
+            let monthFixedTax = 0;
+
+            if (month) {
+                (month.incomes || []).forEach(inc => {
+                    if (inc.kind === 'refund' || inc.syncSource === 'rental_auto') return;
+                    if (inc.payslip && Number(inc.payslip.grossNet) > 0) {
+                        monthSalary += Number(inc.payslip.grossNet) || 0;
+                        monthPas += Number(inc.payslip.taxWithheld) || 0;
+                    } else if (/salaire|paie|traitement|rémunération|remuneration/i.test(inc.label || '')) {
+                        monthSalary += Number(inc.amount) || 0;
+                    }
+                });
+
+                (month.fixedCharges || []).forEach(fc => {
+                    if (fc.syncSource === 'rental_auto') return;
+                    if (/imp[oô]t|\bpas\b|dgfip|pr[eé]l[eè]vement\s*source/i.test(fc.name || '')) {
+                        monthFixedTax += Number(fc.amount) || 0;
+                    }
+                });
+            }
+
+            const rm = ensureRentalMonthStructure(mk);
+            const rMetrics = computeRentalMonthMetrics(rm);
+
+            const mSal = round2(monthSalary);
+            const mPas = round2(monthPas);
+            const mFx = round2(monthFixedTax);
+            const mRentHc = round2(rm.rentHc);
+            const mRentDed = round2(rMetrics.deductibleExpenses);
+            const mRentRes = round2(rMetrics.taxableResult);
+            const mTotalWithheld = round2(mPas + mFx);
+
+            totalSalaryGross = round2(totalSalaryGross + mSal);
+            totalPasSalary = round2(totalPasSalary + mPas);
+            totalFixedTax = round2(totalFixedTax + mFx);
+            totalRentHc = round2(totalRentHc + mRentHc);
+            totalRentDeductible = round2(totalRentDeductible + mRentDed);
+            totalRentResult = round2(totalRentResult + mRentRes);
+
+            rows.push({
+                monthKey: mk,
+                label,
+                salary: mSal,
+                rentHc: mRentHc,
+                rentResult: mRentRes,
+                pasSalary: mPas,
+                fixedTax: mFx,
+                totalWithheld: mTotalWithheld
+            });
+        }
+
+        const deductionMode = db.taxSettings?.deductionMode === 'real' ? 'real' : 'forfait10';
+        const realFees = Number(db.taxSettings?.realFees) || 0;
+        const salaryDeduction = deductionMode === 'real'
+            ? round2(Math.min(totalSalaryGross, realFees))
+            : round2(totalSalaryGross * 0.10);
+        const salaryNet = round2(Math.max(0, totalSalaryGross - salaryDeduction));
+
+        const taxableGlobal = round2(Math.max(0, salaryNet + totalRentResult));
+        const parts = Math.max(1, Number(db.taxSettings?.parts) || 2);
+        const irResult = calculateFrenchIncomeTax(taxableGlobal, parts);
+
+        // Prélèvements sociaux 17,2 % uniquement sur le résultat foncier positif
+        const socialLevies = totalRentResult > 0 ? Math.round(totalRentResult * 0.172) : 0;
+        const totalEstimatedTax = round2(irResult.netIr + socialLevies);
+        const totalWithheld = round2(totalPasSalary + totalFixedTax);
+
+        const selectedEnvId = getAutoSelectedTaxEnvelopeId();
+        const selectedEnv = db.envelopes.find(e => e.id === selectedEnvId) || null;
+        const envelopeBalance = selectedEnv ? round2(Number(selectedEnv.balance) || 0) : 0;
+
+        const remainingToProvision = round2(totalEstimatedTax - totalWithheld - envelopeBalance);
+
+        return {
+            yearStr,
+            rows,
+            parts,
+            deductionMode,
+            totalSalaryGross,
+            salaryDeduction,
+            salaryNet,
+            totalRentHc,
+            totalRentDeductible,
+            totalRentResult,
+            taxableGlobal,
+            irResult,
+            socialLevies,
+            totalEstimatedTax,
+            totalPasSalary,
+            totalFixedTax,
+            totalWithheld,
+            selectedEnv,
+            envelopeBalance,
+            remainingToProvision
+        };
+    }
+
+    function renderTaxesView() {
+        const rep = computeTaxesYearReport(selectedTaxYear);
+        document.getElementById('taxYearLabel').textContent = rep.yearStr;
+        document.getElementById('taxViewTitle').textContent = `Planification Impôts & Fiscalité — ${rep.yearStr}`;
+
+        const partsInput = document.getElementById('taxPartsInput');
+        if (partsInput && document.activeElement !== partsInput) partsInput.value = String(rep.parts);
+        const dedModeEl = document.getElementById('taxDeductionMode');
+        if (dedModeEl) dedModeEl.value = rep.deductionMode;
+        const realFeesInput = document.getElementById('taxRealFeesInput');
+        if (realFeesInput && document.activeElement !== realFeesInput) realFeesInput.value = String(Number(db.taxSettings?.realFees) || 0);
+
+        const isReal = rep.deductionMode === 'real';
+        document.getElementById('taxRealFeesWrapper')?.classList.toggle('hidden', !isReal);
+        const envWrap = document.getElementById('taxEnvelopeWrapper');
+        if (envWrap) envWrap.className = isReal ? 'sm:col-span-1 lg:col-span-1' : 'sm:col-span-2 lg:col-span-2';
+
+        const envSelect = document.getElementById('taxEnvelopeSelect');
+        if (envSelect) {
+            const targetEnvId = rep.selectedEnv ? rep.selectedEnv.id : '';
+            envSelect.innerHTML = db.envelopes.length === 0
+                ? `<option value="">— Aucune enveloppe créée —</option>`
+                : db.envelopes.map(e => `<option value="${e.id}">${escapeHtml(e.name)} (${formatEuro(e.balance)})</option>`).join('');
+            if (targetEnvId) envSelect.value = targetEnvId;
+        }
+
+        // KPIs
+        document.getElementById('taxKpiEstimated').textContent = formatEuro(rep.totalEstimatedTax);
+        document.getElementById('taxKpiEstimatedSub').textContent = `IR : ${formatEuro(rep.irResult.netIr)} + PS foncier : ${formatEuro(rep.socialLevies)}`;
+        document.getElementById('taxKpiWithheld').textContent = formatEuro(rep.totalWithheld);
+        document.getElementById('taxKpiWithheldSub').textContent = `PAS : ${formatEuro(rep.totalPasSalary)} + Fixes : ${formatEuro(rep.totalFixedTax)}`;
+        document.getElementById('taxKpiEnvelope').textContent = formatEuro(rep.envelopeBalance);
+        document.getElementById('taxKpiEnvelopeSub').textContent = rep.selectedEnv ? rep.selectedEnv.name : 'Aucune enveloppe';
+
+        const remCard = document.getElementById('taxKpiRemainingCard');
+        const remTitle = document.getElementById('taxKpiRemainingTitle');
+        const remVal = document.getElementById('taxKpiRemaining');
+        const remSub = document.getElementById('taxKpiRemainingSub');
+        const isSurplus = rep.remainingToProvision <= 0;
+
+        remCard.className = `p-4 sm:p-5 rounded-2xl border-t-4 border ${isSurplus ? 'bg-emerald-50/70 border-emerald-200/80 border-t-emerald-500' : 'bg-rose-50/70 border-rose-200/80 border-t-rose-500'}`;
+        remTitle.className = `text-[11px] font-bold uppercase tracking-wider ${isSurplus ? 'text-emerald-900' : 'text-rose-900'}`;
+        remTitle.textContent = isSurplus ? 'Excédent Provisionné' : 'Reste à Prévoir';
+        remVal.className = `font-display text-2xl font-extrabold mt-1.5 ${isSurplus ? 'text-emerald-700' : 'text-rose-700'}`;
+        remVal.textContent = formatEuro(Math.abs(rep.remainingToProvision));
+        remSub.className = `text-[11px] mt-1 ${isSurplus ? 'text-emerald-700' : 'text-rose-700'}`;
+        remSub.textContent = isSurplus ? 'Vous êtes couvert pour la fin d’année !' : 'À épargner en plus d’ici le solde';
+
+        // Colonne 1 : Revenus Imposables
+        document.getElementById('taxSalaryGross').textContent = formatEuro(rep.totalSalaryGross);
+        document.getElementById('taxSalaryDeductLabel').textContent = rep.deductionMode === 'real' ? 'Frais réels déduits' : 'Abattement forfaitaire 10 %';
+        document.getElementById('taxSalaryDeduct').textContent = `-${formatEuro(rep.salaryDeduction)}`;
+        document.getElementById('taxSalaryNet').textContent = formatEuro(rep.salaryNet);
+
+        document.getElementById('taxRentHc').textContent = formatEuro(rep.totalRentHc);
+        document.getElementById('taxRentDeductible').textContent = `-${formatEuro(rep.totalRentDeductible)}`;
+        const rentResEl = document.getElementById('taxRentResult');
+        rentResEl.textContent = formatEuro(rep.totalRentResult);
+        rentResEl.className = rep.totalRentResult >= 0 ? 'text-indigo-700' : 'text-amber-600';
+        document.getElementById('taxGlobalIncome').textContent = formatEuro(rep.taxableGlobal);
+
+        // Colonne 2 : Détail du calcul fiscal
+        document.getElementById('taxPartsBadge').textContent = `${rep.parts} part${rep.parts > 1 ? 's' : ''}`;
+        document.getElementById('taxQuotient').textContent = formatEuro(rep.irResult.quotient);
+        document.getElementById('taxBracketsList').innerHTML = rep.irResult.bracketDetails.map(b => `
+            <div class="flex items-center justify-between text-[11px] ${b.slice > 0 ? 'text-slate-800 font-medium' : 'text-slate-400'}">
+                <span>${escapeHtml(b.label)}</span>
+                <span class="${b.taxTotal > 0 ? 'font-bold text-slate-900' : ''}">${formatEuro(b.taxTotal)}</span>
+            </div>
+        `).join('');
+        document.getElementById('taxGrossIr').textContent = formatEuro(rep.irResult.grossIr);
+        document.getElementById('taxDecote').textContent = `-${formatEuro(rep.irResult.decote)}`;
+        document.getElementById('taxNetIr').textContent = formatEuro(rep.irResult.netIr);
+        document.getElementById('taxSocialLevies').textContent = formatEuro(rep.socialLevies);
+        document.getElementById('taxTotalFinal').textContent = formatEuro(rep.totalEstimatedTax);
+
+        // Tableau annuel 12 mois
+        const tbody = document.getElementById('taxAnnualTableBody');
+        if (tbody) {
+            tbody.innerHTML = [
+                ...rep.rows.map(r => `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-2.5 px-3 font-semibold text-slate-800 capitalize">${escapeHtml(r.label)}</td>
+                        <td class="py-2.5 px-3 text-right ${r.salary > 0 ? 'text-slate-900 font-medium' : 'text-slate-300'}">${r.salary > 0 ? formatEuro(r.salary) : '—'}</td>
+                        <td class="py-2.5 px-3 text-right ${r.rentHc > 0 ? 'text-emerald-700 font-medium' : 'text-slate-300'}">${r.rentHc > 0 ? formatEuro(r.rentHc) : '—'}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold ${r.rentResult > 0 ? 'text-indigo-700' : (r.rentResult < 0 ? 'text-amber-600' : 'text-slate-300')}">${r.rentResult !== 0 ? formatEuro(r.rentResult) : '—'}</td>
+                        <td class="py-2.5 px-3 text-right ${r.pasSalary > 0 ? 'text-rose-700 font-semibold' : 'text-slate-300'}">${r.pasSalary > 0 ? formatEuro(r.pasSalary) : '—'}</td>
+                        <td class="py-2.5 px-3 text-right ${r.fixedTax > 0 ? 'text-amber-800 font-semibold' : 'text-slate-300'}">${r.fixedTax > 0 ? formatEuro(r.fixedTax) : '—'}</td>
+                        <td class="py-2.5 px-3 text-right bg-slate-50/90 font-bold text-slate-900">${r.totalWithheld > 0 ? formatEuro(r.totalWithheld) : '—'}</td>
+                    </tr>`),
+                `<tr class="bg-slate-900 text-white font-extrabold">
+                    <td class="py-3 px-3">TOTAL ${rep.yearStr}</td>
+                    <td class="py-3 px-3 text-right">${formatEuro(rep.totalSalaryGross)}</td>
+                    <td class="py-3 px-3 text-right text-emerald-300">${formatEuro(rep.totalRentHc)}</td>
+                    <td class="py-3 px-3 text-right text-indigo-300">${formatEuro(rep.totalRentResult)}</td>
+                    <td class="py-3 px-3 text-right text-rose-300">${formatEuro(rep.totalPasSalary)}</td>
+                    <td class="py-3 px-3 text-right text-amber-300">${formatEuro(rep.totalFixedTax)}</td>
+                    <td class="py-3 px-3 text-right text-white bg-slate-800">${formatEuro(rep.totalWithheld)}</td>
+                </tr>`
+            ].join('');
+        }
+    }
+
+    // =====================================================================
     // MODULE BIEN LOCATIF (RÉORGANISÉ : FIXES / ENVELOPPES / TRAVAUX LIÉS)
     // =====================================================================
     function updateRentalField(field, value) {
@@ -2700,339 +3185,493 @@
     function exportRentalYearCsv() {
         const yearStr = currentMonthKey.slice(0, 4); const { rows, totals } = computeRentalYearReport(yearStr);
         const lines = [['Mois', 'Loyer HC', 'Charges locatives', 'Intérêts crédit', 'Assurance emprunteur', 'Frais & Taxes', 'Travaux', 'Capital', 'Résultat fiscal', 'Cashflow'].join(';')];
-        rows.forEach(r => lines.push([r.monthKey, r.rentHc, r.chargesIn, r.loanInterest, r.borrowerInsurance, r.feesAndTaxes, r.works, r.principal, r.taxable, r.cashflow].map(v => typeof v === 'number' ? v.toFixed(2).replace('.', ',') : v).join(';')));
-        lines.push([`TOTAL ${yearStr}`, totals.rentHc, totals.chargesIn, totals.loanInterest, totals.borrowerInsurance, round2(totals.insurance + totals.agencyFee + totals.taxes + totals.otherFees), totals.works, totals.principal, totals.taxable, totals.cashflow].map(v => typeof v === 'number' ? v.toFixed(2).replace('.', ',') : v).join(';'));
+        rows.forEach(r => lines.push([r.monthKey, r.rentHc, r.chargesIn, r.loanInterest, r.borrowerInsurance, r.feesAndTaxes, r.works, r.principal, r.taxable, r.cashflow].join(';')));
+        lines.push(['TOTAL', totals.rentHc, totals.chargesIn, totals.loanInterest, totals.borrowerInsurance, round2(totals.insurance + totals.agencyFee + totals.taxes + totals.otherFees), totals.works, totals.principal, totals.taxable, totals.cashflow].join(';'));
         const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `bilan_locatif_${yearStr}.csv`; a.click(); URL.revokeObjectURL(url);
+        showToast(`CSV ${yearStr} téléchargé`, 'success');
     }
 
     function renderAll() {
         document.getElementById('currentMonthLabel').textContent = formatMonthLabel(currentMonthKey);
         renderBudget();
-        if (currentBudgetTab === 'annual') renderBudgetAnnual();
         renderRental();
+        if (currentBudgetTab === 'annual') renderBudgetAnnual();
+        if (currentBudgetTab === 'taxes') renderTaxesView();
         updateDriveStatusUI();
-    }
-
-    function renderEnvelopeCard(env) {
-        const isSavings = env.type === 'savings';
-        const typeBadge = isSavings
-            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-800 border border-indigo-200">Épargne dédiée</span>'
-            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">Provision</span>';
-        return `
-            <div data-env-id="${env.id}" draggable="true" ondragstart="handleEnvDragStart(event, '${env.id}')" ondragend="handleEnvDragEnd(event)" ondragover="handleEnvDragOver(event)" ondrop="handleEnvDrop(event, '${env.id}')" class="p-4 rounded-2xl border border-slate-200/90 bg-white space-y-3 shadow-2xs transition">
-                <div class="flex items-start justify-between gap-2">
-                    <div class="flex items-start gap-2.5 min-w-0">
-                        <span class="drag-handle text-slate-400 hover:text-indigo-600 select-none text-base leading-none pt-0.5 px-0.5">⋮⋮</span>
-                        <div class="min-w-0"><div class="font-bold text-slate-900 text-sm truncate">${escapeHtml(env.name)}</div><div class="mt-1">${typeBadge}</div></div>
-                    </div>
-                    <button type="button" onclick="deleteEnvelope('${env.id}')" class="text-slate-300 hover:text-rose-600 text-xs font-bold p-1 rounded-lg hover:bg-rose-50 transition">✕</button>
-                </div>
-                <div class="grid grid-cols-2 gap-3 pt-1 tabular-nums">
-                    <div><label class="block text-[11px] font-semibold text-slate-500 mb-1">Solde actuel (€)</label><input type="number" step="0.01" value="${Number(env.balance) || 0}" onchange="updateEnvelopeBalance('${env.id}', this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-sm font-extrabold text-slate-900" /></div>
-                    <div><label class="block text-[11px] font-semibold text-slate-500 mb-1">Versement / mois (€)</label><input type="number" step="0.01" min="0" value="${Number(env.monthlyAllocation) || 0}" onchange="updateEnvelopeAllocation('${env.id}', this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700" /></div>
-                </div>
-            </div>`;
     }
 
     function renderBudget() {
         const month = ensureMonthStructure(currentMonthKey);
-        const summary = computeBudgetSummary(currentMonthKey);
-        const envBadge = document.getElementById('envDispatchBadge');
-        document.getElementById('envDispatchSub').textContent = `Prévu : ${formatEuro(summary.monthlyEnvelopesPlanned)} • Envoyé ce mois : ${formatEuro(summary.envelopesSentTotal)}`;
-        envBadge.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${month.envelopesSent && summary.envelopesSentTotal > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'}`;
-        envBadge.textContent = month.envelopesSent && summary.envelopesSentTotal > 0 ? 'Envoyé ✓' : 'À envoyer';
+        const s = computeBudgetSummary(currentMonthKey);
 
-        const fxBadge = document.getElementById('fixedDispatchBadge'), fxEnvBadge = document.getElementById('fixedEnvStatusBadge');
-        document.getElementById('fixedDispatchSub').textContent = `Total postes : ${formatEuro(summary.totalFixedPlanned)} • Envoyé ce mois : ${formatEuro(summary.fixedSentTotal)}`;
-        const hasDiscrepancy = month.fixedSent && round2(summary.fixedSentTotal - summary.totalFixedPlanned) !== 0;
-        const reconcileBtn = document.getElementById('fixedReconcileBtn');
-        if (reconcileBtn) { reconcileBtn.classList.toggle('hidden', !hasDiscrepancy); if (hasDiscrepancy) { const d = round2(summary.totalFixedPlanned - summary.fixedSentTotal); reconcileBtn.textContent = `Réaligner (${d >= 0 ? '+' : ''}${formatEuro(d)})`; } }
-        if (month.fixedSent && summary.fixedSentTotal > 0 && !hasDiscrepancy) {
-            fxBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800'; fxBadge.textContent = 'Envoyé ✓';
-            fxEnvBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'; fxEnvBadge.textContent = `Envoyé (${formatEuro(summary.fixedSentTotal)})`;
-        } else if (hasDiscrepancy) {
-            fxBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800'; fxBadge.textContent = 'Écart détecté';
-            fxEnvBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800'; fxEnvBadge.textContent = `Envoyé ${formatEuro(summary.fixedSentTotal)} vs ${formatEuro(summary.totalFixedPlanned)}`;
+        const envDispatchBadge = document.getElementById('envDispatchBadge');
+        const envDispatchSub = document.getElementById('envDispatchSub');
+        const envDispatchBtn = document.getElementById('envDispatchBtn');
+        if (month.envelopesSent) {
+            envDispatchBadge.textContent = 'Envoyé';
+            envDispatchBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+            envDispatchSub.textContent = `Prévu : ${formatEuro(s.monthlyEnvelopesPlanned)} • Envoyé ce mois : ${formatEuro(s.envelopesSentTotal)}`;
+            envDispatchBtn.textContent = 'Envoyer à nouveau';
+            envDispatchBtn.className = 'shrink-0 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shadow-sm transition';
         } else {
-            fxBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900'; fxBadge.textContent = 'À envoyer';
-            fxEnvBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900'; fxEnvBadge.textContent = 'À envoyer ce mois';
+            envDispatchBadge.textContent = 'À envoyer';
+            envDispatchBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800';
+            envDispatchSub.textContent = `Prévu : ${formatEuro(s.monthlyEnvelopesPlanned)} • Envoyé ce mois : 0,00 €`;
+            envDispatchBtn.textContent = 'Envoyer en 1 clic';
+            envDispatchBtn.className = 'shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition';
         }
 
-        const remEl = document.getElementById('kpiRemaining'); remEl.textContent = formatEuro(summary.remaining); remEl.className = `font-display text-2xl sm:text-3xl font-extrabold mt-1.5 tabular-nums ${summary.remaining >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
-        document.getElementById('kpiIncome').textContent = formatEuro(summary.totalIncome);
-        document.getElementById('kpiIncomeSub').textContent = `Entrées pures : ${formatEuro(summary.totalPureIncome)} • Remb. : ${formatEuro(summary.totalRefunds)}`;
-        document.getElementById('kpiFixed').textContent = formatEuro(summary.fixedSentTotal);
-        document.getElementById('kpiFixedSub').textContent = `Payé : ${formatEuro(summary.totalPaidFixed)} / Postes : ${formatEuro(summary.totalFixedPlanned)}`;
-        document.getElementById('kpiEnvelopesTotal').textContent = formatEuro(summary.totalEnvelopesBalance);
-        document.getElementById('kpiEnvelopesAllocSub').textContent = `Envoyé ce mois : ${formatEuro(summary.envelopesSentTotal)}`;
-        document.getElementById('deficitAlert').classList.toggle('hidden', summary.remaining >= 0);
-
-        populateAccountSelects();
-
-        const residualExpList = month.expenses.filter(exp => !exp.source || exp.source === 'residual');
-        const totalResidualSpent = round2(residualExpList.reduce((s, e) => s + (Number(e.amount) || 0), 0));
-        const famTotalsMap = {}, famRefundsMap = {};
-        db.expenseFamilies.forEach(f => { famTotalsMap[f.id] = 0; famRefundsMap[f.id] = 0; });
-        residualExpList.forEach(exp => { const fid = (exp.familyId && famTotalsMap.hasOwnProperty(exp.familyId)) ? exp.familyId : getDefaultFamilyId(); famTotalsMap[fid] = round2(famTotalsMap[fid] + (Number(exp.amount) || 0)); });
-        month.incomes.forEach(inc => { if (inc.kind === 'refund' && inc.linkedFamilyId && famRefundsMap.hasOwnProperty(inc.linkedFamilyId)) famRefundsMap[inc.linkedFamilyId] = round2(famRefundsMap[inc.linkedFamilyId] + (Number(inc.amount) || 0)); });
-
-        const famGridEl = document.getElementById('expenseFamilyTotalsGrid');
-        if (famGridEl) {
-            famGridEl.innerHTML = db.expenseGroups.map(grp => {
-                const children = db.expenseFamilies.filter(f => f.groupId === grp.id);
-                const grpTotal = round2(children.reduce((s, f) => s + (famTotalsMap[f.id] || 0), 0));
-                const grpRefund = round2(children.reduce((s, f) => s + (famRefundsMap[f.id] || 0), 0));
-                const grpNet = round2(grpTotal - grpRefund);
-                const grpPct = totalResidualSpent > 0 ? Math.min(100, Math.round((grpTotal / totalResidualSpent) * 100)) : 0;
-                return `<div class="p-3.5 rounded-2xl border border-slate-200/90 bg-slate-50/70 space-y-2.5 tabular-nums">
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtml(grp.color)}"></span><span class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(grp.name)}</span></div>
-                            <div class="flex items-center gap-2 shrink-0">${grpRefund > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">Net : ${formatEuro(grpNet)}</span>` : ''}<span class="text-[11px] font-bold text-slate-500">${grpPct}%</span><span class="text-xs sm:text-sm font-extrabold text-slate-900">${formatEuro(grpTotal)}</span></div>
-                        </div>
-                        <div class="w-full h-2 bg-slate-200/90 rounded-full overflow-hidden"><div class="h-full rounded-full transition-all duration-300" style="width:${grpPct}%; background:${escapeHtml(grp.color)}"></div></div>
-                    </div>
-                    ${children.length > 0 ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">${children.map(f => { const amt = famTotalsMap[f.id] || 0; const refAmt = famRefundsMap[f.id] || 0; const netAmt = round2(amt - refAmt); const pct = grpTotal > 0 ? Math.round((amt / grpTotal) * 100) : 0; return `<div class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200/70 space-y-0.5 text-xs"><div class="flex items-center justify-between gap-2"><span class="font-medium text-slate-700 truncate">${escapeHtml(f.name)}</span><span class="font-bold text-slate-900 shrink-0">${formatEuro(amt)} <span class="text-[10px] font-semibold text-slate-400">(${pct}%)</span></span></div>${refAmt > 0 ? `<div class="flex items-center justify-between text-[10px] font-semibold text-sky-700 pt-0.5 border-t border-slate-100"><span>Remb. : +${formatEuro(refAmt)}</span><span class="font-extrabold">Coût net : ${formatEuro(netAmt)}</span></div>` : ''}</div>`; }).join('')}</div>` : ''}
-                </div>`;
-            }).join('');
+        const fixedDiff = round2(s.totalFixedPlanned - s.fixedSentTotal);
+        const fixedNeedsReconcile = month.fixedSent && fixedDiff !== 0;
+        const fixedDispatchBadge = document.getElementById('fixedDispatchBadge');
+        const fixedDispatchSub = document.getElementById('fixedDispatchSub');
+        const fixedDispatchBtn = document.getElementById('fixedDispatchBtn');
+        if (fixedNeedsReconcile) {
+            fixedDispatchBadge.textContent = `Écart (${fixedDiff > 0 ? '+' : ''}${formatEuro(fixedDiff)})`;
+            fixedDispatchBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800';
+            fixedDispatchSub.textContent = `Total réel : ${formatEuro(s.totalFixedPlanned)} • Envoyé : ${formatEuro(s.fixedSentTotal)}`;
+            fixedDispatchBtn.textContent = 'Réaligner le mois';
+            fixedDispatchBtn.className = 'shrink-0 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition';
+        } else if (month.fixedSent) {
+            fixedDispatchBadge.textContent = 'À jour';
+            fixedDispatchBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+            fixedDispatchSub.textContent = `Total postes : ${formatEuro(s.totalFixedPlanned)} • Envoyé ce mois : ${formatEuro(s.fixedSentTotal)}`;
+            fixedDispatchBtn.textContent = 'Mettre à jour';
+            fixedDispatchBtn.className = 'shrink-0 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shadow-sm transition';
+        } else {
+            fixedDispatchBadge.textContent = 'À envoyer';
+            fixedDispatchBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900';
+            fixedDispatchSub.textContent = `Total postes : ${formatEuro(s.totalFixedPlanned)} • Envoyé ce mois : 0,00 €`;
+            fixedDispatchBtn.textContent = 'Envoyer en 1 clic';
+            fixedDispatchBtn.className = 'shrink-0 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition';
         }
 
-        const groupsManageEl = document.getElementById('expenseGroupsManageList');
-        if (groupsManageEl) groupsManageEl.innerHTML = db.expenseGroups.map(g => `<div class="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-1 shadow-2xs"><input type="color" value="${escapeHtml(g.color)}" onchange="updateExpenseGroupColor('${g.id}', this.value)" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0" /><input type="text" value="${escapeHtml(g.name)}" onchange="renameExpenseGroup('${g.id}', this.value)" class="text-xs font-bold text-slate-800 bg-transparent focus:outline-none w-28 sm:w-32" /><button type="button" onclick="deleteExpenseGroup('${g.id}')" class="text-slate-300 hover:text-rose-600 text-xs font-bold px-0.5">✕</button></div>`).join('');
+        const kpiRemEl = document.getElementById('kpiRemaining');
+        kpiRemEl.textContent = formatEuro(s.remaining);
+        kpiRemEl.className = `font-display text-2xl sm:text-3xl font-extrabold mt-1.5 tabular-nums ${s.remaining < 0 ? 'text-rose-600' : 'text-emerald-600'}`;
+        document.getElementById('deficitAlert').classList.toggle('hidden', s.remaining >= 0);
+
+        document.getElementById('kpiIncome').textContent = formatEuro(s.totalIncome);
+        document.getElementById('kpiIncomeSub').textContent = `Pures : ${formatEuro(s.totalPureIncome)} • Remb. : ${formatEuro(s.totalRefunds)}`;
+        document.getElementById('kpiFixed').textContent = formatEuro(s.fixedSentTotal);
+        document.getElementById('kpiFixedSub').textContent = `Payé : ${formatEuro(s.totalPaidFixed)} / Prévu : ${formatEuro(s.totalFixedPlanned)}`;
+        document.getElementById('kpiEnvelopesTotal').textContent = formatEuro(s.totalEnvelopesBalance);
+        document.getElementById('kpiEnvelopesAllocSub').textContent = `Envoyé ce mois : ${formatEuro(s.envelopesSentTotal)}`;
+
+        const expSource = document.getElementById('expSource');
+        const prevExpSrc = expSource.value || 'residual';
+        const incTarget = document.getElementById('incTarget');
+        const prevIncTgt = incTarget.value || 'residual';
+        const envOpts = db.envelopes.map(env => `<option value="${env.id}">Enveloppe : ${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`);
+        expSource.innerHTML = [`<option value="residual">Reste à vivre (courses, aléas, sorties)</option>`, ...envOpts].join('');
+        incTarget.innerHTML = [`<option value="residual">Reste à vivre (budget du mois)</option>`, ...envOpts].join('');
+        if ([...expSource.options].some(o => o.value === prevExpSrc)) expSource.value = prevExpSrc;
+        if ([...incTarget.options].some(o => o.value === prevIncTgt)) incTarget.value = prevIncTgt;
+
+        const rWorkEnvSel = document.getElementById('rWorkEnvelopeId');
+        if (rWorkEnvSel) {
+            const prevREnv = rWorkEnvSel.value;
+            rWorkEnvSel.innerHTML = envOpts.length ? db.envelopes.map(env => `<option value="${env.id}">${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`).join('') : `<option value="">Aucune enveloppe</option>`;
+            if (prevREnv && [...rWorkEnvSel.options].some(o => o.value === prevREnv)) rWorkEnvSel.value = prevREnv;
+        }
+
+        const optgroupHtml = buildFamilyOptgroupOptionsHtml();
+        const expFamilyEl = document.getElementById('expFamily');
+        if (expFamilyEl) { const prev = expFamilyEl.value || getDefaultFamilyId(); expFamilyEl.innerHTML = optgroupHtml; if ([...expFamilyEl.options].some(o => o.value === prev)) expFamilyEl.value = prev; }
+        const incRefundFamEl = document.getElementById('incRefundFamily');
+        if (incRefundFamEl) { const prev = incRefundFamEl.value || ''; incRefundFamEl.innerHTML = `<option value="">— Aucune étiquette liée —</option>` + optgroupHtml; if ([...incRefundFamEl.options].some(o => o.value === prev)) incRefundFamEl.value = prev; }
+        const newFamGrpEl = document.getElementById('newFamilyGroupSelect');
+        if (newFamGrpEl) { const prev = newFamGrpEl.value || getDefaultGroupId(); newFamGrpEl.innerHTML = db.expenseGroups.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join(''); if ([...newFamGrpEl.options].some(o => o.value === prev)) newFamGrpEl.value = prev; }
+        const filterFamEl = document.getElementById('filterExpenseFamily');
+        if (filterFamEl) { const prev = filterFamEl.value || 'all'; filterFamEl.innerHTML = `<option value="all">Toutes les familles</option>` + optgroupHtml; if ([...filterFamEl.options].some(o => o.value === prev)) filterFamEl.value = prev; }
+
+        const grpManageEl = document.getElementById('expenseGroupsManageList');
+        if (grpManageEl) {
+            grpManageEl.innerHTML = db.expenseGroups.map(g => `
+                <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-2 py-1">
+                    <input type="color" value="${escapeHtml(g.color)}" onchange="updateExpenseGroupColor('${g.id}', this.value)" class="w-5 h-5 rounded border-0 cursor-pointer bg-transparent" />
+                    <input type="text" value="${escapeHtml(g.name)}" onchange="renameExpenseGroup('${g.id}', this.value)" class="w-32 text-xs font-bold text-slate-800 bg-transparent focus:outline-none focus:ring-1 focus:ring-indigo-400 rounded px-1" />
+                    <button type="button" onclick="deleteExpenseGroup('${g.id}')" class="text-slate-400 hover:text-rose-600 text-xs font-bold px-1">✕</button>
+                </div>`).join('');
+        }
         const famManageEl = document.getElementById('expenseFamiliesManageList');
-        if (famManageEl) famManageEl.innerHTML = db.expenseFamilies.map(f => `<div class="flex items-center justify-between gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs"><input type="text" value="${escapeHtml(f.name)}" onchange="renameExpenseFamily('${f.id}', this.value)" class="text-xs font-semibold text-slate-800 bg-transparent focus:outline-none flex-1 min-w-0" /><select onchange="moveExpenseFamilyToGroup('${f.id}', this.value)" class="text-[10px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1 max-w-[115px]">${db.expenseGroups.map(g => `<option value="${g.id}" ${f.groupId === g.id ? 'selected' : ''}>${escapeHtml(g.name)}</option>`).join('')}</select><button type="button" onclick="deleteExpenseFamily('${f.id}')" class="text-slate-300 hover:text-rose-600 text-xs font-bold px-0.5 shrink-0">✕</button></div>`).join('');
+        if (famManageEl) {
+            famManageEl.innerHTML = db.expenseFamilies.map(fam => `
+                <div class="flex items-center justify-between gap-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5">
+                    <input type="text" value="${escapeHtml(fam.name)}" onchange="renameExpenseFamily('${fam.id}', this.value)" class="min-w-0 flex-1 text-xs font-semibold text-slate-800 bg-transparent focus:outline-none focus:ring-1 focus:ring-indigo-400 rounded px-1" />
+                    <select onchange="moveExpenseFamilyToGroup('${fam.id}', this.value)" class="text-[11px] font-medium text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-0.5 max-w-[115px]">
+                        ${db.expenseGroups.map(g => `<option value="${g.id}" ${g.id === fam.groupId ? 'selected' : ''}>${escapeHtml(g.name)}</option>`).join('')}
+                    </select>
+                    <button type="button" onclick="deleteExpenseFamily('${fam.id}')" class="text-slate-400 hover:text-rose-600 text-xs font-bold px-1">✕</button>
+                </div>`).join('');
+        }
 
-        const selectedFilter = document.getElementById('filterExpenseFamily')?.value || 'all';
-        const filteredExpenses = selectedFilter === 'all' ? month.expenses : selectedFilter.startsWith('grp:') ? month.expenses.filter(e => getFamilyById(e.familyId).groupId === selectedFilter.slice(4)) : month.expenses.filter(e => (e.familyId || getDefaultFamilyId()) === selectedFilter);
-        const expListEl = document.getElementById('expensesList');
+        const famTotalsGrid = document.getElementById('expenseFamilyTotalsGrid');
+        if (famTotalsGrid) {
+            const totalsByFam = {}, refundsByFam = {};
+            month.expenses.forEach(exp => { if (exp.source && exp.source !== 'residual') return; const fid = exp.familyId || getDefaultFamilyId(); totalsByFam[fid] = round2((totalsByFam[fid] || 0) + (Number(exp.amount) || 0)); });
+            month.incomes.forEach(inc => { if (inc.kind === 'refund' && inc.linkedFamilyId) refundsByFam[inc.linkedFamilyId] = round2((refundsByFam[inc.linkedFamilyId] || 0) + (Number(inc.amount) || 0)); });
+            const activeGroups = db.expenseGroups.map(grp => {
+                const children = db.expenseFamilies.filter(f => f.groupId === grp.id).map(f => ({ ...f, total: totalsByFam[f.id] || 0, refund: refundsByFam[f.id] || 0 })).filter(f => f.total > 0 || f.refund > 0);
+                return { ...grp, children, groupTotal: round2(children.reduce((s2, c) => s2 + c.total, 0)), groupRefund: round2(children.reduce((s2, c) => s2 + c.refund, 0)) };
+            }).filter(g => g.groupTotal > 0 || g.groupRefund > 0);
+
+            famTotalsGrid.innerHTML = activeGroups.length === 0 ? `<div class="text-xs text-slate-400 py-2">Aucune dépense sur le Reste à vivre ce mois-ci.</div>`
+                : activeGroups.map(grp => `
+                    <div class="rounded-xl border border-slate-200/80 bg-slate-50/40 p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/70">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtml(grp.color)}"></span>
+                                <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(grp.name)}</span>
+                            </div>
+                            <span class="text-xs font-extrabold text-slate-900 tabular-nums shrink-0">${formatEuro(grp.groupTotal)}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            ${grp.children.map(c => `<div class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 flex items-center gap-2 text-xs"><span class="font-medium text-slate-700">${escapeHtml(c.name)}</span><span class="font-extrabold text-slate-900 tabular-nums">${formatEuro(c.total)}</span></div>`).join('')}
+                        </div>
+                    </div>`).join('');
+        }
+
+        const activeFilterFam = filterFamEl ? filterFamEl.value : 'all';
+        const filteredExpenses = activeFilterFam === 'all' ? month.expenses : month.expenses.filter(exp => (exp.familyId || getDefaultFamilyId()) === activeFilterFam);
         document.getElementById('expensesCountBadge').textContent = String(filteredExpenses.length);
-        expListEl.innerHTML = filteredExpenses.length === 0 ? `<div class="p-6 text-center text-xs sm:text-sm text-slate-400">Aucune dépense enregistrée pour ce filtre.</div>` : filteredExpenses.map(exp => {
-            const sourceLabel = getAccountName(exp.source), isEnv = exp.source && exp.source !== 'residual';
-            const fam = getFamilyById(exp.familyId), grp = getGroupById(fam.groupId);
-            return `<div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition"><div class="flex items-center gap-3 min-w-0"><span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg shrink-0 tabular-nums">${escapeHtml(exp.date ? exp.date.slice(5) : '')}</span><div class="min-w-0"><div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(exp.label)}</div><div class="flex items-center gap-1.5 flex-wrap mt-1"><span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold border ${isEnv ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(sourceLabel)}</span>${!isEnv ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-slate-700 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full" style="background:${escapeHtml(grp.color)}"></span>${escapeHtml(fam.name)}</span>` : ''}${exp.outOfScope ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Hors cadre</span>` : ''}</div></div></div><div class="flex items-center gap-1.5 shrink-0 tabular-nums"><span class="text-sm font-extrabold mr-1 text-slate-900">-${formatEuro(exp.amount)}</span><button type="button" onclick="openEditExpenseModal('${exp.id}')" class="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition">✎</button><button type="button" onclick="deleteExpense('${exp.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition">✕</button></div></div>`;
+        const expListEl = document.getElementById('expensesList');
+        if (filteredExpenses.length === 0) expListEl.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">Aucune dépense enregistrée pour ce filtre.</div>`;
+        else expListEl.innerHTML = filteredExpenses.map(exp => {
+            const isRes = !exp.source || exp.source === 'residual';
+            const srcLabel = isRes ? 'Reste à vivre' : (db.envelopes.find(e => e.id === exp.source)?.name || 'Enveloppe');
+            const famObj = getFamilyById(exp.familyId); const grpObj = getGroupById(famObj.groupId);
+            return `<div class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(exp.label)}</span>
+                        ${exp.outOfScope ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-white">Hors cadre</span>` : ''}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isRes ? 'bg-slate-100 text-slate-600' : 'bg-indigo-50 text-indigo-700'}">${escapeHtml(srcLabel)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-slate-700 border border-slate-200 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full" style="background:${escapeHtml(grpObj.color)}"></span>${escapeHtml(famObj.name)}</span>
+                    </div>
+                    <div class="text-xs text-slate-400 mt-0.5">${formatDateShort(exp.date)}</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-bold text-sm text-rose-600 tabular-nums">-${formatEuro(exp.amount)}</span>
+                    <button type="button" onclick="openEditExpenseModal('${exp.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">✎</button>
+                    <button type="button" onclick="deleteExpense('${exp.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">✕</button>
+                </div>
+            </div>`;
         }).join('');
 
-        document.getElementById('pureIncomeSummary').textContent = `Entrées pures : ${formatEuro(summary.totalPureIncome)}`;
-        document.getElementById('refundSummary').textContent = `Remboursements : ${formatEuro(summary.totalRefunds)}`;
+        document.getElementById('pureIncomeSummary').textContent = `Entrées pures : ${formatEuro(s.totalPureIncome)}`;
+        document.getElementById('refundSummary').textContent = `Remboursements : ${formatEuro(s.totalRefunds)}`;
         const incListEl = document.getElementById('incomesList');
-        incListEl.innerHTML = month.incomes.length === 0 ? `<div class="p-6 text-center text-xs sm:text-sm text-slate-400">Aucune entrée ou remboursement enregistrée ce mois-ci.</div>` : month.incomes.map(inc => {
-            const isRefund = inc.kind === 'refund';
-            return `<div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition"><div class="flex items-center gap-3 min-w-0"><span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded-lg shrink-0 tabular-nums">${escapeHtml(inc.date ? inc.date.slice(5) : '')}</span><div class="min-w-0"><div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(inc.label)}</div><div class="flex items-center gap-1.5 flex-wrap mt-1"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${isRefund ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}">${isRefund ? 'Remboursement' : 'Entrée pure'}</span><span class="text-[11px] text-slate-500 font-medium">→ ${escapeHtml(getAccountName(inc.target))}</span></div></div></div><div class="flex items-center gap-1.5 shrink-0 tabular-nums"><span class="text-sm font-extrabold mr-1 ${isRefund ? 'text-sky-600' : 'text-emerald-600'}">+${formatEuro(inc.amount)}</span><button type="button" onclick="openEditIncomeModal('${inc.id}')" class="p-1.5 text-slate-400 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition">✎</button><button type="button" onclick="deleteIncomeEntry('${inc.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition">✕</button></div></div>`;
+        if (month.incomes.length === 0) incListEl.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">Aucune entrée ni remboursement ce mois-ci.</div>`;
+        else incListEl.innerHTML = month.incomes.map(inc => {
+            const isRef = inc.kind === 'refund';
+            const tgt = (!inc.target || inc.target === 'residual') ? 'Reste à vivre' : (db.envelopes.find(e => e.id === inc.target)?.name || 'Enveloppe');
+            const p = inc.payslip;
+            const pHtml = p ? `<div class="flex flex-wrap gap-1.5 mt-1 text-[10px] font-semibold tabular-nums">${p.grossNet ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">Brut/Net ${formatEuro(p.grossNet)}</span>` : ''}${p.taxWithheld ? `<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700">PAS -${formatEuro(p.taxWithheld)}</span>` : ''}${p.mutualWithheld ? `<span class="px-1.5 py-0.5 rounded bg-orange-50 text-orange-700">Mutuelle -${formatEuro(p.mutualWithheld)}</span>` : ''}${p.transportAllowance ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Transport +${formatEuro(p.transportAllowance)}</span>` : ''}</div>` : '';
+            return `<div class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(inc.label)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isRef ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">${isRef ? 'Remboursement' : 'Entrée pure'}</span>
+                        <span class="text-[11px] text-slate-500">→ ${escapeHtml(tgt)}</span>
+                    </div>
+                    <div class="text-xs text-slate-400 mt-0.5">${formatDateShort(inc.date)}</div>
+                    ${pHtml}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-bold text-sm tabular-nums ${isRef ? 'text-sky-600' : 'text-emerald-600'}">+${formatEuro(inc.amount)}</span>
+                    <button type="button" onclick="openEditIncomeModal('${inc.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">✎</button>
+                    <button type="button" onclick="deleteIncomeEntry('${inc.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">✕</button>
+                </div>
+            </div>`;
         }).join('');
 
-        const savingsEnvs = db.envelopes.filter(e => e.type === 'savings'), provisionEnvs = db.envelopes.filter(e => e.type !== 'savings');
-        const savingsBal = round2(savingsEnvs.reduce((s, e) => s + (Number(e.balance) || 0), 0)), savingsAlloc = round2(savingsEnvs.reduce((s, e) => s + (Number(e.monthlyAllocation) || 0), 0));
-        const provBal = round2(provisionEnvs.reduce((s, e) => s + (Number(e.balance) || 0), 0)), provAlloc = round2(provisionEnvs.reduce((s, e) => s + (Number(e.monthlyAllocation) || 0), 0));
-        document.getElementById('envSavingsCount').textContent = String(savingsEnvs.length); document.getElementById('envSavingsBalanceTotal').textContent = formatEuro(savingsBal); document.getElementById('envSavingsAllocTotal').textContent = `Versements / mois : ${formatEuro(savingsAlloc)}`; document.getElementById('envSavingsHeaderSub').textContent = `${formatEuro(savingsBal)} • ${formatEuro(savingsAlloc)}/m`;
-        document.getElementById('envProvisionsCount').textContent = String(provisionEnvs.length); document.getElementById('envProvisionsBalanceTotal').textContent = formatEuro(provBal); document.getElementById('envProvisionsAllocTotal').textContent = `Versements / mois : ${formatEuro(provAlloc)}`; document.getElementById('envProvisionsHeaderSub').textContent = `${formatEuro(provBal)} • ${formatEuro(provAlloc)}/m`;
-        document.getElementById('envAllCount').textContent = String(db.envelopes.length); document.getElementById('envAllBalanceTotal').textContent = formatEuro(round2(savingsBal + provBal)); document.getElementById('envAllAllocTotal').textContent = `Versements / mois : ${formatEuro(round2(savingsAlloc + provAlloc))}`;
-        document.getElementById('envelopesSavingsList').innerHTML = savingsEnvs.length === 0 ? `<div class="p-6 text-center text-xs text-slate-400 bg-white/70 rounded-xl border border-dashed border-indigo-200">Déposez une enveloppe ici.</div>` : savingsEnvs.map(renderEnvelopeCard).join('');
-        document.getElementById('envelopesProvisionsList').innerHTML = provisionEnvs.length === 0 ? `<div class="p-6 text-center text-xs text-slate-400 bg-white/70 rounded-xl border border-dashed border-amber-200">Déposez une provision ici.</div>` : provisionEnvs.map(renderEnvelopeCard).join('');
+        const savingsEnvs = db.envelopes.filter(e => e.type !== 'provision'), provEnvs = db.envelopes.filter(e => e.type === 'provision');
+        const savBal = round2(savingsEnvs.reduce((a, e) => a + (Number(e.balance) || 0), 0)), savAlloc = round2(savingsEnvs.reduce((a, e) => a + (Number(e.monthlyAllocation) || 0), 0));
+        const provBal = round2(provEnvs.reduce((a, e) => a + (Number(e.balance) || 0), 0)), provAlloc = round2(provEnvs.reduce((a, e) => a + (Number(e.monthlyAllocation) || 0), 0));
+        document.getElementById('envSavingsCount').textContent = String(savingsEnvs.length);
+        document.getElementById('envSavingsBalanceTotal').textContent = formatEuro(savBal);
+        document.getElementById('envSavingsAllocTotal').textContent = `Versements / mois : ${formatEuro(savAlloc)}`;
+        document.getElementById('envSavingsHeaderSub').textContent = `${formatEuro(savBal)} • ${formatEuro(savAlloc)}/m`;
+        document.getElementById('envProvisionsCount').textContent = String(provEnvs.length);
+        document.getElementById('envProvisionsBalanceTotal').textContent = formatEuro(provBal);
+        document.getElementById('envProvisionsAllocTotal').textContent = `Versements / mois : ${formatEuro(provAlloc)}`;
+        document.getElementById('envProvisionsHeaderSub').textContent = `${formatEuro(provBal)} • ${formatEuro(provAlloc)}/m`;
+        document.getElementById('envAllCount').textContent = String(db.envelopes.length);
+        document.getElementById('envAllBalanceTotal').textContent = formatEuro(round2(savBal + provBal));
+        document.getElementById('envAllAllocTotal').textContent = `Versements / mois : ${formatEuro(round2(savAlloc + provAlloc))}`;
 
-        document.getElementById('fixedTotalPlanned').textContent = formatEuro(summary.totalFixedPlanned); document.getElementById('fixedTotalSent').textContent = formatEuro(summary.fixedSentTotal); document.getElementById('fixedTotalPaid').textContent = formatEuro(summary.totalPaidFixed);
+        const renderEnvCard = (env) => {
+            const isProv = env.type === 'provision';
+            return `<div data-env-id="${env.id}" ondragover="handleEnvDragOver(event)" ondrop="handleEnvDrop(event, '${env.id}')" class="p-4 rounded-2xl border ${isProv ? 'border-amber-200' : 'border-indigo-200'} bg-white space-y-3 shadow-2xs transition">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span draggable="true" ondragstart="handleEnvDragStart(event, '${env.id}')" ondragend="handleEnvDragEnd()" class="drag-handle px-1 py-0.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 select-none text-base leading-none shrink-0">⋮⋮</span>
+                        <div class="font-bold text-slate-900 truncate">${escapeHtml(env.name)}</div>
+                    </div>
+                    <button type="button" onclick="deleteEnvelope('${env.id}')" class="text-slate-400 hover:text-rose-600 text-xs font-bold shrink-0">Suppr.</button>
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Solde actuel (€)</label>
+                        <input type="number" step="0.01" value="${env.balance}" onchange="updateEnvelopeBalance('${env.id}', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/40 text-sm font-extrabold text-slate-900 tabular-nums" />
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Versement / mois</label>
+                        <input type="number" step="0.01" min="0" value="${env.monthlyAllocation}" onchange="updateEnvelopeAllocation('${env.id}', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/40 text-sm font-semibold text-indigo-700 tabular-nums" />
+                    </div>
+                </div>
+            </div>`;
+        };
+        document.getElementById('envelopesSavingsList').innerHTML = savingsEnvs.length === 0 ? `<div class="p-4 text-center text-xs text-slate-400 border border-dashed border-indigo-200 rounded-xl">Glissez une enveloppe ici.</div>` : savingsEnvs.map(renderEnvCard).join('');
+        document.getElementById('envelopesProvisionsList').innerHTML = provEnvs.length === 0 ? `<div class="p-4 text-center text-xs text-slate-400 border border-dashed border-amber-200 rounded-xl">Glissez une enveloppe ici.</div>` : provEnvs.map(renderEnvCard).join('');
+
+        document.getElementById('fixedTotalPlanned').textContent = formatEuro(s.totalFixedPlanned);
+        document.getElementById('fixedTotalSent').textContent = formatEuro(s.fixedSentTotal);
+        document.getElementById('fixedTotalPaid').textContent = formatEuro(s.totalPaidFixed);
+        const reconcileBtn = document.getElementById('fixedReconcileBtn');
+        if (reconcileBtn) reconcileBtn.classList.toggle('hidden', !fixedNeedsReconcile);
+        const fxBadge = document.getElementById('fixedEnvStatusBadge');
+        if (fixedNeedsReconcile) { fxBadge.textContent = `Écart à réaligner (${fixedDiff > 0 ? '+' : ''}${formatEuro(fixedDiff)})`; fxBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800'; }
+        else if (month.fixedSent) { fxBadge.textContent = 'Envoyé & à jour ce mois'; fxBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'; }
+        else { fxBadge.textContent = 'À envoyer ce mois'; fxBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900'; }
+
+        const prevFxMap = new Map();
+        const prevM = db.months[getPreviousMonthKey(currentMonthKey)];
+        if (prevM && Array.isArray(prevM.fixedCharges)) prevM.fixedCharges.forEach(pfc => prevFxMap.set((pfc.name || '').trim().toLowerCase(), Number(pfc.amount) || 0));
         const fxListEl = document.getElementById('fixedChargesList');
-        fxListEl.innerHTML = month.fixedCharges.length === 0 ? `<div class="p-6 text-center text-sm text-slate-400">Aucun poste fixe enregistré ce mois-ci.</div>` : month.fixedCharges.map(fx => `<div class="p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white hover:bg-slate-50/80 transition"><div class="flex items-start sm:items-center gap-3 min-w-0 flex-1"><input type="checkbox" ${fx.paid ? 'checked' : ''} onchange="toggleFixedChargePaid('${fx.id}')" class="mt-1 sm:mt-0 w-4 h-4 rounded text-slate-900 shrink-0" /><div class="min-w-0 flex-1 space-y-1"><div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-semibold truncate ${fx.paid ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(fx.name)}</span></div><input type="text" value="${escapeHtml(fx.note || '')}" onchange="updateFixedChargeField('${fx.id}', 'note', this.value)" placeholder="+ Ajouter une note…" class="w-full sm:w-80 text-[11px] text-slate-600 bg-transparent border-b border-transparent hover:border-slate-200 focus:border-slate-400 focus:outline-none py-0.5" /></div></div><div class="flex items-center gap-2 shrink-0 self-end sm:self-center tabular-nums"><input type="number" step="0.01" min="0" value="${Number(fx.amount) || 0}" onchange="updateFixedChargeAmount('${fx.id}', this.value)" class="w-24 px-2.5 py-1.5 rounded-xl border border-slate-200 text-sm font-bold text-right" /><span class="text-xs font-semibold text-slate-500">€</span><button type="button" onclick="deleteFixedCharge('${fx.id}')" class="p-1.5 text-slate-300 hover:text-rose-600 rounded-lg">✕</button></div></div>`).join('');
-    }
-
-    function populateAccountSelects() {
-        const expSelect = document.getElementById('expSource'), incSelect = document.getElementById('incTarget'), workEnvSelect = document.getElementById('rWorkEnvelopeId');
-        const optionsHtml = [`<option value="residual">Reste à vivre (courses, aléas, sorties)</option>`, ...db.envelopes.map(env => `<option value="${env.id}">Enveloppe : ${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`)].join('');
-        if (expSelect && incSelect) {
-            const pE = expSelect.value, pI = incSelect.value;
-            expSelect.innerHTML = optionsHtml; incSelect.innerHTML = optionsHtml;
-            if (pE) expSelect.value = pE; if (pI) incSelect.value = pI;
-        }
-        if (workEnvSelect) {
-            const pW = workEnvSelect.value;
-            workEnvSelect.innerHTML = db.envelopes.map(env => `<option value="${env.id}">${escapeHtml(env.name)} (${formatEuro(env.balance)})</option>`).join('');
-            if (pW && [...workEnvSelect.options].some(o => o.value === pW)) workEnvSelect.value = pW;
-        }
-        const newFamGroupSelect = document.getElementById('newFamilyGroupSelect');
-        if (newFamGroupSelect) newFamGroupSelect.innerHTML = db.expenseGroups.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
-        const famSelect = document.getElementById('expFamily');
-        if (famSelect) { const pF = famSelect.value; famSelect.innerHTML = buildFamilyOptgroupOptionsHtml(); if (pF) famSelect.value = pF; }
-        const refundFamSelect = document.getElementById('incRefundFamily');
-        if (refundFamSelect) refundFamSelect.innerHTML = `<option value="">— Aucune étiquette liée —</option>` + buildFamilyOptgroupOptionsHtml();
-        const filterSelect = document.getElementById('filterExpenseFamily');
-        if (filterSelect) {
-            const pFil = filterSelect.value;
-            const grpOptions = db.expenseGroups.map(g => `<option value="grp:${g.id}">📁 ${escapeHtml(g.name)}</option>`).join('');
-            filterSelect.innerHTML = [`<option value="all">Toutes familles & groupes</option>`, `<optgroup label="Filtrer par Grande Famille">${grpOptions}</optgroup>`, buildFamilyOptgroupOptionsHtml()].join('');
-            if (pFil) filterSelect.value = pFil;
-        }
-    }
-
-    function getAccountName(accountId) {
-        if (!accountId || accountId === 'residual') return 'Reste à vivre';
-        const env = db.envelopes.find(e => e.id === accountId);
-        return env ? `Enveloppe : ${env.name}` : 'Reste à vivre';
+        if (month.fixedCharges.length === 0) fxListEl.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">Aucun poste fixe pour ce mois.</div>`;
+        else fxListEl.innerHTML = month.fixedCharges.map(fc => {
+            const isVar = fc.kind === 'variable';
+            const prevAmt = prevFxMap.get((fc.name || '').trim().toLowerCase());
+            const delta = typeof prevAmt === 'number' ? round2((Number(fc.amount) || 0) - prevAmt) : null;
+            return `<div class="px-4 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50 transition">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <input type="checkbox" ${fc.paid ? 'checked' : ''} onchange="toggleFixedChargePaid('${fc.id}')" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0" />
+                    <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-sm font-semibold ${fc.paid ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(fc.name)}</span>
+                            <button type="button" onclick="toggleFixedChargeKind('${fc.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold transition ${isVar ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-slate-100 text-slate-600'}">${isVar ? 'Au réel' : 'Fixe'}</button>
+                            ${delta !== null && delta !== 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${delta > 0 ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${delta > 0 ? '+' : ''}${formatEuro(delta)} vs préc.</span>` : ''}
+                        </div>
+                        <input type="text" value="${escapeHtml(fc.note || '')}" onchange="updateFixedChargeField('${fc.id}', 'note', this.value)" placeholder="+ note…" class="w-full max-w-xs text-[11px] text-slate-600 bg-transparent hover:bg-white focus:bg-white border border-transparent focus:border-slate-200 rounded-lg px-1.5 py-0.5" />
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <input type="number" step="0.01" min="0" value="${fc.amount}" onchange="updateFixedChargeAmount('${fc.id}', this.value)" class="w-24 px-2.5 py-1 rounded-xl border border-slate-200 text-right text-sm font-bold tabular-nums" />
+                    <button type="button" onclick="deleteFixedCharge('${fc.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">✕</button>
+                </div>
+            </div>`;
+        }).join('');
     }
 
     function renderRental() {
         const rm = ensureRentalMonthStructure(currentMonthKey);
         const metrics = computeRentalMonthMetrics(rm);
-        const autoSyncEl = document.getElementById('rAutoSyncBudget');
-        if (autoSyncEl) autoSyncEl.checked = Boolean(db.rentalAutoSyncBudget);
+        const rAutoEl = document.getElementById('rAutoSyncBudget');
+        if (rAutoEl) rAutoEl.checked = Boolean(db.rentalAutoSyncBudget);
 
-        const fieldMap = { rRentHc: rm.rentHc, rChargesIn: rm.chargesIn, rLoanInterest: rm.loanInterest, rBorrowerInsurance: rm.borrowerInsurance, rLoanPrincipal: rm.loanPrincipal, rInsurance: rm.insurance, rAgencyFee: rm.agencyFee, rTaxes: rm.taxes, rOtherFees: rm.otherFees };
-        Object.entries(fieldMap).forEach(([elId, val]) => { const el = document.getElementById(elId); if (el && document.activeElement !== el) el.value = String(val); });
         document.getElementById('rKpiIncome').textContent = formatEuro(metrics.totalIncome);
-        document.getElementById('rKpiIncomeSub').textContent = `Loyer HC ${formatEuro(rm.rentHc)} + Charges ${formatEuro(rm.chargesIn)}`;
+        document.getElementById('rKpiIncomeSub').textContent = `Loyer ${formatEuro(rm.rentHc)} + Charges ${formatEuro(rm.chargesIn)}`;
         document.getElementById('rKpiOutflow').textContent = formatEuro(metrics.totalOutflow);
-        document.getElementById('rKpiOutflowSub').textContent = `Déductible ${formatEuro(metrics.deductibleExpenses)} + Capital ${formatEuro(metrics.principal)}`;
-        const cfEl = document.getElementById('rKpiCashflow'); cfEl.textContent = formatEuro(metrics.cashflow); cfEl.className = `font-display text-2xl font-extrabold mt-1.5 tabular-nums ${metrics.cashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
-        const taxEl = document.getElementById('rKpiTaxable'); taxEl.textContent = formatEuro(metrics.taxableResult); taxEl.className = `font-display text-2xl font-extrabold mt-1.5 tabular-nums ${metrics.taxableResult >= 0 ? 'text-indigo-600' : 'text-amber-600'}`;
+        const rCfEl = document.getElementById('rKpiCashflow');
+        rCfEl.textContent = formatEuro(metrics.cashflow); rCfEl.className = `font-display text-2xl font-extrabold mt-1.5 ${metrics.cashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+        const rTaxEl = document.getElementById('rKpiTaxable');
+        rTaxEl.textContent = formatEuro(metrics.taxableResult); rTaxEl.className = `font-display text-2xl font-extrabold mt-1.5 ${metrics.taxableResult >= 0 ? 'text-indigo-700' : 'text-amber-600'}`;
 
-        const catLabels = { repair: 'Réparation / Entretien', equipment: 'Petit matériel / Mobilier', improvement: 'Amélioration / Travaux' };
-        document.getElementById('rentalWorksList').innerHTML = rm.works.length === 0
-            ? `<div class="p-4 text-center text-xs text-slate-400 bg-white">Aucun travaux ou petit matériel saisi ce mois-ci.</div>`
-            : rm.works.map(w => {
-                const modeLabel = w.fundingMode === 'fixed' ? 'Charges fixes' : (w.envelopeId ? getAccountName(w.envelopeId) : 'Reste à vivre');
-                return `<div class="p-3.5 px-4 flex items-center justify-between gap-3 bg-white hover:bg-slate-50/80 transition">
-                    <div>
-                        <div class="text-sm font-semibold text-slate-900">${escapeHtml(w.label)}</div>
-                        <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">${escapeHtml(catLabels[w.category] || w.category)}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">↳ ${escapeHtml(modeLabel)}</span>
-                            ${w.fromSavings ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Pris sur épargne</span>` : ''}
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-3 tabular-nums">
-                        <span class="text-sm font-bold text-slate-900">${formatEuro(w.amount)}</span>
-                        <button type="button" onclick="deleteRentalWork('${w.id}')" class="text-slate-300 hover:text-rose-600 font-bold text-xs p-1">✕</button>
-                    </div>
-                </div>`;
-            }).join('');
+        document.getElementById('rRentHc').value = rm.rentHc || '';
+        document.getElementById('rChargesIn').value = rm.chargesIn || '';
+        document.getElementById('rLoanInterest').value = rm.loanInterest || '';
+        document.getElementById('rBorrowerInsurance').value = rm.borrowerInsurance || '';
+        document.getElementById('rLoanPrincipal').value = rm.loanPrincipal || '';
+        document.getElementById('rInsurance').value = rm.insurance || '';
+        document.getElementById('rAgencyFee').value = rm.agencyFee || '';
+        document.getElementById('rTaxes').value = rm.taxes || '';
+        document.getElementById('rOtherFees').value = rm.otherFees || '';
+
+        const worksEl = document.getElementById('rentalWorksList');
+        const catLabels = { repair: 'Réparation / Entretien', equipment: 'Petit matériel', improvement: 'Amélioration' };
+        if (rm.works.length === 0) worksEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Aucun travaux ni achat enregistré ce mois-ci.</div>`;
+        else worksEl.innerHTML = rm.works.map(w => {
+            const fundLabel = w.fundingMode === 'fixed' ? 'Dépense fixe' : (w.fundingMode === 'residual' ? 'Reste à vivre' : (db.envelopes.find(e => e.id === w.envelopeId)?.name || 'Enveloppe'));
+            return `<div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-semibold text-slate-900">${escapeHtml(w.label)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">${catLabels[w.category] || 'Travaux'}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">→ ${escapeHtml(fundLabel)}</span>
+                    ${w.fromSavings ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-white">Pris sur épargne (hors cadre)</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-bold text-sm text-rose-600 tabular-nums">-${formatEuro(w.amount)}</span>
+                    <button type="button" onclick="deleteRentalWork('${w.id}')" class="text-slate-400 hover:text-rose-600 font-bold text-xs px-1.5 py-0.5">✕</button>
+                </div>
+            </div>`;
+        }).join('');
 
         const yearStr = String(selectedRentalAnnualYear);
-        document.getElementById('rentalAnnualYearLabel').textContent = yearStr;
         document.getElementById('annualReportTitle').textContent = `Bilan Annuel ${yearStr} & Préparation Régime Réel`;
+        if (document.getElementById('rentalAnnualYearLabel')) document.getElementById('rentalAnnualYearLabel').textContent = yearStr;
         const { rows, totals } = computeRentalYearReport(yearStr);
 
         const loanEditorBody = document.getElementById('rentalLoanAnnualEditorBody');
         if (loanEditorBody) {
-            const specs = [
-                { field: 'loanInterest', rowKey: 'loanInterest', label: 'Intérêts', total: totals.loanInterest, cls: 'text-slate-900' },
-                { field: 'borrowerInsurance', rowKey: 'borrowerInsurance', label: 'Assurance prêt', total: totals.borrowerInsurance, cls: 'text-indigo-700' },
-                { field: 'loanPrincipal', rowKey: 'principal', label: 'Capital', total: totals.principal, cls: 'text-slate-600' }
+            const loanRows = [
+                { field: 'loanInterest', label: 'Intérêts prêt', total: totals.loanInterest, cls: 'text-slate-900' },
+                { field: 'borrowerInsurance', label: 'Ass. emprunteur', total: totals.borrowerInsurance, cls: 'text-indigo-700' },
+                { field: 'loanPrincipal', label: 'Capital remboursé', total: totals.principal, cls: 'text-slate-600' }
             ];
-            loanEditorBody.innerHTML = specs.map(sp => `<tr class="hover:bg-indigo-50/40"><td class="py-2 px-3 font-bold ${sp.cls} whitespace-nowrap">${sp.label}</td>${rows.map(r => `<td class="py-1.5 px-1"><input type="number" step="0.01" value="${Number(r[sp.rowKey]) || 0}" onchange="updateRentalLoanMonthField('${r.monthKey}', '${sp.field}', this.value)" class="w-[58px] px-1 py-1 rounded-lg border border-slate-200 bg-slate-50/60 focus:bg-white text-right text-xs font-semibold" /></td>`).join('')}<td class="py-2 px-3 text-right font-extrabold bg-indigo-50/70 ${sp.cls} whitespace-nowrap">${formatEuro(sp.total)}</td></tr>`).join('');
+            loanEditorBody.innerHTML = loanRows.map(lr => `
+                <tr>
+                    <td class="py-2 px-3 font-bold ${lr.cls} whitespace-nowrap">${lr.label}</td>
+                    ${Array.from({ length: 12 }, (_, idx) => {
+                        const mk = `${yearStr}-${String(idx + 1).padStart(2, '0')}`;
+                        const val = Number(ensureRentalMonthStructure(mk)[lr.field]) || 0;
+                        return `<td class="py-1.5 px-1"><input type="number" step="0.01" min="0" value="${val || ''}" placeholder="0" onchange="updateRentalLoanMonthField('${mk}', '${lr.field}', this.value)" class="w-16 sm:w-[68px] px-1.5 py-1 rounded-lg border border-slate-200 text-right text-xs font-semibold tabular-nums" /></td>`;
+                    }).join('')}
+                    <td class="py-2 px-3 text-right font-extrabold bg-indigo-50/70 ${lr.cls} whitespace-nowrap">${formatEuro(lr.total)}</td>
+                </tr>`).join('');
         }
 
-        document.getElementById('annRentHc').textContent = formatEuro(totals.rentHc); document.getElementById('annChargesIn').textContent = `+ Charges locatives : ${formatEuro(totals.chargesIn)}`;
-        document.getElementById('annDeductible').textContent = formatEuro(totals.deductible); document.getElementById('annTaxableResult').textContent = formatEuro(totals.taxable);
-        document.getElementById('annCashflow').textContent = formatEuro(totals.cashflow); document.getElementById('annPrincipal').textContent = `Dont capital crédit : ${formatEuro(totals.principal)}`;
-        document.getElementById('postInterest').textContent = formatEuro(totals.loanInterest); document.getElementById('postBorrowerInsurance').textContent = formatEuro(totals.borrowerInsurance);
-        document.getElementById('postInsurance').textContent = formatEuro(totals.insurance); document.getElementById('postAgency').textContent = formatEuro(totals.agencyFee);
-        document.getElementById('postTaxes').textContent = formatEuro(totals.taxes); document.getElementById('postWorks').textContent = formatEuro(totals.works);
+        document.getElementById('annRentHc').textContent = formatEuro(totals.rentHc);
+        document.getElementById('annChargesIn').textContent = `+ Charges locatives : ${formatEuro(totals.chargesIn)}`;
+        document.getElementById('annDeductible').textContent = formatEuro(totals.deductible);
+        document.getElementById('annTaxableResult').textContent = formatEuro(totals.taxable);
+        document.getElementById('annCashflow').textContent = formatEuro(totals.cashflow);
+        document.getElementById('annPrincipal').textContent = `Dont capital crédit : ${formatEuro(totals.principal)}`;
+        document.getElementById('postInterest').textContent = formatEuro(totals.loanInterest);
+        document.getElementById('postBorrowerInsurance').textContent = formatEuro(totals.borrowerInsurance);
+        document.getElementById('postInsurance').textContent = formatEuro(totals.insurance);
+        document.getElementById('postAgency').textContent = formatEuro(totals.agencyFee);
+        document.getElementById('postTaxes').textContent = formatEuro(totals.taxes);
+        document.getElementById('postWorks').textContent = formatEuro(totals.works);
 
         document.getElementById('annualRentalTableBody').innerHTML = [
-            ...rows.map(r => `<tr class="hover:bg-slate-50 transition"><td class="py-2.5 px-3 font-semibold text-slate-800 capitalize">${escapeHtml(r.label)}</td><td class="py-2.5 px-3 text-right">${formatEuro(r.rentHc)}</td><td class="py-2.5 px-3 text-right">${formatEuro(r.chargesIn)}</td><td class="py-2.5 px-3 text-right">${formatEuro(r.loanInterest)}</td><td class="py-2.5 px-3 text-right text-indigo-700">${formatEuro(r.borrowerInsurance)}</td><td class="py-2.5 px-3 text-right">${formatEuro(r.feesAndTaxes)}</td><td class="py-2.5 px-3 text-right">${formatEuro(r.works)}</td><td class="py-2.5 px-3 text-right text-slate-500">${formatEuro(r.principal)}</td><td class="py-2.5 px-3 text-right font-bold ${r.taxable >= 0 ? 'text-indigo-600' : 'text-amber-600'}">${formatEuro(r.taxable)}</td><td class="py-2.5 px-3 text-right font-bold ${r.cashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatEuro(r.cashflow)}</td></tr>`),
-            `<tr class="bg-slate-900 text-white font-bold"><td class="py-3 px-3">TOTAL ${yearStr}</td><td class="py-3 px-3 text-right">${formatEuro(totals.rentHc)}</td><td class="py-3 px-3 text-right">${formatEuro(totals.chargesIn)}</td><td class="py-3 px-3 text-right">${formatEuro(totals.loanInterest)}</td><td class="py-3 px-3 text-right text-indigo-300">${formatEuro(totals.borrowerInsurance)}</td><td class="py-3 px-3 text-right">${formatEuro(round2(totals.insurance + totals.agencyFee + totals.taxes + totals.otherFees))}</td><td class="py-3 px-3 text-right">${formatEuro(totals.works)}</td><td class="py-3 px-3 text-right text-slate-300">${formatEuro(totals.principal)}</td><td class="py-3 px-3 text-right text-amber-300">${formatEuro(totals.taxable)}</td><td class="py-3 px-3 text-right text-emerald-300">${formatEuro(totals.cashflow)}</td></tr>`
+            ...rows.map(r => `<tr class="hover:bg-slate-50">
+                <td class="py-2 px-3 font-semibold text-slate-800 capitalize">${r.label}</td>
+                <td class="py-2 px-3 text-right text-emerald-700 font-medium">${formatEuro(r.rentHc)}</td>
+                <td class="py-2 px-3 text-right text-slate-600">${formatEuro(r.chargesIn)}</td>
+                <td class="py-2 px-3 text-right text-slate-700">${formatEuro(r.loanInterest)}</td>
+                <td class="py-2 px-3 text-right text-indigo-700">${formatEuro(r.borrowerInsurance)}</td>
+                <td class="py-2 px-3 text-right text-slate-700">${formatEuro(r.feesAndTaxes)}</td>
+                <td class="py-2 px-3 text-right text-slate-700">${formatEuro(r.works)}</td>
+                <td class="py-2 px-3 text-right text-slate-500">${formatEuro(r.principal)}</td>
+                <td class="py-2 px-3 text-right font-bold ${r.taxable >= 0 ? 'text-indigo-700' : 'text-amber-600'}">${formatEuro(r.taxable)}</td>
+                <td class="py-2 px-3 text-right font-bold ${r.cashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatEuro(r.cashflow)}</td>
+            </tr>`),
+            `<tr class="bg-slate-900 text-white font-bold">
+                <td class="py-2.5 px-3">TOTAL ${yearStr}</td>
+                <td class="py-2.5 px-3 text-right">${formatEuro(totals.rentHc)}</td>
+                <td class="py-2.5 px-3 text-right">${formatEuro(totals.chargesIn)}</td>
+                <td class="py-2.5 px-3 text-right">${formatEuro(totals.loanInterest)}</td>
+                <td class="py-2.5 px-3 text-right">${formatEuro(totals.borrowerInsurance)}</td>
+                <td class="py-2.5 px-3 text-right">${formatEuro(round2(totals.insurance + totals.agencyFee + totals.taxes + totals.otherFees))}</td>
+                <td class="py-2.5 px-3 text-right">${formatEuro(totals.works)}</td>
+                <td class="py-2.5 px-3 text-right">${formatEuro(totals.principal)}</td>
+                <td class="py-2.5 px-3 text-right">${formatEuro(totals.taxable)}</td>
+                <td class="py-2.5 px-3 text-right">${formatEuro(totals.cashflow)}</td>
+            </tr>`
         ].join('');
     }
 
-    function openSettingsModal() { document.getElementById('googleClientIdInput').value = localStorage.getItem(CLIENT_ID_KEY) || ''; updateDriveStatusUI(); document.getElementById('settingsModal').classList.remove('hidden'); }
-    function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
-    function initGoogleAuth(silent = false) {
-        const clientId = localStorage.getItem(CLIENT_ID_KEY);
-        if (!clientId || typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) { if (!silent && !clientId) showToast('Renseignez votre Google Client ID dans les paramètres', 'info'); return; }
+    // GOOGLE DRIVE SYNC
+    function initGoogleAuth(silentInit = false) {
+        const clientId = localStorage.getItem(CLIENT_ID_KEY) || '';
+        document.getElementById('googleClientIdInput').value = clientId;
+        if (!clientId || typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) { if (silentInit) setTimeout(() => initGoogleAuth(true), 600); return; }
         googleTokenClient = google.accounts.oauth2.initTokenClient({
             client_id: clientId, scope: DRIVE_SCOPE,
-            callback: async (tokenResponse) => {
-                if (tokenResponse && tokenResponse.access_token) {
-                    googleAccessToken = tokenResponse.access_token; hasPulledFromDrive = false;
-                    updateDriveStatusUI(); await syncWithDrive(true, true);
-                }
+            callback: async (resp) => {
+                if (resp.error) { showToast('Erreur connexion Google Drive', 'error'); return; }
+                googleAccessToken = resp.access_token; hasPulledFromDrive = false; updateDriveStatusUI();
+                await syncWithDrive(true, true);
             }
         });
     }
     function connectAndSyncDrive() {
         const clientId = document.getElementById('googleClientIdInput').value.trim();
-        if (!clientId) { showToast('Veuillez saisir un Google OAuth Client ID valide', 'error'); return; }
+        if (!clientId) { showToast('Renseignez votre Google OAuth Client ID', 'error'); return; }
         localStorage.setItem(CLIENT_ID_KEY, clientId); initGoogleAuth(false);
-        if (googleTokenClient) googleTokenClient.requestAccessToken({ prompt: '' });
-        else showToast('Script Google Identity non chargé', 'error');
+        if (!googleTokenClient) { showToast('Script Google non chargé', 'error'); return; }
+        googleTokenClient.requestAccessToken({ prompt: 'consent' });
     }
     function disconnectDrive() { googleAccessToken = null; driveFileId = null; hasPulledFromDrive = false; pendingPushAfterPull = false; updateDriveStatusUI(); showToast('Déconnecté de Google Drive', 'info'); }
-    function updateDriveStatusUI() {
-        const dot = document.getElementById('driveStatusDot'), text = document.getElementById('driveStatusText'), badge = document.getElementById('modalDriveBadge');
-        if (isSyncingDrive) { if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse'; if (text) text.textContent = 'Synchro…'; if (badge) { badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800'; badge.textContent = 'Synchronisation…'; } return; }
-        if (googleAccessToken) { if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500'; if (text) text.textContent = 'Drive OK'; if (badge) { badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800'; badge.textContent = 'Connecté (Drive)'; } }
-        else { if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400'; if (text) text.textContent = 'Drive'; if (badge) { badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700'; badge.textContent = 'Déconnecté'; } }
+    async function syncWithDrive(silent = false, forceRemotePull = true) {
+        if (!googleAccessToken) { if (!silent) openSettingsModal(); return; }
+        if (isSyncingDrive) return;
+        isSyncingDrive = true; updateDriveStatusUI();
+        try {
+            const fileId = await findDriveFileId();
+            if (fileId) {
+                driveFileId = fileId;
+                const remoteRaw = await downloadDriveFile(fileId);
+                if (remoteRaw && (forceRemotePull || new Date(remoteRaw.updatedAt || 0) >= new Date(db.updatedAt || 0))) {
+                    db = normalizeDatabase(remoteRaw); localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); hasPulledFromDrive = true; renderAll();
+                } else { hasPulledFromDrive = true; }
+                if (pendingPushAfterPull) { pendingPushAfterPull = false; await pushToDrive(true); }
+                if (!silent) showToast('Données rechargées depuis Google Drive', 'success');
+            } else { hasPulledFromDrive = true; await pushToDrive(true); if (!silent) showToast('Fichier créé sur Google Drive', 'success'); }
+        } catch (err) { console.error(err); if (!silent) showToast('Erreur synchronisation Drive', 'error'); }
+        finally { isSyncingDrive = false; updateDriveStatusUI(); }
     }
     async function findDriveFileId() {
-        const q = encodeURIComponent(`name = '${DRIVE_FILE_NAME}' and trashed = false`);
-        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&spaces=drive`, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`name = '${DRIVE_FILE_NAME}' and trashed = false`)}&fields=files(id,name,modifiedTime)&spaces=drive`, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
         if (!res.ok) throw new Error('Erreur recherche Drive');
         const data = await res.json(); return data.files && data.files.length > 0 ? data.files[0].id : null;
     }
-    async function pullFromDrive() {
-        if (!driveFileId) driveFileId = await findDriveFileId();
-        if (!driveFileId) return null;
-        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
-        if (!res.ok) throw new Error('Erreur lecture JSON Drive');
-        return normalizeDatabase(await res.json());
+    async function downloadDriveFile(fileId) {
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
+        if (!res.ok) throw new Error('Erreur lecture Drive'); return await res.json();
     }
-    async function pushToDrive(silent = true) {
-        if (!googleAccessToken || isSyncingDrive) return;
-        isSyncingDrive = true; updateDriveStatusUI();
+    async function pushToDrive(silent = false) {
+        if (!googleAccessToken || !hasPulledFromDrive) return;
+        const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
+        const boundary = '-------budget_enveloppes_boundary_314159';
+        const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(db)}\r\n--${boundary}--`;
+        const url = driveFileId ? `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=multipart` : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
         try {
-            if (!driveFileId) driveFileId = await findDriveFileId();
-            const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
-            const form = new FormData();
-            form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
-            form.append('file', new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
-            const url = driveFileId ? `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=multipart` : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
-            const res = await fetch(url, { method: driveFileId ? 'PATCH' : 'POST', headers: { Authorization: `Bearer ${googleAccessToken}` }, body: form });
-            if (!res.ok) throw new Error('Échec sauvegarde Drive');
-            const saved = await res.json(); if (saved && saved.id) driveFileId = saved.id;
-            if (!silent) showToast('Données sauvegardées sur Google Drive', 'success');
-        } catch (err) { console.error(err); if (!silent) showToast('Erreur sauvegarde Google Drive', 'error'); }
-        finally { isSyncingDrive = false; updateDriveStatusUI(); }
+            const res = await fetch(url, { method: driveFileId ? 'PATCH' : 'POST', headers: { Authorization: `Bearer ${googleAccessToken}`, 'Content-Type': `multipart/related; boundary=${boundary}` }, body });
+            if (!res.ok) throw new Error('Erreur écriture Drive');
+            const saved = await res.json(); if (saved.id) driveFileId = saved.id; if (!silent) showToast('Enregistré sur Google Drive', 'success');
+        } catch (err) { console.error(err); }
     }
-    async function syncWithDrive(silent = false, forcePull = false) {
-        if (!googleAccessToken) { openSettingsModal(); return; }
-        isSyncingDrive = true; updateDriveStatusUI();
-        try {
-            if (forcePull || !hasPulledFromDrive) {
-                const remoteDb = await pullFromDrive();
-                hasPulledFromDrive = true;
-                if (remoteDb) {
-                    const localTime = new Date(db.updatedAt || 0).getTime(), remoteTime = new Date(remoteDb.updatedAt || 0).getTime();
-                    if (forcePull || remoteTime >= localTime) { db = remoteDb; localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); renderAll(); if (!silent) showToast('Données chargées depuis Google Drive', 'success'); }
-                    else if (pendingPushAfterPull) { pendingPushAfterPull = false; await pushToDrive(true); }
-                } else { await pushToDrive(true); }
-            } else { await pushToDrive(silent); }
-        } catch (err) { console.error(err); if (!silent) showToast('Erreur synchronisation Google Drive', 'error'); }
-        finally { isSyncingDrive = false; updateDriveStatusUI(); }
+    function updateDriveStatusUI() {
+        const dot = document.getElementById('driveStatusDot'), text = document.getElementById('driveStatusText'), badge = document.getElementById('modalDriveBadge');
+        if (isSyncingDrive) { dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse'; text.textContent = 'Sync…'; badge.textContent = 'Synchronisation…'; badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800'; }
+        else if (googleAccessToken) { dot.className = 'w-2 h-2 rounded-full bg-emerald-500'; text.textContent = 'Drive OK'; badge.textContent = 'Connecté'; badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800'; }
+        else { dot.className = 'w-2 h-2 rounded-full bg-slate-400'; text.textContent = 'Drive'; badge.textContent = 'Déconnecté'; badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700'; }
     }
+
+    function openSettingsModal() { document.getElementById('settingsModal').classList.remove('hidden'); }
+    function closeSettingsModal() { document.getElementById('settingsModal').classList.add('hidden'); }
     function downloadJsonBackup() {
         const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `budget_enveloppes_backup_${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(url);
-        showToast('Export JSON téléchargé', 'success');
+        const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `budget_enveloppes_${currentMonthKey}.json`; a.click(); URL.revokeObjectURL(url);
+        showToast('Sauvegarde JSON exportée', 'success');
     }
     function importJsonBackup(event) {
-        const file = event.target.files?.[0]; if (!file) return;
+        const file = event.target.files[0]; if (!file) return;
         const reader = new FileReader();
-        reader.onload = (e) => { try { db = normalizeDatabase(JSON.parse(e.target.result)); saveDatabase(true); closeSettingsModal(); showToast('Sauvegarde JSON importée', 'success'); } catch (err) { showToast('Fichier JSON invalide', 'error'); } };
+        reader.onload = () => { try { db = normalizeDatabase(JSON.parse(String(reader.result))); saveDatabase(); showToast('Sauvegarde importée', 'success'); } catch (e) { showToast('Fichier JSON invalide', 'error'); } };
         reader.readAsText(file); event.target.value = '';
     }
-    function resetDemoData() { db = getDefaultDatabase(); saveDatabase(false); closeSettingsModal(); showToast('Données de démonstration restaurées', 'info'); }
+    function resetDemoData() { db = getDefaultDatabase(); saveDatabase(); closeSettingsModal(); showToast('Données réinitialisées', 'info'); }
 
-    function formatEuro(value) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0); }
-    function formatEuroShort(value) { const v = Number(value) || 0; return new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: v % 1 === 0 ? 0 : 2 }).format(v) + ' €'; }
     function round2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
-    function generateId() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
-    function escapeHtml(str) { return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
-    function copyTextFallback(text) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }
+    function generateId() { return Math.random().toString(36).slice(2, 9); }
+    function formatEuro(v) { return (Number(v) || 0).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }); }
+    function formatEuroShort(v) { const n = Number(v) || 0; return n.toLocaleString('fr-FR', { minimumFractionDigits: n % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }) + ' €'; }
+    function formatDateShort(iso) { if (!iso) return ''; const p = iso.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; }
+    function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function copyTextFallback(t) { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta); }
+
     let toastTimer = null;
-    function showToast(message, type = 'info') {
-        const banner = document.getElementById('toastBanner'), inner = document.getElementById('toastInner');
-        document.getElementById('toastMessage').textContent = message;
-        inner.className = `rounded-2xl px-4 py-3.5 shadow-xl border text-sm font-medium flex items-center justify-between gap-3 ${type === 'success' ? 'bg-emerald-700 text-white border-emerald-600' : type === 'error' ? 'bg-rose-700 text-white border-rose-600' : 'bg-slate-900 text-white border-slate-800'}`;
-        banner.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 3400);
+    function showToast(msg, type = 'info') {
+        const b = document.getElementById('toastBanner'), inner = document.getElementById('toastInner'), txt = document.getElementById('toastMessage');
+        txt.textContent = msg;
+        const styles = { success: 'bg-emerald-700 text-white border-emerald-600', error: 'bg-rose-700 text-white border-rose-600', info: 'bg-slate-900 text-white border-slate-800' };
+        inner.className = `rounded-2xl px-4 py-3.5 shadow-xl border text-sm font-medium flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
+        b.classList.remove('hidden'); if (toastTimer) clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 3400);
     }
     function hideToast() { document.getElementById('toastBanner').classList.add('hidden'); }
 </script>
