@@ -506,6 +506,9 @@
                         <p class="text-xs text-slate-500 mt-0.5">Détaillez chaque poste fixe ci-dessous. Le total n'est déduit de votre Reste à vivre qu'au clic sur <strong class="text-slate-700">Envoyer tout en 1 clic</strong>.</p>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap shrink-0">
+                        <button type="button" onclick="carryOverFixedChargesToNextMonth(false)" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold transition">
+                            Reporter vers mois suivant
+                        </button>
                         <button type="button" id="fixedReconcileBtn" onclick="dispatchFixedChargesForMonth()" class="hidden px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition">
                             Réaligner sur le total réel
                         </button>
@@ -1982,6 +1985,57 @@
         ensureRentalMonthStructure(currentMonthKey);
         renderAll();
     }
+    function getNextMonthKey(monthKey) {
+        const [yStr, mStr] = monthKey.split('-');
+        const next = new Date(Number(yStr), Number(mStr), 1);
+        return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function carryOverFixedChargesToNextMonth(overwriteTarget = false) {
+        const sourceMonth = ensureMonthStructure(currentMonthKey);
+        const templates = (sourceMonth.fixedCharges || []).filter(fc => {
+            const src = String(fc.syncSource || '');
+            return src !== 'rental_auto' && !src.startsWith('rental_work_');
+        });
+
+        if (templates.length === 0) {
+            showToast('Aucune charge fixe manuelle à reporter ce mois-ci', 'info');
+            return;
+        }
+
+        const nextKey = getNextMonthKey(currentMonthKey);
+        const targetMonth = ensureMonthStructure(nextKey);
+
+        const cloned = templates.map(fc => ({
+            id: 'fx_' + generateId(),
+            name: fc.name,
+            kind: fc.kind || 'fixed',
+            amount: Number(fc.amount) || 0,
+            note: fc.note || '',
+            paid: false
+        }));
+
+        if (overwriteTarget) {
+            const autoSynced = (targetMonth.fixedCharges || []).filter(fc => String(fc.syncSource || '') === 'rental_auto');
+            targetMonth.fixedCharges = [...autoSynced, ...cloned];
+        } else {
+            const existingNames = new Set(
+                (targetMonth.fixedCharges || [])
+                    .filter(fc => String(fc.syncSource || '') !== 'rental_auto')
+                    .map(fc => (fc.name || '').trim().toLowerCase())
+            );
+            const toAdd = cloned.filter(fc => !existingNames.has((fc.name || '').trim().toLowerCase()));
+            if (toAdd.length === 0) {
+                showToast(`Les charges fixes sont déjà présentes sur ${formatMonthLabel(nextKey)}`, 'info');
+                return;
+            }
+            targetMonth.fixedCharges.push(...toAdd);
+        }
+
+        saveDatabase();
+        showToast(`Charges fixes reportées vers ${formatMonthLabel(nextKey)}`, 'success');
+    }
+
     function getPreviousMonthKey(monthKey) {
         const [yStr, mStr] = monthKey.split('-');
         const prev = new Date(Number(yStr), Number(mStr) - 2, 1);
