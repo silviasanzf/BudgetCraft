@@ -661,6 +661,104 @@
                     <div class="relative h-[260px] w-full"><canvas id="chartTopLabels"></canvas></div>
                 </div>
 
+                <!-- BLOC 1 : ÉPARGNE FONDAMENTALE (ISOLÉE) -->
+                <div class="bg-indigo-50/50 border border-indigo-200/80 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-indigo-200/70">
+                        <div>
+                            <h3 class="font-display text-sm sm:text-base font-extrabold text-indigo-950">
+                                1. Épargne fondamentale — Suivi annuel
+                            </h3>
+                            <p class="text-xs text-indigo-900/80">
+                                Suivi isolé de votre matelas de sécurité (versements − retraits sur 12 mois).
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <label class="text-[11px] font-bold text-indigo-900">Enveloppe cible :</label>
+                            <select id="annCoreSavingsSelect" onchange="updateCoreSavingsSettings()" class="px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-semibold text-slate-800"></select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
+                        <div class="p-3.5 rounded-xl bg-white border border-indigo-200/80">
+                            <div class="text-[11px] font-bold uppercase text-indigo-800">Solde actuel</div>
+                            <div id="annCoreBalance" class="font-display text-xl font-extrabold text-indigo-950 mt-0.5">0,00 €</div>
+                            <div id="annCoreMonthlySub" class="text-[11px] text-indigo-700 mt-0.5">Prévu : 0,00 €/m</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-white border border-indigo-200/80">
+                            <div class="text-[11px] font-bold uppercase text-indigo-800">Variation sur l'année</div>
+                            <div id="annCoreYearDelta" class="font-display text-xl font-extrabold text-emerald-700 mt-0.5">+0,00 €</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">Flux net annuel</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-white border border-indigo-200/80 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold uppercase text-indigo-800">Objectif (€)</span>
+                                <input type="number" id="annCoreTargetInput" min="0" step="100" onchange="updateCoreSavingsSettings()" class="w-24 px-2 py-0.5 rounded-lg border border-slate-200 text-right text-xs font-bold tabular-nums" />
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-indigo-100 overflow-hidden">
+                                <div id="annCoreProgressBar" class="h-full bg-indigo-600 transition-all" style="width:0%"></div>
+                            </div>
+                            <div id="annCoreProgressText" class="text-[11px] font-semibold text-indigo-800">0 % atteint</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-indigo-100 rounded-2xl p-4 space-y-2">
+                        <h4 class="font-display text-xs font-extrabold text-slate-800">Évolution cumulée de l'épargne fondamentale (12 mois)</h4>
+                        <div class="relative h-[220px] w-full">
+                            <canvas id="chartCoreSavingsEvolution"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BLOC 2 : TOUTES LES AUTRES ENVELOPPES -->
+                <div class="bg-slate-50/70 border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
+                        <div>
+                            <h3 class="font-display text-sm sm:text-base font-extrabold text-slate-900">
+                                2. Toutes les autres enveloppes — Suivi annuel
+                            </h3>
+                            <p class="text-xs text-slate-500">
+                                Épargnes dédiées & provisions hors épargne fondamentale (flux nets mensuels et soldes actuels).
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs font-bold tabular-nums">
+                            <span id="annOtherSavingsTotal" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">Épargnes : 0,00 €</span>
+                            <span id="annOtherProvisionsTotal" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200">Provisions : 0,00 €</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-2">
+                        <h4 class="font-display text-xs font-extrabold text-slate-800">Évolution mensuelle cumulée par type (Autres épargnes vs Provisions)</h4>
+                        <div class="relative h-[220px] w-full">
+                            <canvas id="chartOtherEnvelopesEvolution"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto border border-slate-200 rounded-2xl bg-white tabular-nums">
+                        <table class="w-full text-xs min-w-[900px]">
+                            <thead class="bg-slate-100/90 text-slate-700">
+                                <tr>
+                                    <th class="py-2.5 px-3 text-left font-bold sticky left-0 bg-slate-100/90 z-10">Enveloppe (Flux net)</th>
+                                    <th class="py-2.5 px-2 text-right font-bold">Jan</th>
+                                    <th class="py-2.5 px-2 text-right font-bold">Fév</th>
+                                    <th class="py-2.5 px-2 text-right font-bold">Mar</th>
+                                    <th class="py-2.5 px-2 text-right font-bold">Avr</th>
+                                    <th class="py-2.5 px-2 text-right font-bold">Mai</th>
+                                    <th class="py-2.5 px-2 text-right font-bold">Juin</th>
+                                    <th class="py-2.5 px-2 text-right font-bold">Juil</th>
+                                    <th class="py-2.5 px-2 text-right font-bold">Août</th>
+                                    <th class="py-2.5 px-2 text-right font-bold">Sep</th>
+                                    <th class="py-2.5 px-2 text-right font-bold">Oct</th>
+                                    <th class="py-2.5 px-2 text-right font-bold">Nov</th>
+                                    <th class="py-2.5 px-2 text-right font-bold">Déc</th>
+                                    <th class="py-2.5 px-3 text-right font-bold bg-slate-200/70">Total Année</th>
+                                    <th class="py-2.5 px-3 text-right font-bold bg-slate-200/70">Solde Actuel</th>
+                                </tr>
+                            </thead>
+                            <tbody id="annualOtherEnvelopesTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <div class="space-y-2.5">
                     <div class="flex items-center justify-between flex-wrap gap-2">
                         <h3 class="font-display text-sm font-extrabold text-slate-900">Détail annuel par Grande Famille & Étiquette (12 mois)</h3>
@@ -1480,6 +1578,8 @@
     let chartMonthlyEvolutionInstance = null;
     let chartGroupDoughnutInstance = null;
     let chartTopLabelsInstance = null;
+    let chartCoreSavingsInstance = null;
+    let chartOtherEnvelopesInstance = null;
 
     let googleTokenClient = null;
     let googleAccessToken = null;
@@ -1836,9 +1936,13 @@
             }
         }
 
+        if (!month.envelopeAllocationsById) month.envelopeAllocationsById = {};
         db.envelopes.forEach(env => {
             const alloc = Number(env.monthlyAllocation) || 0;
-            if (alloc > 0) env.balance = round2((Number(env.balance) || 0) + alloc);
+            if (alloc > 0) {
+                env.balance = round2((Number(env.balance) || 0) + alloc);
+                month.envelopeAllocationsById[env.id] = round2((Number(month.envelopeAllocationsById[env.id]) || 0) + alloc);
+            }
         });
         month.envelopesSent = true;
         month.envelopesSentTotal = round2((Number(month.envelopesSentTotal) || 0) + totalPlanned);
@@ -2543,6 +2647,209 @@
             tbody.innerHTML = rowsHtml.join('');
         }
         renderAnnualCharts(report);
+        renderAnnualEnvelopesSection(report.yearStr);
+    }
+
+    function getCoreSavingsSettings() {
+        if (!db.coreSavingsSettings) {
+            const defaultEnv = db.envelopes.find(e => /épargne|epargne/i.test(e.name)) || db.envelopes[0];
+            db.coreSavingsSettings = {
+                envelopeId: defaultEnv ? defaultEnv.id : '',
+                targetAmount: 6000
+            };
+        }
+        return db.coreSavingsSettings;
+    }
+
+    function updateCoreSavingsSettings() {
+        const cfg = getCoreSavingsSettings();
+        const sel = document.getElementById('annCoreSavingsSelect');
+        const tgt = document.getElementById('annCoreTargetInput');
+        if (sel && sel.value) cfg.envelopeId = sel.value;
+        if (tgt) cfg.targetAmount = Math.max(0, round2(parseFloat(tgt.value) || 0));
+        saveDatabase();
+    }
+
+    function renderAnnualEnvelopesSection(yearStr) {
+        const cfg = getCoreSavingsSettings();
+        const sel = document.getElementById('annCoreSavingsSelect');
+        if (sel) {
+            sel.innerHTML = db.envelopes.map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('');
+            if (db.envelopes.some(e => e.id === cfg.envelopeId)) sel.value = cfg.envelopeId;
+            else if (db.envelopes[0]) { cfg.envelopeId = db.envelopes[0].id; sel.value = cfg.envelopeId; }
+        }
+        const tgtInput = document.getElementById('annCoreTargetInput');
+        if (tgtInput && document.activeElement !== tgtInput) tgtInput.value = String(cfg.targetAmount || 0);
+
+        // Flux mensuels nets par enveloppe
+        const envFlows = {};
+        db.envelopes.forEach(e => { envFlows[e.id] = new Array(12).fill(0); });
+
+        for (let m = 0; m < 12; m++) {
+            const mk = `${yearStr}-${String(m + 1).padStart(2, '0')}`;
+            const month = db.months[mk];
+            if (!month) continue;
+
+            const totalAlloc = db.envelopes.reduce((s, e) => s + (Number(e.monthlyAllocation) || 0), 0);
+            if (month.envelopeAllocationsById) {
+                Object.entries(month.envelopeAllocationsById).forEach(([eid, val]) => {
+                    if (envFlows[eid]) envFlows[eid][m] = round2(envFlows[eid][m] + (Number(val) || 0));
+                });
+            } else if (month.envelopesSent && month.envelopesSentTotal > 0 && totalAlloc > 0) {
+                db.envelopes.forEach(e => {
+                    const share = (Number(month.envelopesSentTotal) || 0) * ((Number(e.monthlyAllocation) || 0) / totalAlloc);
+                    envFlows[e.id][m] = round2(envFlows[e.id][m] + share);
+                });
+            }
+
+            (month.incomes || []).forEach(inc => {
+                if (inc.target && inc.target !== 'residual' && envFlows[inc.target]) {
+                    envFlows[inc.target][m] = round2(envFlows[inc.target][m] + (Number(inc.amount) || 0));
+                }
+            });
+            (month.expenses || []).forEach(exp => {
+                if (exp.source && exp.source !== 'residual' && envFlows[exp.source]) {
+                    envFlows[exp.source][m] = round2(envFlows[exp.source][m] - (Number(exp.amount) || 0));
+                }
+            });
+        }
+
+        const monthsLabels = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+
+        // --- PARTIE 1 : ÉPARGNE FONDAMENTALE ---
+        const coreEnv = db.envelopes.find(e => e.id === cfg.envelopeId);
+        const coreBalance = coreEnv ? round2(Number(coreEnv.balance) || 0) : 0;
+        const coreMonthly = coreEnv ? round2(Number(coreEnv.monthlyAllocation) || 0) : 0;
+        const coreFlowArr = (coreEnv && envFlows[coreEnv.id]) ? envFlows[coreEnv.id] : new Array(12).fill(0);
+        const coreYearDelta = round2(coreFlowArr.reduce((a, b) => a + b, 0));
+
+        document.getElementById('annCoreBalance').textContent = formatEuro(coreBalance);
+        document.getElementById('annCoreMonthlySub').textContent = `Prévu : ${formatEuro(coreMonthly)}/m`;
+        const deltaEl = document.getElementById('annCoreYearDelta');
+        deltaEl.textContent = `${coreYearDelta >= 0 ? '+' : ''}${formatEuro(coreYearDelta)}`;
+        deltaEl.className = `font-display text-xl font-extrabold mt-0.5 ${coreYearDelta >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+
+        const pct = cfg.targetAmount > 0 ? Math.min(100, Math.round((coreBalance / cfg.targetAmount) * 100)) : 0;
+        document.getElementById('annCoreProgressBar').style.width = `${Math.max(0, pct)}%`;
+        document.getElementById('annCoreProgressText').textContent = `${pct} % atteint`;
+
+        let runCore = round2(coreBalance - coreYearDelta);
+        const coreCumul = coreFlowArr.map(v => (runCore = round2(runCore + v)));
+
+        const ctxCore = document.getElementById('chartCoreSavingsEvolution');
+        if (ctxCore && typeof Chart !== 'undefined') {
+            if (chartCoreSavingsInstance) chartCoreSavingsInstance.destroy();
+            chartCoreSavingsInstance = new Chart(ctxCore, {
+                type: 'line',
+                data: {
+                    labels: monthsLabels,
+                    datasets: [{
+                        label: coreEnv ? coreEnv.name : 'Épargne fondamentale',
+                        data: coreCumul,
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.14)',
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { callback: v => v + ' €' } } }
+                }
+            });
+        }
+
+        // --- PARTIE 2 : TOUTES LES AUTRES ENVELOPPES ---
+        const otherEnvs = db.envelopes.filter(e => e.id !== cfg.envelopeId);
+        const otherSavings = otherEnvs.filter(e => e.type !== 'provision');
+        const otherProvisions = otherEnvs.filter(e => e.type === 'provision');
+
+        const savBal = round2(otherSavings.reduce((s, e) => s + (Number(e.balance) || 0), 0));
+        const provBal = round2(otherProvisions.reduce((s, e) => s + (Number(e.balance) || 0), 0));
+        document.getElementById('annOtherSavingsTotal').textContent = `Épargnes : ${formatEuro(savBal)}`;
+        document.getElementById('annOtherProvisionsTotal').textContent = `Provisions : ${formatEuro(provBal)}`;
+
+        const savYearDelta = round2(otherSavings.reduce((s, e) => s + envFlows[e.id].reduce((a, b) => a + b, 0), 0));
+        const provYearDelta = round2(otherProvisions.reduce((s, e) => s + envFlows[e.id].reduce((a, b) => a + b, 0), 0));
+        let runSav = round2(savBal - savYearDelta);
+        let runProv = round2(provBal - provYearDelta);
+
+        const savCumul = monthsLabels.map((_, m) => {
+            const mf = otherSavings.reduce((s, e) => s + (envFlows[e.id][m] || 0), 0);
+            return (runSav = round2(runSav + mf));
+        });
+        const provCumul = monthsLabels.map((_, m) => {
+            const mf = otherProvisions.reduce((s, e) => s + (envFlows[e.id][m] || 0), 0);
+            return (runProv = round2(runProv + mf));
+        });
+
+        const ctxOther = document.getElementById('chartOtherEnvelopesEvolution');
+        if (ctxOther && typeof Chart !== 'undefined') {
+            if (chartOtherEnvelopesInstance) chartOtherEnvelopesInstance.destroy();
+            chartOtherEnvelopesInstance = new Chart(ctxOther, {
+                type: 'line',
+                data: {
+                    labels: monthsLabels,
+                    datasets: [
+                        {
+                            label: 'Autres épargnes dédiées',
+                            data: savCumul,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.10)',
+                            fill: true,
+                            tension: 0.3
+                        },
+                        {
+                            label: 'Provisions (annuelles / trim.)',
+                            data: provCumul,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.10)',
+                            fill: true,
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+                    scales: { y: { beginAtZero: true, ticks: { callback: v => v + ' €' } } }
+                }
+            });
+        }
+
+        const tbody = document.getElementById('annualOtherEnvelopesTableBody');
+        if (tbody) {
+            if (otherEnvs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="15" class="p-6 text-center text-slate-400">Aucune autre enveloppe configurée.</td></tr>`;
+            } else {
+                const rows = otherEnvs.map(env => {
+                    const arr = envFlows[env.id] || new Array(12).fill(0);
+                    const yTot = round2(arr.reduce((a, b) => a + b, 0));
+                    const badge = env.type === 'provision'
+                        ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-bold">Prov.</span>`
+                        : `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9px] font-bold">Ép.</span>`;
+                    return `<tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 sticky left-0 bg-white z-10 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(env.name)}${badge}</td>
+                        ${arr.map(v => `<td class="py-2.5 px-2 text-right ${v > 0 ? 'text-emerald-700' : (v < 0 ? 'text-rose-600' : 'text-slate-300')}">${v !== 0 ? (v > 0 ? '+' : '') + formatEuroShort(v) : '—'}</td>`).join('')}
+                        <td class="py-2.5 px-3 text-right bg-slate-50/90 font-bold ${yTot >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${yTot >= 0 ? '+' : ''}${formatEuro(yTot)}</td>
+                        <td class="py-2.5 px-3 text-right bg-slate-50/90 font-extrabold text-slate-900">${formatEuro(env.balance)}</td>
+                    </tr>`;
+                });
+                const monthlyTotals = monthsLabels.map((_, m) => round2(otherEnvs.reduce((s, e) => s + (envFlows[e.id][m] || 0), 0)));
+                const grandYearTotal = round2(monthlyTotals.reduce((a, b) => a + b, 0));
+                const grandBalTotal = round2(savBal + provBal);
+                rows.push(`<tr class="bg-slate-900 text-white font-extrabold">
+                    <td class="py-3 px-3 sticky left-0 bg-slate-900 z-10">TOTAL Autres enveloppes</td>
+                    ${monthlyTotals.map(v => `<td class="py-3 px-2 text-right">${v !== 0 ? (v > 0 ? '+' : '') + formatEuroShort(v) : '—'}</td>`).join('')}
+                    <td class="py-3 px-3 text-right text-emerald-300">${grandYearTotal >= 0 ? '+' : ''}${formatEuro(grandYearTotal)}</td>
+                    <td class="py-3 px-3 text-right text-white">${formatEuro(grandBalTotal)}</td>
+                </tr>`);
+                tbody.innerHTML = rows.join('');
+            }
+        }
     }
 
     function renderAnnualCharts(report) {
