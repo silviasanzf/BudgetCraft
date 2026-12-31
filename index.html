@@ -1823,6 +1823,19 @@
         const month = ensureMonthStructure(currentMonthKey);
         const totalPlanned = round2(db.envelopes.reduce((sum, env) => sum + (Number(env.monthlyAllocation) || 0), 0));
         if (totalPlanned <= 0) { showToast('Aucun versement mensuel défini sur vos enveloppes', 'info'); return; }
+
+        if (month.envelopesSent && month.envelopesSentTotal > 0) {
+            const confirmed = confirm(
+                `Attention : les enveloppes ont déjà été envoyées ce mois-ci (${formatEuro(month.envelopesSentTotal)}).\n\n` +
+                `Voulez-vous vraiment envoyer à nouveau ${formatEuro(totalPlanned)} ?\n` +
+                `(Total cumulé du mois : ${formatEuro(round2(month.envelopesSentTotal + totalPlanned))})`
+            );
+            if (!confirmed) {
+                showToast('Envoi annulé (enveloppes déjà envoyées ce mois-ci)', 'info');
+                return;
+            }
+        }
+
         db.envelopes.forEach(env => {
             const alloc = Number(env.monthlyAllocation) || 0;
             if (alloc > 0) env.balance = round2((Number(env.balance) || 0) + alloc);
